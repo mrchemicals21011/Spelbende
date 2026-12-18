@@ -304,3 +304,25 @@ html[data-theme=light] .logo{filter:none}
 html[data-theme=light] .pcn span{color:#b97a00}
 html[data-theme=light] .bd{color:var(--mut)}.bd.up{color:#0a9f74}
 html[data-theme=light] .gain{color:#0a9f74}
+
+/* Zangbende en Wiebelwedstrijd */
+.kwrap{display:grid;gap:16px;max-width:1100px;margin:0 auto;width:100%}
+.kwrap.withv{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.kwrap.withv{grid-template-columns:1fr}}
+.kslot{aspect-ratio:16/9;background:#000;border-radius:18px;width:100%}
+.klyr{height:min(50vh,460px);overflow:hidden;border-radius:var(--r);background:rgba(255,255,255,.06);border:1px solid var(--line);position:relative;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.kin{padding:0 24px;text-align:center;will-change:transform}
+.kin p{margin:.25em 0;font-family:Outfit,sans-serif;font-weight:700;font-size:clamp(22px,2.8vw,42px);line-height:1.25}
+.dance{display:grid;justify-items:center;gap:14px;text-align:center}
+.dcur{min-height:min(40vh,340px);display:grid;align-content:center;justify-items:center;gap:6px}
+.demo-e{font-size:min(20vh,170px);line-height:1}
+.dname{font-family:Outfit,sans-serif;font-weight:800;font-size:clamp(36px,6vw,84px);line-height:1}
+.dhint{font-size:clamp(18px,2.4vw,30px);color:var(--mut)}
+.dnum{font-family:Outfit,sans-serif;font-weight:800;font-size:min(26vh,220px);line-height:1;color:var(--le)}
+.dbeat i{display:block;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--co),var(--vi));box-shadow:0 0 30px rgba(139,108,255,.6)}
+.dnext{display:flex;gap:14px;align-items:center;font-size:44px;min-height:60px}
+.dnext small{font-size:16px;color:var(--mut)}
+.dphone{display:grid;gap:16px;text-align:center}
+.dpm{min-height:200px;display:grid;align-content:center;justify-items:center}
+.dpm .demo-e{font-size:96px}.dpm .dname{font-size:40px}.dpm .dnum{font-size:110px}
+html[data-theme=light] .klyr{background:#fff}

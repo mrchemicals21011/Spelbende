@@ -439,3 +439,23 @@ LB.kings = {
   "5":"Je linkerbuur neemt een slok.","6":"Je rechterbuur neemt een slok.","7":"Wijs allemaal naar de grond. De laatste neemt een slok.","8":"Vertel een geheim, of neem twee slokken.",
   "9":"Rijmronde: jij noemt een woord, de rest rijmt om de beurt. Wie hapert, drinkt.","10":"De jongste speler neemt twee slokken.","J":"Verzin een regel voor de rest van het spel. Wie hem overtreedt, drinkt.","Q":"Alle anderen nemen een slok en jij kiest wie nog een extra slok krijgt.","K":"Koning! Iedereen drinkt twee slokken, behalve jij."
 };
+// Zangbende: eigen, speciaal geschreven liedjes (tekst door ons, zonder bestaande melodie), voor spelen op de ingebouwde beat
+LB.karaoke = [
+  { t: "Het Spelbende-lied", bpm: 100, lines: [
+    "Ik zit op de bank, de bank, de bank,", "met chips en met een grote lach,", "de tv staat aan, de telefoon in mijn hand,", "wie wint er vandaag? Dat wordt een spannende dag!",
+    "Oma gooit de dobbelsteen,", "opa roept: dat was geen geluk!", "Ik sta op het podium in mijn sokken,", "en de hele kamer klapt een stuk." ] },
+  { t: "Soep, soep, soep", bpm: 112, lines: [
+    "Soep, soep, soep, wat een hele goede soep,", "met een blokje, met een lepel, met een grote hap,", "soep, soep, soep, ik word er helemaal hip,", "van die lekkere warme soep uit mijn pannetje.",
+    "Er drijft een worteltje voorbij,", "het zwaait naar mij, hoi hoi hoi,", "ik zeg: kom maar bij mij in de mond,", "soep, soep, soep, dat is gezond!" ] },
+  { t: "De pinguïn op de bank", bpm: 92, lines: [
+    "Daar waggelt een pinguïn door de kamer,", "hij zoekt zijn sok, zijn sjaal en zijn hamer,", "hij zegt: ik ben moe en ik ben ook nog nat,", "ik ga op de bank zitten, daar is het zo glad!",
+    "Oe-oe-oe, de pinguïn, de pinguïn,", "oe-oe-oe, hij is zo fijn, zo fijn,", "hij glijdt en hij zwaait en hij gaat er vandoor,", "met een kopje thee en een pinguïnkoor." ] }
+];
+// Wiebelwedstrijd: eigen bewegingen. lo/hi = gewenste beweging (gemiddelde versnelling in m/s2 zonder zwaartekracht)
+LB.moves = {
+  stop:   { n: "Bevries!", t: "Sta helemaal stil", lo: 0, hi: 0.7, e: "🧊" },
+  wiebel: { n: "Wiebel", t: "Zachtjes heen en weer", lo: 1, hi: 4, e: "🐛" },
+  zwaai:  { n: "Zwaai", t: "Grote armzwaai", lo: 3.5, hi: 8, e: "🙌" },
+  spring: { n: "Spring!", t: "Hop, hop, hop", lo: 6, hi: 14, e: "🦘" },
+  schud:  { n: "Schud wild", t: "Alles eraf schudden", lo: 12, hi: 60, e: "🌪️" }
+};

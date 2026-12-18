@@ -40,3 +40,7 @@ Deze onderdelen worden tijdens het gebruik van de app van buiten opgehaald. Ze v
 
 - Emoji zijn Unicode-tekens. Ze worden door het besturingssysteem getekend. Er zitten geen emoji-afbeeldingen in de repository.
 - Er zijn geen geluidsbestanden, afbeeldingen of muziek in de repository. Geluid komt uit de radio-streams en Spotify hierboven.
+
+## Zangbende: YouTube-speler
+
+Voor karaoke toont de tv een video die spelers zelf kiezen via de ingesloten YouTube-speler (`youtube-nocookie.com`). Spelbende kopieert of bewaart niets van die video's. Het gebruik valt onder de voorwaarden van YouTube; bij openbaar of commercieel gebruik moet dat apart worden beoordeeld.

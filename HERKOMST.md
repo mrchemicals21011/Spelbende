@@ -15,7 +15,7 @@ Legenda:
 | Wie van ons? (stellingen) | `LB.who` | Eigen tekst | Eigen tekst | Laag | [ ] |
 | Schatten maar (getallen) | `LB.est` | Eigen vragen, feitelijke getallen | Feiten | Laag. Controleer de getallen. | [ ] |
 | Hitlijn (titels, artiesten, jaren) | `LB.hitcats` | Eigen selectie van bestaande nummers | Derden (titels en namen van artiesten) | Middel. Titels en namen zijn feitelijke gegevens, maar de selectie kan wel bescherming hebben. Het afspelen gebeurt niet in de app. | [ ] |
-| Wie ben ik? (personages) | `LB.chars` | Bekende personages en mensen | Derden (fictieve personages en echte personen) | Hoog voor commercieel gebruik. Zie het document. | [ ] |
+| Wie ben ik? (personages) | `LB.chars` | Eigen algemene personages (beroepen, dieren, verzonnen types) | Eigen tekst | Laag. Eigen personages met foto voegen de spelers zelf toe; die blijven op het apparaat. | [ ] |
 | Raad de foto (emoji) | `LB.emoji` | Unicode-emoji | Vrij gebruik via Unicode | Laag | [ ] |
 | Ondertitel de foto (emoji-scènes) | `LB.scenes` | Eigen combinaties | Eigen tekst | Laag | [ ] |
 | Verhaaltjes maken | `LB.story` | Eigen tekst | Eigen tekst | Laag | [ ] |
@@ -23,6 +23,9 @@ Legenda:
 | Pinokkio en Roddelronde | `LB.pin`, `LB.gossipP` | Eigen tekst | Eigen tekst | Laag | [ ] |
 | Verboden woord | `LB.taboo` | Eigen lijst | Eigen tekst | Laag. Merknamen kunnen in de lijst voorkomen; controleer dit. | [ ] |
 | Drankspellen (18+) | `LB.never`, `LB.maj`, `LB.wmd`, `LB.cats`, `LB.tod`, `LB.kings` | Eigen tekst | Eigen tekst | Laag auteursrecht. Hoog voor leeftijdsgrens en verantwoord drinken, zie het document. | [ ] |
+| Zangbende (karaoke): demoliedjes | `LB.karaoke` | Drie eigen, speciaal geschreven liedjes (tekst zonder bestaande melodie), gespeeld op een eigen gesynthetiseerde beat | Eigen tekst | Laag | [ ] |
+| Zangbende: muziek en teksten van spelers | Niet in de repo | De spelers plakken zelf een YouTube-link (de video wordt via de ingesloten YouTube-speler getoond, niets wordt opgeslagen of gekopieerd) of typen/laden zelf een tekst op hun eigen apparaat. De tekst gaat alleen naar de spelers in die kamer en wordt niet bewaard. | Derden (YouTube, door spelers gekozen) | Middel voor openbaar of commercieel gebruik. Thuis gebruik met de ingesloten speler valt onder de YouTube-voorwaarden. Geen songtekst of muziek van anderen in de code. | [ ] |
+| Wiebelwedstrijd (dansspel) | `LB.moves`, `app.js` | Eigen verzonnen bewegingen (Bevries, Wiebel, Zwaai, Spring, Schud wild), eigen emoji (Unicode) en een eigen beat die live wordt gesynthetiseerd. Geen bestaande choreografie of spel nagebouwd. | Eigen tekst | Laag | [ ] |
 | Cadeaudobbel (opdrachten) | `LB.dice` | Eigen tekst | Eigen tekst | Laag | [ ] |
 | Sfeerscherm (radio en Spotify) | `app.js` | Externe streams en embed | Derden (streams van omroepen en Spotify) | Hoog voor commercieel gebruik. Zie `THIRD_PARTY_LICENSES.md`. | [ ] |
 | Lettertypes | `index.html` | Google Fonts | Derden (OFL) | Laag | [ ] |

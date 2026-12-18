@@ -16,6 +16,8 @@ Gratis partyspellen voor de hele familie. Eén scherm (tv of laptop) toont het s
 - **Zinnen aanvullen**: kies de grappigste kaart voor de lege plek, in een gezellige en een pittige 18+-stand (eigen kaarten).
 - **Raad de foto of het geluid**: wazige plaatjes, familiefoto's en nagemaakte geluiden.
 - **Ondertitel de foto**, **Pinokkio** (waar of gelogen), **Verboden woord** en **Roddelronde** (wie schreef dit feitje?).
+- **Zangbende** (karaoke): zing om de beurt met een YouTube-karaokevideo die je zelf kiest en plakt, met eigen tekst of een tekstbestand, of met een van onze eigen liedjes. De jury geeft sterren; met de microfoon van je telefoon krijg je bonuspunten. Er zit geen muziek of songtekst van anderen in Spelbende.
+- **Wiebelwedstrijd** (dansspel): op het scherm verschijnen eigen verzonnen bewegingen op de maat van een eigen beat. Met de bewegingssensor van je telefoon in je hand meet het spel hoe goed je meedoet. Heeft je telefoon geen sensor, dan tik je mee op de maat.
 - **Drankspellen (18+, aparte categorie)**: Ik heb nog nooit, Meerderheid drinkt, Wie is het meest…?, Koningskaarten, Categorieën en Waarheid of drinken.
 - **Cadeaudobbel**: dobbelspel om cadeautjes, ronde 2 met wekker. Opdrachten zijn aan te passen.
 

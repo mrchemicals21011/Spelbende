@@ -56,6 +56,8 @@ const GAMES = {
   cap:   { cat: "party", n: "Ondertitel de foto", ic: "✍", d: "Schrijf het grappigste onderschrift bij een plaatje. Iedereen stemt.", min: 2, how: "Je ziet een plaatje. Schrijf er een grappig onderschrift bij. Daarna stemt iedereen op het leukste onderschrift." },
   pin:   { cat: "party", n: "Pinokkio", ic: "☥", d: "Vertel een verhaal dat waar is, of gelogen. Doorzien ze je?", min: 2, how: "Eén speler krijgt een vraag en kiest in het geheim: de waarheid vertellen of liegen. Vertel het verhaal. De anderen stemmen: waar of gelogen?" },
   taboo: { cat: "party", n: "Verboden woord", ic: "⊘", d: "Omschrijf een woord zonder de verboden woorden te gebruiken.", min: 2, how: "Eén speler ziet een woord en drie verboden woorden. Omschrijf het woord zonder die te zeggen. De rest roept wat ze denken." },
+  karaoke: { cat: "party", n: "Zangbende", ic: "", d: "Zing om de beurt met een YouTube-karaokevideo of eigen tekst. De jury geeft sterren.", min: 1, how: "Om de beurt kies je een nummer: plak een YouTube-link, typ eigen tekst of kies een liedje van ons. Zing mee! De anderen geven sterren, en met de microfoon krijg je bonuspunten." },
+  dance: { cat: "party", n: "Wiebelwedstrijd", ic: "", d: "Doe de bewegingen op het scherm mee met je telefoon in je hand. De telefoon meet hoe goed je het doet.", min: 1, how: "Pak je telefoon vast en tik 'Beweging aanzetten'. Op het scherm zie je steeds een beweging, op de maat van de beat. Doe hem mee! De telefoon meet hoeveel je beweegt." },
   gossip:{ cat: "party", n: "Roddelronde", ic: "✉", d: "Schrijf anoniem een feitje over jezelf. Wie schreef wat?", min: 3, how: "Iedereen schrijft anoniem een feitje over zichzelf. Daarna raad je van wie elk feitje is." },
   nev:   { cat: "drink", n: "Ik heb nog nooit", ic: "☝", d: "Heb je het wel gedaan? Dan neem je een slok.", min: 1, how: "Er verschijnt een zin die begint met 'Ik heb nog nooit…'. Heb je het wel gedaan? Tik 'Ik wel' en neem een slok." },
   maj:   { cat: "drink", n: "Meerderheid drinkt", ic: "⚖", d: "Kies A of B. De grootste groep neemt een slok.", min: 2, how: "Er verschijnt een keuze tussen A en B. Iedereen stemt. De grootste groep neemt een slok." },
@@ -69,6 +71,8 @@ const INTRO = new Set(Object.keys(GAMES).filter(k => GAMES[k].how));
 const CATS = [["party", "Spellen voor iedereen"], ["drink", "Drankspellen (18+)"]];
 const T = { quiz: 20000, hits: 30000, est: 30000, who: 20000, bw: 60000, bv: 40000, draw: 80000 };
 const ICONS = {
+  karaoke: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>',
+  dance: '<circle cx="12" cy="5" r="2"/><path d="M12 8v6M12 10l-5-2M12 10l5 3M12 14l-4 6M12 14l5 5"/>',
   quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
   draw: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
   bluff: '<path d="M4 6h16v10H9l-5 4z"/><path d="M12 9v3M12 14h.01"/>',
@@ -96,7 +100,7 @@ const ICONS = {
 const icon = k => `<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ""}</svg>`;
 const THEME_BTN = () => `<button class="themebtn ghost" data-theme-toggle aria-label="Licht of donker thema" title="Licht of donker thema"><svg class="svg tsun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><svg class="svg tmoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>`;
 document.addEventListener("click", e => { if (e.target.closest("[data-theme-toggle]")) window.lbTheme(); });
-const ROUNDS = { quiz: 10, hits: 10, est: 8, who: 8, bluff: 5, me: 6, mem: 6, fill: 6, pic: 8 };
+const ROUNDS = { dance: 3, quiz: 10, hits: 10, est: 8, who: 8, bluff: 5, me: 6, mem: 6, fill: 6, pic: 8 };
 
 function hitCats() {
   const all = [];
@@ -246,7 +250,7 @@ function addPts(id, n) { const p = P(id); if (!p) return; p.s += n; H.g.pts[id] 
 function timed(ms) { H.g.end = now() + ms; H.g.dur = ms; }
 
 // ---------- Toernooi ----------
-const TOUR_OK = () => Object.keys(GAMES).filter(k => !DRINK.has(k) && k !== "dice");
+const TOUR_OK = () => Object.keys(GAMES).filter(k => !DRINK.has(k) && k !== "dice" && k !== "karaoke");
 const tourRank = () => H.pl.filter(p => p.phone !== false).map(p => ({ p, s: p.s })).sort((a, b) => b.s - a.s);
 const rankMap = () => Object.fromEntries(tourRank().map((x, i) => [x.p.id, i]));
 function tourRandom(n = 5) { const n0 = phonePl().length; return shuffle(TOUR_OK().filter(k => GAMES[k].min <= n0)).slice(0, n); }
@@ -303,6 +307,8 @@ function startGame(type) {
     else if (type === "kings") { kingsStart(); }
     else if (type === "cats") { catsStart(); }
     else if (type === "tod") { todStart(); }
+    else if (type === "karaoke") { karaokeStart(); }
+    else if (type === "dance") { g.n = ROUNDS.dance; danceRound(); }
   };
   if (type === "hits") { g.st = "pick"; g.cats = hitCats().map(c => ({ id: c.id, name: c.name, k: c.songs.length })); }
   else if (type === "dice") { g.st = "setup"; }
@@ -356,6 +362,15 @@ function act(p, k, v) {
   if (k === "go" && isVip && g && g.st === "setup") return setupGo();
   if (!g) return;
   if (g.type === "dice") return diceAct(p, k, v);
+  if (g.type === "karaoke" && g.st === "pick" && k === "song" && p.id === g.singer) return kSong(v);
+  if (g.type === "karaoke" && g.st === "sing" && k === "kdone" && (p.id === g.singer || p.id === H.vip)) { g._mic = typeof v === "number" && isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : null; g.end = null; return timeUp(); }
+  if (g.type === "dance" && g.st === "q" && k === "dance") {
+    const a = Array.isArray(v) ? v.slice(0, g.moves.length).map(x => Math.max(0, Math.min(100, +x || 0))) : null;
+    if (!a || a.length < g.moves.length || g._ans[p.id]) return;
+    g._ans[p.id] = a; g.done.push(p.id);
+    if (activePl().every(x => g.done.includes(x.id))) { g.end = null; timeUp(); } else change();
+    return;
+  }
   if (g.type === "kings") { if (k === "draw" && g.st === "r" && (p.id === g.order[g.turn] || p.id === H.vip)) kingsDraw(); return; }
   if (g.type === "cats" && g.st === "q") {
     if (p.id === g.cur) {
@@ -403,6 +418,7 @@ function act(p, k, v) {
     else if (g.type === "gossip" && g.st === "q") { if (!P(v) || p.id === g._author) return; g._ans[p.id] = v; }
     else if ((g.type === "nev" || g.type === "maj") && g.st === "q") { const i = +v; if (i !== 0 && i !== 1) return; g._ans[p.id] = i; }
     else if (g.type === "wmd" && g.st === "q") { if (!P(v)) return; g._ans[p.id] = v; }
+    else if (g.type === "karaoke" && g.st === "v") { const i = +v; if (p.id === g.singer || !(i >= 1 && i <= 5)) return; g._ans[p.id] = i; }
     else if (g.type === "tod" && g.st === "q") { if (p.id !== g.cur) return; const i = +v; if (i !== 0 && i !== 1) return; g.choice = i; g._ans[p.id] = i; }
     else if ((g.type === "fill" || g.type === "cap") && g.st === "v") { const i = +v; const s = g._subs[i]; if (!s || s.id === p.id) return; g._vote[p.id] = i; }
     else if (g.type === "story" && g.st === "v") { const i = +v; if (!(i >= 0 && i < g._parts.length) || g._parts[i].by === p.id) return; g._vote[p.id] = i; }
@@ -411,6 +427,7 @@ function act(p, k, v) {
     const need = g.type === "bluff" && g.st === "v" ? activePl().filter(x => g._opts.some(o => !o.by.includes(x.id)))
       : g.type === "pin" && g.st === "v" ? activePl().filter(x => x.id !== g.teller)
       : g.type === "gossip" && g.st === "q" ? activePl().filter(x => x.id !== g._author)
+      : g.type === "karaoke" ? activePl().filter(x => x.id !== g.singer)
       : g.type === "tod" ? [P(g.cur)].filter(Boolean) : activePl();
     if (need.every(x => g.done.includes(x.id))) { g.end = null; timeUp(); } else change();
     return;
@@ -523,6 +540,17 @@ function timeUp() {
     g.st = "rev";
   } else if (g.type === "cats" && g.st === "q") {
     addDrink(g.cur); g.failed = nm(g.cur); g.st = "rev";
+  } else if (g.type === "karaoke" && g.st === "pick") {
+    g.res = { skip: true }; g.st = "rev";
+  } else if (g.type === "karaoke" && g.st === "sing") {
+    if (activePl().some(x => x.id !== g.singer)) { g.st = "v"; g.done = []; g._ans = {}; timed(25000); return change(); }
+    kScore();
+  } else if (g.type === "karaoke" && g.st === "v") {
+    kScore();
+  } else if (g.type === "dance" && g.st === "q") {
+    g.scores = {};
+    activePl().forEach(pl => { const a = g._ans[pl.id]; if (a) { const avg = a.reduce((x, y) => x + y, 0) / a.length; g.scores[pl.id] = Math.round(avg); addPts(pl.id, Math.round(avg * 10)); } });
+    g.st = "rev";
   } else if (g.type === "tod" && g.st === "q") {
     if (g.choice !== 0) { addDrink(g.cur); g.choice = 1; } g.st = "rev";
   }
@@ -543,9 +571,83 @@ function next() {
   if (g.st === "rev") {
     g.i++;
     if (g.i >= g.n) { g.st = "end"; g._sec = {}; return change(); }
-    ({ quiz: quizQ, est: estQ, who: whoQ, hits: hitsQ, bluff: bluffW, draw: drawR, me: meRound, mem: memRound, fill: fillRound, pic: picQ, cap: capRound, pin: pinRound, taboo: tabooRound, gossip: gossipQ, nev: nevQ, maj: majQ, wmd: wmdQ, cats: catsRound, tod: todRound })[g.type]();
+    ({ karaoke: kRound, dance: danceRound, quiz: quizQ, est: estQ, who: whoQ, hits: hitsQ, bluff: bluffW, draw: drawR, me: meRound, mem: memRound, fill: fillRound, pic: picQ, cap: capRound, pin: pinRound, taboo: tabooRound, gossip: gossipQ, nev: nevQ, maj: majQ, wmd: wmdQ, cats: catsRound, tod: todRound })[g.type]();
     change();
   }
+}
+
+// --- Zangbende
+function ytId(s) { s = String(s || "").trim(); const m = s.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/) || s.match(/^([\w-]{11})$/); return m ? m[1] : null; }
+function karaokeStart() { const g = H.g; g._order = shuffle(activePl().map(p => p.id)).slice(0, 6); g.n = g._order.length; g.i = 0; kRound(); }
+function kRound() { const g = H.g; roundReset(); g.singer = g._order[g.i]; g.st = "pick"; g.title = null; g.vid = null; g.lyr = null; g.bpm = null; g.res = null; g._mic = null; timed(150000); }
+function kSong(v) {
+  const g = H.g; if (!v || typeof v !== "object") return;
+  let title = String(v.title || "").trim().slice(0, 60), lyr = String(v.lyrics || "").trim().slice(0, 3000) || null, vid = ytId(v.vid), bpm = null;
+  if (v.demo != null && LB.karaoke[+v.demo]) { const d = LB.karaoke[+v.demo]; title = d.t; lyr = d.lines.join("\n"); bpm = d.bpm; vid = null; }
+  if (!vid && !lyr) return;
+  g.title = title || "Eigen nummer"; g.lyr = lyr; g.vid = vid; g.bpm = bpm; g.st = "sing";
+  const lines = lyr ? lyr.split("\n").length : 0;
+  timed(vid ? 300000 : Math.max(40000, Math.min(180000, lines * 4500)));
+  change();
+}
+function kScore() {
+  const g = H.g, v = Object.values(g._ans), avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, mic = g._mic;
+  let pts = Math.round(avg * 200) + (mic != null ? Math.round(mic * 3) : 0); if (!v.length && mic == null) pts = 300;
+  addPts(g.singer, pts); Object.keys(g._ans).forEach(id => addPts(id, 50));
+  g.res = { avg: +avg.toFixed(1), n: v.length, mic, pts }; g.st = "rev";
+}
+// --- Wiebelwedstrijd
+function danceRound() {
+  const g = H.g; roundReset(); const n = 6 + g.i * 2, ids = Object.keys(LB.moves), seq = [];
+  for (let i = 0; i < n; i++) { let m; do m = rnd(ids); while (m === seq[i - 1]); seq.push(m); }
+  g.moves = seq; g.bpm = 100 + g.i * 8; g.beat = Math.round(60000 / g.bpm); g.lead = 4; g.scores = null; g.st = "q";
+  timed((g.lead + n * 2) * g.beat + 2500);
+}
+// Beat (eigen, gesynthetiseerd) en animatie voor tv
+let tvLoopKey = "", tvRaf = 0, tvBeatI = -1, kbIv = 0, kbN = 0;
+function beatHit(bi, bpm, loud) {
+  const d = 60 / bpm;
+  tone(140, 0, .16, "sine", .5 * loud, 45);
+  noise(d / 2, .05, .12 * loud, 7000, "highpass");
+  if (bi % 2 === 0) tone([55, 55, 73, 65][(bi / 2) % 4], 0, d * 1.6, "triangle", .22 * loud);
+  if (bi % 4 === 2) noise(0, .12, .18 * loud, 1800, "bandpass");
+}
+function tvLoopStop() { cancelAnimationFrame(tvRaf); clearInterval(kbIv); tvLoopKey = ""; tvBeatI = -1; const y = document.getElementById("kyt"); if (y) y.remove(); }
+function tvLoopSync() {
+  const g = H && H.g;
+  const key = g && g.type === "dance" && g.st === "q" ? "d" + g.gid + g.i : g && g.type === "karaoke" && g.st === "sing" ? "k" + g.gid + g.i + (g.vid || g.title) : "";
+  if (!key) return tvLoopStop();
+  if (key === tvLoopKey) return;
+  tvLoopStop(); tvLoopKey = key; tvBeatI = -1;
+  if (g.type === "karaoke") {
+    if (g.vid) { const f = document.createElement("iframe"); f.id = "kyt"; f.title = "YouTube-video"; f.allow = "autoplay; encrypted-media; fullscreen"; f.allowFullscreen = true; f.src = "https://www.youtube-nocookie.com/embed/" + g.vid + "?autoplay=1&rel=0&playsinline=1"; f.style.cssText = "position:fixed;border:0;border-radius:18px;z-index:3;background:#000"; document.body.appendChild(f); }
+    if (g.bpm) { kbN = 0; kbIv = setInterval(() => beatHit(kbN++, g.bpm, 1), 60000 / g.bpm); }
+  }
+  const loop = () => {
+    const G = H && H.g; if (!G || !G.end) return;
+    const t = now() - (G.end - G.dur);
+    if (G.type === "dance") {
+      const bt = G.beat, bi = Math.floor(t / bt), tot = (G.lead + G.moves.length * 2);
+      if (bi !== tvBeatI && bi >= 0 && bi < tot) { tvBeatI = bi; beatHit(bi, G.bpm, bi < G.lead ? .7 : 1); }
+      const cur = document.getElementById("dCur"), nx = document.getElementById("dNext"), pu = document.getElementById("dPulse");
+      if (cur) {
+        const mi = Math.floor((t - G.lead * bt) / (2 * bt));
+        let html, nxt = "";
+        if (t < G.lead * bt) html = `<div class="dnum">${G.lead - bi}</div><div class="dname">Maak je klaar…</div>`;
+        else if (mi < G.moves.length) { const m = LB.moves[G.moves[mi]]; html = `<div class="demo-e">${m.e}</div><div class="dname">${esc(m.n)}</div><div class="dhint">${esc(m.t)}</div>`; nxt = G.moves.slice(mi + 1, mi + 4).map(id => `<span>${LB.moves[id].e}</span>`).join(""); }
+        else html = `<div class="demo-e">🎉</div><div class="dname">Klaar! Even wachten…</div>`;
+        const k2 = html + nxt; if (cur.dataset.k !== k2) { cur.dataset.k = k2; cur.innerHTML = html; if (nx) nx.innerHTML = nxt ? `<small>Straks:</small> ${nxt}` : ""; }
+      }
+      if (pu) { const ph = (t % bt) / bt; pu.style.transform = `scale(${1 + .5 * Math.max(0, 1 - ph * 3)})`; }
+    } else {
+      const slot = document.getElementById("kslot"), y = document.getElementById("kyt");
+      if (y && slot) { const r = slot.getBoundingClientRect(); y.style.left = r.left + "px"; y.style.top = r.top + "px"; y.style.width = r.width + "px"; y.style.height = r.height + "px"; }
+      const kin = document.querySelector("#kLyr .kin");
+      if (kin) { const box = kin.parentElement.clientHeight, pr = Math.min(1, t / G.dur), h = kin.scrollHeight; kin.style.transform = `translateY(${box * .55 - pr * (h + box * .35)}px)`; }
+    }
+    tvRaf = requestAnimationFrame(loop);
+  };
+  tvRaf = requestAnimationFrame(loop);
 }
 
 // --- Wie ben ik?
@@ -1037,6 +1139,15 @@ function renderTV() {
     } else if (g.type === "maj") {
       stage = head + `<h2 class="q">Wat kies je?</h2><div class="opts">${g.opts.map((o, i) => `<div class="opt o${i} ${g.st === "rev" && g.side !== -1 && g.side !== i ? "dim" : ""}"><span class="sh">${SH[i]}</span>${esc(o)}${g.st === "rev" ? `<span class="who">${g.cnt[i]} stem${g.cnt[i] === 1 ? "" : "men"}</span>` : ""}</div>`).join("")}</div>` +
         (g.st === "q" ? sub("Stem op je telefoon. De grootste groep neemt een slok.") : `<div class="bigans" style="font-size:clamp(28px,4vw,56px)">${g.drinkers.length ? (g.side === -1 ? "Gelijkspel: iedereen drinkt! " : "") + "Slok voor: " + esc(g.drinkers.join(", ")) : "Niemand stemde."}</div>`);
+    } else if (g.type === "karaoke") {
+      const sg = who2(g.singer);
+      if (g.st === "pick") stage = head + `<h2 class="q">${esc(sg)} kiest een nummer</h2>` + sub("Op de telefoon: zoek een karaokevideo op YouTube en plak de link, of gebruik een eigen tekst of een liedje van ons.");
+      else if (g.st === "sing") stage = head + `<h2 class="q" style="font-size:clamp(24px,3vw,40px)">${esc(sg)} zingt: ${esc(g.title)}</h2><div class="kwrap ${g.vid ? "withv" : ""}">${g.vid ? `<div id="kslot" class="kslot"></div>` : ""}${g.lyr ? `<div class="klyr" id="kLyr"><div class="kin">${g.lyr.split("\n").map(l => `<p>${esc(l) || "&nbsp;"}</p>`).join("")}</div></div>` : ""}</div>` + (g.vid ? `<p class="small" style="text-align:center">Speelt de video niet? <a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${esc(g.vid)}">Open hem op YouTube</a>. ${esc(sg)} tikt op de telefoon op 'Klaar' na het laatste woord.</p>` : sub(`${esc(sg)} tikt op de telefoon op 'Klaar' als het liedje uit is.`));
+      else if (g.st === "v") stage = head + `<h2 class="q">Hoe zong ${esc(sg)}?</h2>` + sub("Geef sterren op je telefoon: 1 tot 5.");
+      else stage = head + (g.res.skip ? `<h2 class="q">${esc(sg)} koos niets</h2>` : `<h2 class="q">${esc(sg)}: ${esc(g.title)}</h2><div class="bigans">${g.res.n ? g.res.avg.toString().replace(".", ",") + " ★" : "—"}</div>` + sub(`${g.res.n ? `Jury: ${g.res.n} stem${g.res.n === 1 ? "" : "men"}. ` : "Geen jury. "}${g.res.mic != null ? `Microfoonbonus: ${g.res.mic}%. ` : ""}${fmt(g.res.pts)} punten`));
+    } else if (g.type === "dance") {
+      if (g.st === "q") stage = head + `<div class="dance"><div class="dcur" id="dCur"></div><div class="dbeat"><i id="dPulse"></i></div><div class="dnext" id="dNext"></div></div>` + sub("Houd je telefoon vast in je hand en doe de beweging mee!");
+      else stage = head + `<h2 class="q">Hoe goed ging het?</h2><div class="reslist">${Object.entries(g.scores).sort((a, b) => b[1] - a[1]).map(([id, s], i) => `<div class="res ${i === 0 ? "truth" : ""}"><span>${esc(nm(id))}</span><span>${s}%</span></div>`).join("") || "<p class='sub'>Niemand deed mee.</p>"}</div>`;
     } else if (g.type === "kings") {
       const cur = P(g.order[g.turn]);
       if (g.st === "over") stage = `<h2 class="q">Alle kaarten zijn op!</h2>` + sub("Proost, goed gespeeld.");
@@ -1058,6 +1169,7 @@ function renderTV() {
     <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>`;
   if (!g) drawQR();
   if (g && g.type === "mem" && g.st === "show") memAnimate();
+  tvLoopSync();
   tourAfter();
   if (g && g.type === "pic") picAfter();
   if (g && g.type === "draw") {
@@ -1203,12 +1315,13 @@ function onPlayerMsg(m) {
   renderPhone();
 }
 
-function renderPhone() {
+function renderPhone() { renderPhone0(); phoneHooks(); }
+function renderPhone0() {
   const g = S.g, me = S.pl.find(p => p.id === ME.id) || { n: ME.n, s: 0, c: "#fff" };
   const vip = S.vip === ME.id;
   const done = g && g.done && g.done.includes(ME.id);
   const sec = S.sec[ME.id], fb = S.fb[ME.id];
-  const key = JSON.stringify([g && g.type, g && g.st, g && g.i, done, vip, sec, fb, g && g.type === "who" && g.st === "q" ? S.pl.length : 0, g && g.type === "dice" ? [g.turn, g.rolls, g.order && g.order.length] : 0, g && g.type === "draw" ? g.ok : 0, !g && vip ? 0 : 1, g && [g.writer, g.mode, g.len, g.guesser, g.cur, g.teller, g.describer, g.left, g.cnt, g.turn], S.tour, !g ? S.pl.map(p => p.s).join() : 0]);
+  const key = JSON.stringify([g && g.type, g && g.st, g && g.i, done, vip, sec, fb, g && g.type === "who" && g.st === "q" ? S.pl.length : 0, g && g.type === "dice" ? [g.turn, g.rolls, g.order && g.order.length] : 0, g && g.type === "draw" ? g.ok : 0, !g && vip ? 0 : 1, g && [g.writer, g.mode, g.len, g.guesser, g.cur, g.teller, g.describer, g.left, g.cnt, g.turn, g.singer], S.tour, !g ? S.pl.map(p => p.s).join() : 0]);
   const bar = $(".bar1");
   if (bar) bar.innerHTML = `${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>`;
   if (key === lastKey) return;
@@ -1223,7 +1336,7 @@ function renderPhone() {
     else if (vip) h += `<button id="pTour" class="mi" style="min-height:72px;font-size:20px">Toernooi: 5 spellen achter elkaar</button>`;
     if (vip && !(S.tour && S.tour.final)) h += `<div class="vip"><b>Of kies één spel ★</b>${CATS.map(([cid, cname]) => `<h3 class="cath">${cname}</h3><div class="gl">${Object.entries(GAMES).filter(([, x]) => x.cat === cid).map(([k, x]) => `<button class="gc" data-start="${k}"><h3>${x.n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
   } else if (g.st === "intro") {
-    h = `<h2>${esc(GAMES[g.type].n)}</h2><p class="msg" style="color:var(--ink)">${esc(g.how)}</p>${DRINK.has(g.type) ? `<p class="small" style="text-align:center">Alleen voor 18+. Drink met mate.</p>` : ""}` + (vip ? `<button id="pNext" class="co">Begin nu ▶</button>` : wait("Het spel begint zo…"));
+    h = `<h2>${esc(GAMES[g.type].n)}</h2><p class="msg" style="color:var(--ink)">${esc(g.how)}</p>${DRINK.has(g.type) ? `<p class="small" style="text-align:center">Alleen voor 18+. Drink met mate.</p>` : ""}` + (g.type === "dance" ? `<button id="pMotion" class="mi">Beweging aanzetten</button>` : "") + (vip ? `<button id="pNext" class="co">Begin nu ▶</button>` : wait("Het spel begint zo…"));
   } else if (g.type === "dice") {
     const ord = g.order || [];
     const curId = ord[g.turn];
@@ -1292,6 +1405,24 @@ function renderPhone() {
     h = timer + `<div class="bcard" style="font-size:22px">${esc(g.q)}</div><div class="pbtns"><button class="o0" data-ans="1">Ik wel (slok)</button><button class="o2" data-ans="0">Ik niet</button></div>`;
   } else if (g.type === "maj") {
     h = timer + `<h2>Wat kies je?</h2><div class="pbtns">${g.opts.map((o, i) => `<button class="o${i}" data-ans="${i}">${esc(o)}</button>`).join("")}</div><p class="small" style="text-align:center">De grootste groep neemt een slok.</p>`;
+  } else if (g.type === "karaoke") {
+    const sgp = S.pl.find(p => p.id === g.singer), me1 = g.singer === ME.id;
+    if (g.st === "pick") h = me1 ? timer + `<h2>Kies je nummer</h2>
+      <p class="step">1. Zoek een karaokevideo</p><input id="pKq" maxlength="60" placeholder="Artiest of titel" autocomplete="off"><button id="pKsearch" class="ghost">Zoek op YouTube ↗</button>
+      <p class="step">2. Plak hier de link</p><input id="pKlink" placeholder="https://youtube.com/watch?v=…" autocomplete="off" inputmode="url">
+      <details><summary class="small" style="cursor:pointer">Of: eigen tekst, tekstbestand of een liedje van ons</summary><div style="display:grid;gap:10px;margin-top:10px">
+        <textarea id="pKlyr" rows="5" maxlength="3000" placeholder="Plak of typ hier de tekst"></textarea>
+        <label class="small">Of laad een tekstbestand (.txt of .lrc)<input id="pKfile" type="file" accept=".txt,.lrc,text/plain"></label>
+        <div class="pbtns">${LB.karaoke.map((d, i) => `<button class="ghost" data-demo="${i}">${esc(d.t)}</button>`).join("")}</div></div></details>
+      <button id="pKmic" class="ghost">Microfoonbonus: uit</button><p class="small" style="margin:0">De microfoon meet alleen of je zingt, niet of het mooi klinkt. Muziek van de tv telt ook mee.</p>
+      <button id="pKgo" class="co">Start! ▶</button>` : wait(`${esc(sgp ? sgp.n : "Iemand")} kiest een nummer…`);
+    else if (g.st === "sing") h = me1 ? timer + `<h2>Zing maar!</h2><p class="msg" style="padding:0">${esc(g.title)}</p><button id="pKDone" class="co" style="min-height:96px;font-size:24px">Klaar ✔</button>` : wait(`${esc(sgp ? sgp.n : "Iemand")} zingt! Kijk op het scherm.`);
+    else if (g.st === "v") h = me1 ? wait("De jury geeft sterren…") : timer + `<h2>Hoe zong ${esc(sgp ? sgp.n : "?")}?</h2><div class="pbtns">${[5, 4, 3, 2, 1].map(n => `<button class="o${5 - n < 4 ? 5 - n : 3}" data-ans="${n}">${"★".repeat(n)}</button>`).join("")}</div>`;
+    else h = wait(g.res && g.res.skip ? "Er was geen nummer gekozen." : `Dat was ${esc(g.title || "")}! ${g.res ? fmt(g.res.pts) + " punten voor " + esc(sgp ? sgp.n : "?") + "." : ""}`) + vipNext;
+  } else if (g.type === "dance") {
+    if (g.st === "q") h = `<div class="dphone"><div id="dpMove" class="dpm"><div class="dnum">…</div></div><div id="dpSc" class="small" style="text-align:center"></div>
+      <button id="pMotion" class="mi">Beweging aanzetten</button><button id="pTap" class="co" hidden style="min-height:140px;font-size:26px">Tik op de maat!</button></div>`;
+    else h = wait(g.scores && g.scores[ME.id] != null ? `Jouw score: ${g.scores[ME.id]}%` : "Ronde voorbij.") + vipNext;
   } else if (g.type === "kings") {
     const cur = S.pl.find(p => p.id === g.order[g.turn]);
     h = (g.card ? `<div class="bcard" style="font-size:18px;padding:12px"><b>${esc(g.card.r)}${esc(g.card.s)}</b> ${esc(g.last)}: ${esc(g.rule)}</div>` : "") +
@@ -1360,6 +1491,53 @@ function setupPad() {
   cv.onpointerup = up; cv.onpointercancel = up; cv.onpointerleave = up;
 }
 
+// Microfoon (optionele stemscore) en bewegingssensor
+const Mic = {
+  an: null, rms: [], iv: 0, s: null, c: null,
+  async on() { try { const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } }); const c = new (window.AudioContext || window.webkitAudioContext)(); const an = c.createAnalyser(); an.fftSize = 1024; c.createMediaStreamSource(s).connect(an); this.s = s; this.c = c; this.an = an; return true; } catch (e) { return false; } },
+  off() { try { this.s.getTracks().forEach(t => t.stop()); this.c.close(); } catch (e) {} this.an = null; clearInterval(this.iv); },
+  begin() { this.rms = []; clearInterval(this.iv); if (!this.an) return; const buf = new Float32Array(this.an.fftSize); this.iv = setInterval(() => { this.an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; this.rms.push(Math.sqrt(s / buf.length)); }, 100); },
+  end() { clearInterval(this.iv); const r = this.rms; if (!this.an || r.length < 10) return null; const so = [...r].sort((a, b) => a - b), thr = Math.max(.015, so[Math.floor(so.length * .1)] * 2.5); const out = Math.round(Math.min(100, r.filter(x => x > thr).length / r.length * 110)); this.off(); return out; }
+};
+const Dance = {
+  on: false, seen: false, buf: [], taps: [], key: "", iv: 0,
+  h(e) { const a = e.acceleration; let m; if (a && a.x != null) m = Math.hypot(a.x || 0, a.y || 0, a.z || 0); else { const g = e.accelerationIncludingGravity; if (!g) return; m = Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.81); } Dance.seen = true; Dance.buf.push([now(), m]); if (Dance.buf.length > 900) Dance.buf.shift(); },
+  async enable() { try { if (typeof DeviceMotionEvent !== "undefined" && DeviceMotionEvent.requestPermission) { if ((await DeviceMotionEvent.requestPermission()) !== "granted") return false; } if (!this.on) { addEventListener("devicemotion", this.h); this.on = true; } return typeof DeviceMotionEvent !== "undefined"; } catch (e) { return false; } },
+  score(def, m, taps) {
+    if (!Dance.seen) { if (def.hi < 1) return taps === 0 ? 100 : Math.max(0, 60 - taps * 20); return taps >= 3 ? 95 : taps === 2 ? 75 : taps === 1 ? 45 : 5; }
+    const dist = m < def.lo ? def.lo - m : m > def.hi ? m - def.hi : 0;
+    return Math.max(0, Math.round(100 - 100 * dist / (def.lo * .6 + 1.5)));
+  },
+  run(g, endLocal) {
+    clearInterval(this.iv); const start = endLocal - g.dur, bt = g.beat, n = g.moves.length, scores = [], lag = 250; let sent = false;
+    this.iv = setInterval(() => {
+      const t = now() - start, mv = document.getElementById("dpMove"), tp = document.getElementById("pTap");
+      if (tp) tp.hidden = Dance.seen;
+      const mi = Math.floor((t - g.lead * bt) / (2 * bt));
+      if (mv) { if (t < g.lead * bt) mv.innerHTML = `<div class="dnum">${g.lead - Math.floor(t / bt)}</div>`; else if (mi < n) { const m = LB.moves[g.moves[mi]]; mv.innerHTML = `<div class="demo-e">${m.e}</div><div class="dname">${esc(m.n)}</div>`; } else mv.innerHTML = `<div class="dname">Klaar!</div>`; }
+      while (scores.length < n && t > g.lead * bt + (scores.length + 1) * 2 * bt + lag) {
+        const i = scores.length, a = start + g.lead * bt + i * 2 * bt + lag, b = a + 2 * bt;
+        const sm = Dance.buf.filter(x => x[0] >= a && x[0] < b).map(x => x[1]), m = sm.length ? sm.reduce((x, y) => x + y, 0) / sm.length : 0;
+        scores.push(Dance.score(LB.moves[g.moves[i]], m, Dance.taps.filter(x => x >= a && x < b).length));
+        const sc = document.getElementById("dpSc"); if (sc) sc.textContent = `Vorige beweging: ${scores[i]}%`;
+      }
+      if (!sent && scores.length >= n) { sent = true; clearInterval(this.iv); send("dance", scores); }
+    }, 80);
+  }
+};
+function phoneHooks() {
+  const g = S && S.g; if (!g || !ME) return;
+  const key = g.type === "dance" && g.st === "q" ? "d" + g.gid + g.i : g.type === "karaoke" && g.st === "sing" && g.singer === ME.id ? "k" + g.gid + g.i : "";
+  if (key === Dance.key) return;
+  Dance.key = key; clearInterval(Dance.iv);
+  if (key[0] === "d") { Dance.taps = []; Dance.run(g, localEnd); }
+  if (key[0] === "k") Mic.begin();
+}
+app.addEventListener("change", e => {
+  if (H || e.target.id !== "pKfile" || !e.target.files[0]) return;
+  const f = e.target.files[0]; if (f.size > 200000) return toast("Dat bestand is te groot.");
+  const r = new FileReader(); r.onload = () => { $("#pKlyr").value = String(r.result).replace(/\[\d+:\d+(?:[.:]\d+)?\]/g, "").replace(/\[[a-z]+:[^\]]*\]/gi, "").trim().slice(0, 3000); }; r.readAsText(f);
+});
 // telefoon klikken
 app.addEventListener("click", e => {
   if (H || !ME) return;
@@ -1387,6 +1565,13 @@ app.addEventListener("click", e => {
     if (memTaps.length >= S.g.len) { document.querySelectorAll("[data-pad]").forEach(x => x.disabled = true); send("ans", memTaps.join("")); }
     return;
   }
+  if (b.id === "pKsearch") { const q = ($("#pKq").value.trim() || "") + " karaoke"; window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(q.trim()), "_blank", "noopener"); return; }
+  if (b.id === "pKmic") { if (Mic.an) { Mic.off(); b.textContent = "Microfoonbonus: uit"; } else Mic.on().then(ok => { b.textContent = ok ? "Microfoonbonus: aan" : "Microfoon niet beschikbaar"; }); return; }
+  if (b.id === "pKgo") { const vid = $("#pKlink").value.trim(), lyr = $("#pKlyr").value.trim(); if (!ytId(vid) && !lyr) return toast("Plak een YouTube-link of typ eerst een tekst."); b.disabled = true; return send("song", { vid, lyrics: lyr, title: $("#pKq").value.trim() }); }
+  if (b.dataset.demo != null) { document.querySelectorAll("[data-demo]").forEach(x => x.disabled = true); return send("song", { demo: +b.dataset.demo }); }
+  if (b.id === "pKDone") { b.disabled = true; return send("kdone", Mic.end()); }
+  if (b.id === "pMotion") { Dance.enable().then(ok => { b.textContent = ok ? "Beweging staat aan ✔" : "Geen sensor: tik mee op de maat"; b.disabled = true; }); return; }
+  if (b.id === "pTap") { Dance.taps.push(now()); return; }
   if (b.id === "pNext") return send("next");
   if (b.id === "pStop") { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Zeker? Tik nog eens"; return; } return send("stop"); }
   if (b.id === "pRoll") { b.disabled = true; return send("roll"); }
@@ -1426,6 +1611,9 @@ function botAct() {
   const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)].filter(x => !x.disabled);
   let el;
   if ((el = q("#pRoll:not(.ghost)"))) return el.click();
+  if (g.type === "dance" && g.st === "q") { return void setTimeout(() => send("dance", g.moves.map(() => 40 + Math.floor(Math.random() * 55))), Math.max(0, localEnd - now() - 1800)); }
+  if (g.type === "karaoke" && g.st === "pick" && (el = q("[data-demo]"))) return el.click();
+  if (g.type === "karaoke" && g.st === "sing" && (el = q("#pKDone"))) return void setTimeout(() => el.isConnected && el.click(), 6000);
   if (g.type === "mem" && qa("[data-pad]").length) { for (let i = 0; i < g.len; i++) rnd(qa("[data-pad]")).click(); return; }
   if ((el = rnd(qa("[data-ans]")))) return el.click();
   if ((el = rnd(qa("[data-who]")))) return el.click();
