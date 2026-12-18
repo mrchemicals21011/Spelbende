@@ -4,6 +4,8 @@ const SB_URL = "https://uzcgzxbojidnntktkcqo.supabase.co";
 const SB_KEY = "sb_publishable_xxTjwOzmP_ln5noprMhNvQ_1h3r5wMG";
 const qs = new URLSearchParams(location.search);
 const LOCAL = qs.has("local");
+const DEMO = qs.has("demo");
+const BOT = qs.has("bot");
 const app = document.getElementById("app");
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -15,7 +17,7 @@ const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u030
 const fmt = n => Number(n).toLocaleString("nl-NL");
 function lev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; let p = Array.from({length: n + 1}, (_, i) => i); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
 // In testmodus (?local) bewaart elk tabblad zijn eigen speler.
-const st = k => (LOCAL && /^lb_(me|pid)$/.test(k)) ? sessionStorage : localStorage;
+const st = k => (DEMO || (LOCAL && /^lb_(me|pid)$/.test(k))) ? sessionStorage : localStorage;
 function save(k, v) { try { st(k).setItem(k, JSON.stringify(v)); } catch (e) {} }
 function load(k) { try { return JSON.parse(st(k).getItem(k)); } catch (e) { return null; } }
 let toastT;
@@ -121,10 +123,10 @@ function genCode() { const L = "BCDFGHJKLMNPQRSTVWXZ"; let c = ""; for (let i = 
 async function startHost(resume) {
   const old = load("lb_host");
   if (resume && old && now() - old.saved < 12 * 3600e3) { H = old; } else {
-    H = { code: genCode(), pl: [], g: null, vip: null, used: {}, dice: load("lb_dice") || JSON.parse(JSON.stringify(LB.dice)), mins: 20 };
+    H = { code: (DEMO && qs.get("host")) || genCode(), pl: [], g: null, vip: null, used: {}, dice: load("lb_dice") || JSON.parse(JSON.stringify(LB.dice)), mins: 20 };
   }
   H.pl.forEach(p => { p.seen = 0; });
-  history.replaceState(null, "", location.pathname + (LOCAL ? "?local" : ""));
+  if (!DEMO) history.replaceState(null, "", location.pathname + (LOCAL ? "?local" : ""));
   app.innerHTML = `<div class="home"><h1 class="logo">Lolbank</h1><p>Kamer openen…</p></div>`;
   net = await connect(H.code, onHostMsg, s => { if (s === "ok") { change(); } else if (s !== "SUBSCRIBED") toast("Verbinding: " + s); });
   setInterval(hostTick, 250);
@@ -865,12 +867,12 @@ app.addEventListener("keydown", e => { if (H && e.target.id === "dAdd" && e.key 
 // TELEFOON / SPELER
 // =====================================================================
 let ME, S = null, pnet, lastKey = "", localEnd = 0, pTimer, sentAns = null;
-function pid() { let id = load("lb_pid"); if (!id) { id = Math.random().toString(36).slice(2, 10); save("lb_pid", id); } return id; }
+function pid() { const f = qs.get("pid"); if (f) return f; let id = load("lb_pid"); if (!id) { id = Math.random().toString(36).slice(2, 10); save("lb_pid", id); } return id; }
 
 async function startPlayer(code, name) {
   ME = { id: pid(), code, n: name };
-  save("lb_me", { code, n: name, t: now() });
-  history.replaceState(null, "", location.pathname + "?c=" + code + (LOCAL ? "&local" : ""));
+  if (!DEMO) { save("lb_me", { code, n: name, t: now() }); history.replaceState(null, "", location.pathname + "?c=" + code + (LOCAL ? "&local" : "")); }
+  if (BOT) botLoop();
   app.innerHTML = `<div class="ph"><div class="bar1"><span class="nm">${esc(name)}</span></div><div class="main"><p class="msg">Verbinden met kamer ${esc(code)}…</p></div></div>`;
   pnet = await connect(code, onPlayerMsg, s => { if (s === "ok") hello(true); });
   setInterval(() => hello(false), 4000);
@@ -1004,7 +1006,7 @@ function setupPad() {
   let last = null;
   const pos = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
   const flush = () => { if (buf && buf.p.length) { pnet.send({ t: "ink", pid: ME.id, s: buf }); const l = buf.p.slice(-2); buf = { id: buf.id, c: buf.c, w: buf.w, p: [] }; buf.last = l; } };
-  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); const p = pos(e); last = p; sid++; buf = { id: ME.id + sid, c: pen.c, w: pen.w, p: [+p[0].toFixed(4), +p[1].toFixed(4)] }; mine = { c: pen.c, w: pen.w, p: [p[0], p[1]] }; myInk.push(mine); ctx.strokeStyle = pen.c; ctx.lineWidth = pen.w; ctx.beginPath(); ctx.moveTo(p[0] * 800, p[1] * 600); ctx.lineTo(p[0] * 800 + .1, p[1] * 600); ctx.stroke(); clearInterval(flushT); flushT = setInterval(flush, 70); };
+  cv.onpointerdown = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (err) {} const p = pos(e); last = p; sid++; buf = { id: ME.id + sid, c: pen.c, w: pen.w, p: [+p[0].toFixed(4), +p[1].toFixed(4)] }; mine = { c: pen.c, w: pen.w, p: [p[0], p[1]] }; myInk.push(mine); ctx.strokeStyle = pen.c; ctx.lineWidth = pen.w; ctx.beginPath(); ctx.moveTo(p[0] * 800, p[1] * 600); ctx.lineTo(p[0] * 800 + .1, p[1] * 600); ctx.stroke(); clearInterval(flushT); flushT = setInterval(flush, 70); };
   cv.onpointermove = e => { if (!last || !buf) return; const p = pos(e); ctx.strokeStyle = buf.c; ctx.lineWidth = buf.w; ctx.beginPath(); ctx.moveTo(last[0] * 800, last[1] * 600); ctx.lineTo(p[0] * 800, p[1] * 600); ctx.stroke(); last = p; buf.p.push(+p[0].toFixed(4), +p[1].toFixed(4)); mine && mine.p.push(p[0], p[1]); };
   const up = () => { if (!last) return; last = null; flush(); clearInterval(flushT); buf = null; };
   cv.onpointerup = up; cv.onpointercancel = up; cv.onpointerleave = up;
@@ -1052,9 +1054,66 @@ app.addEventListener("keydown", e => {
 });
 
 // =====================================================================
+// PROEFMODUS: nepspelers (bots) en een scherm op één telefoon
+// =====================================================================
+let botFor = "";
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+function botLoop() {
+  setInterval(() => {
+    if (!S || lastKey === botFor) return;
+    botFor = lastKey; const k = lastKey;
+    setTimeout(() => { if (lastKey === k) botAct(); }, 1200 + Math.random() * 4500);
+  }, 600);
+}
+function botAct() {
+  const g = S && S.g; if (!g) return;
+  const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)].filter(x => !x.disabled);
+  let el;
+  if ((el = q("#pRoll:not(.ghost)"))) return el.click();
+  if (g.type === "mem" && qa("[data-pad]").length) { for (let i = 0; i < g.len; i++) rnd(qa("[data-pad]")).click(); return; }
+  if ((el = rnd(qa("[data-ans]")))) return el.click();
+  if ((el = rnd(qa("[data-who]")))) return el.click();
+  if ((el = q("#yr"))) { el.value = 1965 + Math.floor(Math.random() * 55); el.dispatchEvent(new Event("input", { bubbles: true })); return q("#pYear").click(); }
+  if ((el = q("#pNum"))) { el.value = String(Math.floor(Math.random() * 3000)); return q("#pEst").click(); }
+  if ((el = q("#pFake"))) { el.value = rnd(["de koning", "een pinguïn", "drie dagen", "banaan", "Frankrijk", "zeventien"]); return q("#pBluff").click(); }
+  if ((el = q("#pStory"))) { el.value = rnd(["Toen begon de hond opeens te zingen.", "Niemand durfde nog iets te zeggen.", "Het bleek de buurman te zijn.", "Ze namen snel de benen naar de keuken."]); return q("#pStoryB").click(); }
+  if ((el = q("#pGuess"))) { el.value = rnd(["huis", "boom", "auto", "hond"]); return q("#pGuessB").click(); }
+  if ((el = q("#pad"))) {
+    const r = el.getBoundingClientRect(), pt = (x, y, t) => el.dispatchEvent(new PointerEvent(t, { pointerId: 7, clientX: r.left + x * r.width, clientY: r.top + y * r.height, bubbles: true }));
+    pt(.2, .3, "pointerdown"); for (let i = 1; i <= 12; i++) pt(.2 + i * .05, .3 + Math.sin(i) * .2, "pointermove"); pt(.8, .5, "pointerup"); return;
+  }
+  if ((el = q("#pHit")) && Math.random() < .5) return el.click();
+  if ((el = q("#pGive")) && Math.random() < .3) return el.click();
+}
+function demoHome() {
+  const code = genCode(), n = Math.max(1, Math.min(5, +qs.get("bots") || 3)), names = ["Bram", "Sanne", "Daan", "Fleur", "Jip"];
+  const base = location.pathname + "?local&demo=1";
+  app.innerHTML = `<div class="demo"><div class="dbar"><b>Proefmodus</b>
+    <span class="dtabs"><button id="tTv" class="sel">Scherm</button><button id="tPh">Mijn telefoon</button></span>
+    <label class="small">Nepspelers <select id="dBots">${[1, 2, 3, 4, 5].map(i => `<option ${i === n ? "selected" : ""}>${i}</option>`).join("")}</select></label>
+    <button id="dRe" class="ghost">Opnieuw</button><a class="small" href="${location.pathname}">Sluiten</a></div>
+    <div class="dwrap" id="dwrap" data-tab="tv"><iframe class="dtv" id="fTv" title="Tv-scherm" allow="autoplay"></iframe><iframe class="dph" id="fPh" title="Mijn telefoon"></iframe></div>
+    <div class="dbots" id="dbots"></div>
+    <p class="small dnote">Jij bent speler 1 en spelleider (★). De nepspelers doen vanzelf mee en geven willekeurige antwoorden. Hoor je geen geluid? Tik één keer op het scherm.</p></div>`;
+  $("#fTv").src = base + "&host=" + code;
+  setTimeout(() => { $("#fPh").src = base + "&c=" + code + "&pid=human&name=Jij"; }, 900);
+  for (let i = 0; i < n; i++) setTimeout(() => { const f = document.createElement("iframe"); f.title = "Nepspeler"; f.src = base + "&c=" + code + "&bot=1&pid=bot" + i + "&name=" + encodeURIComponent(names[i]); $("#dbots").appendChild(f); }, 1800 + i * 500);
+  const tab = t => { $("#dwrap").dataset.tab = t; $("#tTv").classList.toggle("sel", t === "tv"); $("#tPh").classList.toggle("sel", t === "ph"); };
+  $("#tTv").onclick = () => tab("tv"); $("#tPh").onclick = () => tab("ph");
+  $("#dBots").onchange = e => { location.search = "?demo&local&bots=" + e.target.value; };
+  $("#dRe").onclick = () => location.reload();
+}
+
+// =====================================================================
 // START
 // =====================================================================
 function home() {
+  if (DEMO) {
+    const c = (qs.get("c") || "").toUpperCase();
+    if (qs.get("host")) return startHost(false);
+    if (qs.get("pid") && c) return startPlayer(c, qs.get("name") || "Speler");
+    return demoHome();
+  }
   const code = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
   const me = load("lb_me");
   const old = load("lb_host");
@@ -1068,9 +1127,11 @@ function home() {
   app.innerHTML = `<section class="home"><h1 class="logo">Lolbank</h1>
     <p class="tag">Partyspellen voor op de bank. Eén scherm, iedereen speelt mee met de telefoon.</p>
     <div class="choice">${code ? joinCard + hostCard : hostCard + joinCard}</div>
+    <p><button id="hDemo" class="ghost">Proefmodus: alles alleen uitproberen op deze telefoon</button></p>
     <div class="games">${Object.values(GAMES).map(g => `<span>${g.n}</span>`).join("")}</div>
     <p class="small">Gratis, zonder account. Werkt het best met 2 tot 10 spelers.</p></section>`;
   $("#hNew").onclick = () => startHost(false);
+  $("#hDemo").onclick = () => { location.href = location.pathname + "?demo&local"; };
   if ($("#hRes")) $("#hRes").onclick = () => startHost(true);
   $("#fJoin").onsubmit = e => {
     e.preventDefault();
