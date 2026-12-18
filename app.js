@@ -68,6 +68,32 @@ const DRINK = new Set(Object.keys(GAMES).filter(k => GAMES[k].cat === "drink"));
 const INTRO = new Set(Object.keys(GAMES).filter(k => GAMES[k].how));
 const CATS = [["party", "Spellen voor iedereen"], ["drink", "Drankspellen (18+)"]];
 const T = { quiz: 20000, hits: 30000, est: 30000, who: 20000, bw: 60000, bv: 40000, draw: 80000 };
+const ICONS = {
+  quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
+  draw: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+  bluff: '<path d="M4 6h16v10H9l-5 4z"/><path d="M12 9v3M12 14h.01"/>',
+  who: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 3-6 6-6s6 2.5 6 6"/><path d="M17 5l3 3-3 3"/>',
+  est: '<path d="M4 18h16"/><path d="M6 18V9M10 18V5M14 18v-7M18 18V8"/>',
+  hits: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="16" r="2.5"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',
+  me: '<circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 14.5c1 1.5 2.2 2 3.5 2s2.5-.5 3.5-2"/>',
+  mem: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  story: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/>',
+  fill: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 13h8"/>',
+  pic: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4 4 3 3-2 4 3"/>',
+  cap: '<path d="M4 6h16v10H9l-5 4z"/><path d="M8 10h8"/>',
+  pin: '<path d="M3 12c3-5 8-7 14-5l4-1-2 4c-1 4-6 7-12 6z"/><circle cx="15" cy="9.5" r=".8"/>',
+  taboo: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  gossip: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
+  nev: '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-2.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V14c0 4-2 6-5 6s-5-2-5-5l-1-3a1.5 1.5 0 0 1 3-.5l.5 1.5"/>',
+  maj: '<path d="M12 4v16M6 20h12"/><path d="M5 8h14"/><path d="M5 8l-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
+  wmd: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3 20c0-3.5 3-6 6-6s6 2.5 6 6M15.5 14.5c3 0 5.5 2 5.5 5"/>',
+  kings: '<path d="M4 18l-1-10 5 4 4-7 4 7 5-4-1 10z"/><path d="M5 21h14"/>',
+  cats: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+  tod: '<path d="M7 3h10v4a5 5 0 0 1-10 0z"/><path d="M12 12v5M8 21h8M10 17h4"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/>'
+};
+const icon = k => `<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ""}</svg>`;
 const ROUNDS = { quiz: 10, hits: 10, est: 8, who: 8, bluff: 5, me: 6, mem: 6, fill: 6, pic: 8 };
 
 function hitCats() {
@@ -886,7 +912,7 @@ function renderTV() {
     foot = `<span style="flex:1"></span><button id="tDone" class="co">Terug naar de spellen ▶</button>`;
   } else if (!g && H.tsel) {
     stage = `<h2 class="q">Toernooi: kies de spellen</h2><p class="sub">Tik de spellen aan in de volgorde waarin je ze wilt spelen. De punten tellen op.</p>
-      <div class="gl">${TOUR_OK().map(k => { const i = H.tlist.indexOf(k), x = GAMES[k], bad = x.min > phonePl().length; return `<button class="gc ${i >= 0 ? "picked" : ""}" data-tg="${k}" ${bad ? "disabled" : ""}><span class="ic">${i >= 0 ? i + 1 : x.ic}</span><h3>${x.n}</h3><p>${bad ? `Minstens ${x.min} spelers nodig` : x.d}</p></button>`; }).join("")}</div>
+      <div class="gl">${TOUR_OK().map(k => { const i = H.tlist.indexOf(k), x = GAMES[k], bad = x.min > phonePl().length; return `<button class="gc ${i >= 0 ? "picked" : ""}" data-tg="${k}" ${bad ? "disabled" : ""}><span class="ic">${i >= 0 ? i + 1 : icon(k)}</span><h3>${x.n}</h3><p>${bad ? `Minstens ${x.min} spelers nodig` : x.d}</p></button>`; }).join("")}</div>
       <div class="ctrl"><button id="tRand" class="mi">Verras me (5 spellen)</button><button id="tStart" class="co" ${H.tlist.length ? "" : "disabled"}>Start toernooi (${H.tlist.length}) ▶</button><button id="tCancel" class="ghost">Annuleren</button></div>`;
   } else if (!g) {
     stage = `<div class="lobby">
@@ -902,7 +928,7 @@ function renderTV() {
       <div style="display:grid;gap:18px">
         <div><h2 style="font-size:34px">2. Kies een spel</h2><p class="small">Tik op een spel. De spelleider (★) kan ook op zijn telefoon kiezen en speelt gewoon mee.</p></div>
         ${CATS.map(([cid, cname]) => `<div><h3 class="cath">${cname}</h3>${cid === "drink" ? `<p class="small">Alleen voor 18+. Drink met mate. Een slok is nooit verplicht en water mag altijd.</p>` : ""}
-          <div class="gl">${Object.entries(GAMES).filter(([, x]) => x.cat === cid).map(([k, x]) => `<button class="gc" data-g="${k}"><span class="ic">${x.ic}</span><h3>${x.n}</h3><p>${x.d}</p></button>`).join("")}</div></div>`).join("")}
+          <div class="gl">${Object.entries(GAMES).filter(([, x]) => x.cat === cid).map(([k, x]) => `<button class="gc" data-g="${k}"><span class="ic">${icon(k)}</span><h3>${x.n}</h3><p>${x.d}</p></button>`).join("")}</div></div>`).join("")}
         ${H.pl.some(p => p.s) ? `<details><summary class="small" style="cursor:pointer">Totaalstand</summary>${scoreRows()}<p><button id="bReset" class="ghost">Scores op nul</button></p></details>` : ""}
       </div></div>`;
   } else if (g.type === "dice") {
@@ -1026,7 +1052,7 @@ function renderTV() {
     if (g.end) stage = timerHtml() + stage;
   }
   app.innerHTML = `<div class="tv"><div class="top"><span class="logo">Lolbank</span><span class="code">Code <b>${esc(H.code)}</b></span>
-    <span class="ctrl">${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
+    <span class="ctrl">${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">${icon("trophy")}Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
     <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>`;
   if (!g) drawQR();
   if (g && g.type === "mem" && g.st === "show") memAnimate();
@@ -1043,7 +1069,7 @@ function renderTV() {
 function renderDice(g) {
   const ord = (g.order || []).map(P).filter(Boolean);
   if (g.st === "setup") {
-    const rows = r => H.dice[r].map((t, i) => `<div style="display:flex;gap:8px;align-items:center"><b style="font-family:'Baloo 2';font-size:22px;width:1em">${i + 1}</b><input id="d${r}${i}" data-r="${r}" data-i="${i}" value="${esc(t)}"></div>`).join("");
+    const rows = r => H.dice[r].map((t, i) => `<div style="display:flex;gap:8px;align-items:center"><b style="font-family:'Outfit';font-size:22px;width:1em">${i + 1}</b><input id="d${r}${i}" data-r="${r}" data-i="${i}" value="${esc(t)}"></div>`).join("");
     return `<h2 class="q">Cadeaudobbel</h2>
       <p class="sub">Leg alle cadeaus op een stapel en ga in een kring zitten. Wie aan de beurt is, gooit met de telefoon (of klik hier op Gooi).</p>
       <div class="lobby" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
@@ -1226,7 +1252,7 @@ function renderPhone() {
     else { memTaps = []; h = timer + `<h2>Herhaal de volgorde</h2><div class="mdots" id="mdots">${"○".repeat(g.len)}</div><div class="mpads">${[0, 1, 2, 3].map(i => `<button class="mp o${i}" data-pad="${i}">${SH[i]}</button>`).join("")}</div>`; }
   } else if (g.type === "story") {
     if (g.st === "w") {
-      if (g.writer === ME.id) h = timer + `<h2>Jij bent aan de beurt!</h2><div class="word" style="font-size:20px;font-family:Nunito;font-weight:700">${esc(g.prev)}</div><p class="msg" style="padding:0">Schrijf de volgende zin van het verhaal.</p><textarea id="pStory" rows="3" maxlength="160" placeholder="En toen…"></textarea><button id="pStoryB" class="co">Verstuur</button>`;
+      if (g.writer === ME.id) h = timer + `<h2>Jij bent aan de beurt!</h2><div class="word" style="font-size:20px;font-family:'DM Sans';font-weight:700">${esc(g.prev)}</div><p class="msg" style="padding:0">Schrijf de volgende zin van het verhaal.</p><textarea id="pStory" rows="3" maxlength="160" placeholder="En toen…"></textarea><button id="pStoryB" class="co">Verstuur</button>`;
       else { const w = S.pl.find(p => p.id === g.writer); h = timer + wait(`${esc(w ? w.n : "Iemand")} schrijft de volgende zin…`); }
     } else {
       const mine = (sec && sec.mine) || [];

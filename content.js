@@ -213,9 +213,9 @@ LB.hitcats = [
   ["How Much Is the Fish?","Scooter",1998],["Hyper Hyper","Scooter",1994]
  ]},
  {id:"nl", name:"Nederlandstalig", songs:[
-  ["Zij gelooft in mij","André Hazes",1981],["Bloed, zweet en tranen","André Hazes",2002],["Avond","Boudewijn de Groot",1997],["15 miljoen mensen","Fluitsma & Van Tijn",1996],
+  ["Zij gelooft in mij","André Hazes",1981],["Bloed, zweet en tranen","André Hazes",2002],["15 miljoen mensen","Fluitsma & Van Tijn",1996],
   ["Dromen zijn bedrog","Marco Borsato",1994],["Watskeburt?!","De Jeugd van Tegenwoordig",2005],["Ik neem je mee","Gers Pardoel",2011],["Zoutelande","BLØF ft. Geike Arnaert",2017],
-  ["Drank & Drugs","Lil' Kleine & Ronnie Flex",2015],["Mag ik dan bij jou","Claudia de Breij",2011],["Het dorp","Wim Sonneveld",1974],["Pastorale","Ramses Shaffy & Liesbeth List",1969],
+  ["Drank & Drugs","Lil' Kleine & Ronnie Flex",2015],["Mag ik dan bij jou","Claudia de Breij",2011],["Het dorp","Wim Sonneveld",1965],
   ["Een beetje","Teddy Scholten",1959],["Ding-a-dong","Teach-In",1975],["Het Smurfenlied","Vader Abraham",1977],["Viva Hollandia","Wolter Kroes",2008],
   ["Kvraagetaan","Fixkes",2007],["Europapa","Joost Klein",2024],["Arcade","Duncan Laurence",2019],["Calm After the Storm","The Common Linnets",2014],
   ["Radar Love","Golden Earring",1973],["Venus","Shocking Blue",1969]
@@ -234,7 +234,7 @@ LB.hitcats = [
   ["Skyfall","Adele",2012],["Shallow","Lady Gaga & Bradley Cooper",2018],["Happy","Pharrell Williams",2013],["Can You Feel the Love Tonight","Elton John",1994],
   ["I Don't Want to Miss a Thing","Aerosmith",1998],["Men in Black","Will Smith",1997],["Flashdance... What a Feeling","Irene Cara",1983],
   ["Don't You (Forget About Me)","Simple Minds",1985],["Lose Yourself","Eminem",2002],["Mrs. Robinson","Simon & Garfunkel",1968],
-  ["Everything Is Awesome","Tegan and Sara ft. The Lonely Island",2014],["We Don't Talk About Bruno","Encanto-cast",2021]
+  ["Everything Is Awesome","Tegan and Sara ft. The Lonely Island",2014]
  ]}
 ];
 
@@ -258,8 +258,8 @@ LB.dice = {
   ]
 };
 
-// Wie ben ik? Personages (eigen personages en foto's voeg je toe op het scherm)
-LB.chars = ["Sinterklaas","De Kerstman","Max Verstappen","Koning Willem-Alexander","Koningin Máxima","Johan Cruijff","Rembrandt","Vincent van Gogh","Albert Einstein","Napoleon","Michael Jackson","Beyoncé","Taylor Swift","Donald Duck","Mickey Mouse","Jommeke","Pippi Langkous","Harry Potter","Sneeuwwitje","Assepoester","Pinokkio","Superman","Spider-Man","Shrek","Nijntje","Dikkie Dik","Kabouter Plop","Pluk van de Petteflet","Alfred J. Kwak","Mario","Pikachu","SpongeBob","Winnie de Poeh","Olaf","Elsa","Simba","Peppa Pig","Darth Vader","Yoda","Bob de Bouwer","Pietje Bell","Roodkapje","De Grinch","Rudolf het rendier","Sinterklaas' paard Amerigo","Gordon","Linda de Mol","Wim Hof","Dumbo","Garfield"];
+// Wie ben ik? Algemene personages. Eigen personages en foto's voeg je zelf toe op het scherm.
+LB.chars = ["De piraat", "De astronaut", "De brandweerman", "De kok", "De clown", "De tovenaar", "De ridder", "De ninja", "De detective", "De cowboy", "De dokter", "De bakker", "De politieagent", "De boer", "De kapitein", "De zeemeermin", "De vampier", "Het spook", "De robot", "De dinosaurus", "De draak", "De prinses", "De koning", "De heks", "De eenhoorn", "De yeti", "De mummie", "De superheld", "De kabouter", "Het buitenaardse wezen", "De sneeuwpop", "De kerstelf", "De schaatser", "De wielrenner", "De dirigent", "De goochelaar", "De postbode", "De schilder", "De piloot", "De olifant", "De giraffe", "De pinguïn", "De octopus", "De papegaai", "De uil", "De kameleon", "De luiaard", "De panda", "De kikker", "De zwerver met een hoed"];
 
 // Raad de foto: emoji-plaatjes [plaatje, naam]
 LB.emoji = [["🐘","Olifant"],["🦒","Giraffe"],["🐧","Pinguïn"],["🦊","Vos"],["🐙","Octopus"],["🦉","Uil"],["🐢","Schildpad"],["🦆","Eend"],["🐝","Bij"],["🦋","Vlinder"],["🚲","Fiets"],["🚜","Tractor"],["🚒","Brandweerauto"],["✈️","Vliegtuig"],["🚀","Raket"],["🏰","Kasteel"],["🌷","Tulp"],["🍕","Pizza"],["🍩","Donut"],["🍌","Banaan"],["🍓","Aardbei"],["🥕","Wortel"],["🍔","Hamburger"],["🧀","Kaas"],["🎸","Gitaar"],["🥁","Trommel"],["🎹","Piano"],["⚽","Voetbal"],["🎄","Kerstboom"],["⛄","Sneeuwpop"],["🕯️","Kaars"],["🎁","Cadeau"],["👑","Kroon"],["🧦","Sok"],["🌈","Regenboog"],["🌵","Cactus"],["🍄","Paddenstoel"],["🐌","Slak"],["🦀","Krab"],["🐳","Walvis"],["🦈","Haai"],["🐸","Kikker"],["🦁","Leeuw"],["🐼","Panda"]];
