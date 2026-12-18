@@ -155,7 +155,7 @@ const nm = id => P(id)?.n || "?";
 function pub() {
   const g = H.g ? Object.fromEntries(Object.entries(H.g).filter(([k]) => k[0] !== "_")) : null;
   return {
-    t: "st", code: H.code, vip: H.vip,
+    t: "st", code: H.code, vip: H.vip, tour: H.t ? { final: !!H.t.final, idx: H.t.idx, total: H.t.list.length } : null,
     pl: H.pl.map(p => ({ id: p.id, n: p.n, c: p.c, s: p.s, on: online(p), ph: p.phone !== false })),
     g, rem: H.g && H.g.end ? Math.max(0, H.g.end - now()) : null,
     sec: H.g && H.g._sec || {}, fb: H.fb || {}
@@ -216,6 +216,35 @@ function pick(key, arr, n) {
 }
 function addPts(id, n) { const p = P(id); if (!p) return; p.s += n; H.g.pts[id] = (H.g.pts[id] || 0) + n; H.g.gain[id] = (H.g.gain[id] || 0) + n; }
 function timed(ms) { H.g.end = now() + ms; H.g.dur = ms; }
+
+// ---------- Toernooi ----------
+const TOUR_OK = () => Object.keys(GAMES).filter(k => !DRINK.has(k) && k !== "dice");
+const tourRank = () => H.pl.filter(p => p.phone !== false).map(p => ({ p, s: p.s })).sort((a, b) => b.s - a.s);
+const rankMap = () => Object.fromEntries(tourRank().map((x, i) => [x.p.id, i]));
+function tourRandom(n = 5) { const n0 = phonePl().length; return shuffle(TOUR_OK().filter(k => GAMES[k].min <= n0)).slice(0, n); }
+function tourStart(list) {
+  list = (list || []).filter(k => GAMES[k]);
+  if (!list.length) { toast("Kies minstens één spel voor het toernooi"); return; }
+  H.pl.forEach(p => { p.s = 0; }); H.tsel = false; H.t = { id: now(), list, idx: 0, final: false, prev: {} };
+  toast("Toernooi gestart! De scores staan op nul."); tourGame();
+}
+function tourGame() {
+  const t = H.t;
+  while (t.idx < t.list.length) {
+    t.prev = rankMap(); const type = t.list[t.idx]; startGame(type);
+    if (H.g) {
+      const g = H.g;
+      if (g.st === "pick" && type === "hits") hitsStart("mix");
+      else if (g.st === "pick" && type === "fill") fillStart("fam");
+      else if (g.st === "setup") setupGo();
+      return change();
+    }
+    t.idx++;
+  }
+  t.final = true; H.g = null; change();
+}
+function tourNext() { const t = H.t; H.g = null; t.idx++; if (t.idx >= t.list.length) { t.final = true; return change(); } tourGame(); }
+function stopAll() { if (H.t) { H.t = null; toast("Toernooi gestopt"); } H.g = null; H.fb = {}; change(); }
 
 function startGame(type) {
   if (!GAMES[type]) return;
@@ -291,7 +320,9 @@ function act(p, k, v) {
   const isVip = p.id === H.vip;
   if (k === "start" && isVip && !g) return startGame(v);
   if (k === "next" && isVip) return next();
-  if (k === "stop" && isVip) { H.g = null; H.fb = {}; return change(); }
+  if (k === "stop" && isVip) return stopAll();
+  if (k === "tour" && isVip && !g) return tourStart(tourRandom(5));
+  if (k === "tourend" && isVip && H.t && H.t.final) { H.t = null; return change(); }
   if (k === "cat" && isVip && g && g.type === "hits" && g.st === "pick") return hitsStart(v);
   if (k === "mode" && isVip && g && g.type === "fill" && g.st === "pick") return fillStart(v);
   if (k === "go" && isVip && g && g.st === "setup") return setupGo();
@@ -480,7 +511,7 @@ function next() {
   if (g.end) { g.end = null; return timeUp(); }
   if (g.st === "w" || g.st === "v" || g.st === "q" || g.st === "d") return timeUp();
   if (g.st === "pick") return;
-  if (g.st === "end") { H.g = null; return change(); }
+  if (g.st === "end") { if (H.t) return tourNext(); H.g = null; return change(); }
   if (g.st === "rev") {
     g.i++;
     if (g.i >= g.n) { g.st = "end"; g._sec = {}; return change(); }
@@ -819,13 +850,45 @@ function podium(map) {
   return `<div class="podium">${order.map(i => `<div class="pod">${av(list[i].p)}<span>${esc(list[i].p.n)}</span><span>${fmt(list[i].s)}</span><div class="blk" style="height:${hgt[i]}px;background:${col[i]}">${i + 1}</div></div>`).join("")}</div>`;
 }
 
+function boardHtml(list, prev, start = 1) {
+  const max = Math.max(1, ...list.map(x => x.s));
+  return `<div class="board2">${list.map((x, i) => { const pr = prev ? prev[x.p.id] : null, d = pr != null ? pr - (i + start - 1) : 0;
+    return `<div class="brow" style="--i:${i}"><span class="rk">${i + start}</span>${av(x.p)}<span class="bn">${esc(x.p.n)}</span><div class="btrack"><i class="bfill" data-w="${Math.max(2, x.s / max * 100)}" style="background:${esc(x.p.c)}"></i></div><span class="bs">${fmt(x.s)}</span><span class="bd ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "–"}</span></div>`; }).join("")}</div>`;
+}
+let tourFx = "";
+function tourAfter() {
+  document.querySelectorAll(".bfill").forEach(el => { el.style.width = "0"; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = el.dataset.w + "%"; })); });
+  if (H.t && H.t.final && !H.g && tourFx !== String(H.t.id)) {
+    tourFx = String(H.t.id);
+    [[0.5, 392], [0.9, 440]].forEach(([t, f]) => tone(f, t, .3, "triangle", .2));
+    [[1.8, 392], [2.0, 494]].forEach(([t, f]) => tone(f, t, .35, "triangle", .2));
+    [[3.2, 523], [3.4, 659], [3.6, 784], [3.9, 1047]].forEach(([t, f]) => { tone(f, t, .5, "triangle", .25); tone(f / 2, t, .5, "sawtooth", .08); });
+    setTimeout(confetti, 3300);
+  }
+}
+function confetti() {
+  const cv = $("#conf"); if (!cv) return; cv.width = innerWidth / 2; cv.height = innerHeight / 2;
+  const c = cv.getContext("2d"), cols = ["#ff5d73", "#ffe156", "#4ee6b5", "#5cc8ff", "#c79bff", "#ff9f43"];
+  const ps = [...Array(160)].map(() => ({ x: cv.width / 2, y: cv.height * .55, vx: (Math.random() - .5) * 14, vy: -6 - Math.random() * 10, w: 4 + Math.random() * 5, c: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6, vr: (Math.random() - .5) * .4 }));
+  let f = 0;
+  (function step() { if (!document.body.contains(cv) || f++ > 260) return; c.clearRect(0, 0, cv.width, cv.height); ps.forEach(p => { p.vy += .25; p.x += p.vx; p.y += p.vy; p.r += p.vr; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); c.restore(); }); requestAnimationFrame(step); })();
+}
 function renderTV() {
   if (!H) return;
   const g = H.g;
   const foc = document.activeElement && document.activeElement.id;
   let stage = "", foot = "";
   const nextBtn = (t = "Verder") => `<button id="bNext" class="co">${t} ▶</button>`;
-  if (!g) {
+  if (!g && H.t && H.t.final) {
+    const r = tourRank(), top = r.slice(0, 3);
+    const pc = (i, cls) => top[i] ? `<div class="pc ${cls}" style="--d:${cls === "p1" ? 3.2 : cls === "p2" ? 1.8 : 0.5}s"><div class="pcn">${av(top[i].p)}<b>${esc(top[i].p.n)}</b><span>${fmt(top[i].s)}</span></div><div class="pcb" style="background:${esc(top[i].p.c)}"><em>${i + 1}</em></div></div>` : "";
+    stage = `<canvas id="conf"></canvas><h2 class="q ceremony">Toernooi afgelopen!</h2><div class="pod3">${pc(1, "p2")}${pc(0, "p1")}${pc(2, "p3")}</div>${r.length > 3 ? boardHtml(r.slice(3), null, 4) : ""}`;
+    foot = `<span style="flex:1"></span><button id="tDone" class="co">Terug naar de spellen ▶</button>`;
+  } else if (!g && H.tsel) {
+    stage = `<h2 class="q">Toernooi: kies de spellen</h2><p class="sub">Tik de spellen aan in de volgorde waarin je ze wilt spelen. De punten tellen op.</p>
+      <div class="gl">${TOUR_OK().map(k => { const i = H.tlist.indexOf(k), x = GAMES[k], bad = x.min > phonePl().length; return `<button class="gc ${i >= 0 ? "picked" : ""}" data-tg="${k}" ${bad ? "disabled" : ""}><span class="ic">${i >= 0 ? i + 1 : x.ic}</span><h3>${x.n}</h3><p>${bad ? `Minstens ${x.min} spelers nodig` : x.d}</p></button>`; }).join("")}</div>
+      <div class="ctrl"><button id="tRand" class="mi">Verras me (5 spellen)</button><button id="tStart" class="co" ${H.tlist.length ? "" : "disabled"}>Start toernooi (${H.tlist.length}) ▶</button><button id="tCancel" class="ghost">Annuleren</button></div>`;
+  } else if (!g) {
     stage = `<div class="lobby">
       <div class="join">
         <div class="step">1. Scan met de camera van je telefoon</div>
@@ -847,6 +910,10 @@ function renderTV() {
   } else if (g.st === "intro") {
     stage = timerHtml() + `<h2 class="q">${esc(GAMES[g.type].n)}</h2><div class="intro">${esc(g.how)}</div>` + (DRINK.has(g.type) ? `<p class="sub" style="color:var(--co)">Alleen voor 18+. Drink met mate. Een slok is nooit verplicht en water mag altijd.</p>` : "");
     foot = `<span style="flex:1"></span>` + nextBtn("Begin nu");
+  } else if (g.st === "end" && H.t) {
+    const last = H.t.idx >= H.t.list.length - 1, nx = GAMES[H.t.list[H.t.idx + 1]];
+    stage = `<p class="sub">Toernooi · spel ${H.t.idx + 1} van ${H.t.list.length}: ${esc(GAMES[g.type].n)}</p><h2 class="q">Tussenstand</h2>${boardHtml(tourRank(), H.t.prev)}`;
+    foot = `<span style="flex:1"></span><button id="bNext" class="co">${last ? "Naar de uitslag" : "Volgend spel: " + esc(nx ? nx.n : "")} ▶</button>`;
   } else if (g.st === "end") {
     stage = DRINK.has(g.type) ? `<h2 class="q">${esc(GAMES[g.type].n)}: wie dronk het meest?</h2>${podium(g.pts)}${scoreRows(g.pts, null, "slokken")}` : `<h2 class="q">${esc(GAMES[g.type].n)}: eindstand</h2>${podium(g.pts)}${scoreRows(g.pts)}`;
     foot = `<button id="bNext" class="co">Terug naar de spellen ▶</button>`;
@@ -959,10 +1026,11 @@ function renderTV() {
     if (g.end) stage = timerHtml() + stage;
   }
   app.innerHTML = `<div class="tv"><div class="top"><span class="logo">Lolbank</span><span class="code">Code <b>${esc(H.code)}</b></span>
-    <span class="ctrl">${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
+    <span class="ctrl">${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
     <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>`;
   if (!g) drawQR();
   if (g && g.type === "mem" && g.st === "show") memAnimate();
+  tourAfter();
   if (g && g.type === "pic") picAfter();
   if (g && g.type === "draw") {
     if (!tvCanvas) { tvCanvas = document.createElement("canvas"); tvCanvas.width = 1200; tvCanvas.height = 900; tvCanvas.className = "board"; }
@@ -1053,7 +1121,13 @@ app.addEventListener("click", e => {
   if (b.id === "bNext") return next();
   if (b.id === "bSfeer") return Sfeer.open();
   if (b.id === "bMute") { Sfeer.stop(); return renderTV(); }
-  if (b.id === "bHome") { H.g = null; H.fb = {}; return change(); }
+  if (b.id === "bHome") return stopAll();
+  if (b.id === "bTour") { H.tsel = true; H.tlist = []; return renderTV(); }
+  if (b.dataset.tg) { const k = b.dataset.tg, i = H.tlist.indexOf(k); if (i >= 0) H.tlist.splice(i, 1); else H.tlist.push(k); return renderTV(); }
+  if (b.id === "tRand") { H.tlist = tourRandom(5); return renderTV(); }
+  if (b.id === "tCancel") { H.tsel = false; return renderTV(); }
+  if (b.id === "tStart") return tourStart(H.tlist);
+  if (b.id === "tDone") { H.t = null; return change(); }
   if (b.id === "bNew") { if (b.dataset.sure) { localStorage.removeItem("lb_host"); location.reload(); } else { b.dataset.sure = 1; b.textContent = "Zeker weten? Klik nog eens"; } return; }
   if (b.id === "bReset") { H.pl.forEach(p => p.s = 0); return change(); }
   if (b.dataset.up) { const i = +b.dataset.up; [H.pl[i - 1], H.pl[i]] = [H.pl[i], H.pl[i - 1]]; return change(); }
@@ -1106,7 +1180,7 @@ function renderPhone() {
   const vip = S.vip === ME.id;
   const done = g && g.done && g.done.includes(ME.id);
   const sec = S.sec[ME.id], fb = S.fb[ME.id];
-  const key = JSON.stringify([g && g.type, g && g.st, g && g.i, done, vip, sec, fb, g && g.type === "who" && g.st === "q" ? S.pl.length : 0, g && g.type === "dice" ? [g.turn, g.rolls, g.order && g.order.length] : 0, g && g.type === "draw" ? g.ok : 0, !g && vip ? 0 : 1, g && [g.writer, g.mode, g.len, g.guesser, g.cur, g.teller, g.describer, g.left, g.cnt, g.turn]]);
+  const key = JSON.stringify([g && g.type, g && g.st, g && g.i, done, vip, sec, fb, g && g.type === "who" && g.st === "q" ? S.pl.length : 0, g && g.type === "dice" ? [g.turn, g.rolls, g.order && g.order.length] : 0, g && g.type === "draw" ? g.ok : 0, !g && vip ? 0 : 1, g && [g.writer, g.mode, g.len, g.guesser, g.cur, g.teller, g.describer, g.left, g.cnt, g.turn], S.tour, !g ? S.pl.map(p => p.s).join() : 0]);
   const bar = $(".bar1");
   if (bar) bar.innerHTML = `${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>`;
   if (key === lastKey) return;
@@ -1117,7 +1191,9 @@ function renderPhone() {
   const vipNext = vip ? `<div class="vip"><span class="small">Jij bent de spelleider ★</span><button id="pNext" class="co">Verder ▶</button></div>` : "";
   if (!g) {
     h = wait(`Je doet mee! Kijk op het grote scherm.`);
-    if (vip) h += `<div class="vip"><b>Jij mag het spel kiezen ★</b>${CATS.map(([cid, cname]) => `<h3 class="cath">${cname}</h3><div class="gl">${Object.entries(GAMES).filter(([, x]) => x.cat === cid).map(([k, x]) => `<button class="gc" data-start="${k}"><h3>${x.n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
+    if (S.tour && S.tour.final) { const r = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = r.findIndex(p => p.id === ME.id) + 1; h = `<h2>Toernooi afgelopen!</h2>` + wait(`Jij werd nummer ${pos} van ${r.length} met ${fmt(me.s)} punten.`) + (vip ? `<button id="pTourEnd" class="co">Terug naar de spellen ▶</button>` : ""); }
+    else if (vip) h += `<button id="pTour" class="mi" style="min-height:72px;font-size:20px">Toernooi: 5 spellen achter elkaar</button>`;
+    if (vip && !(S.tour && S.tour.final)) h += `<div class="vip"><b>Of kies één spel ★</b>${CATS.map(([cid, cname]) => `<h3 class="cath">${cname}</h3><div class="gl">${Object.entries(GAMES).filter(([, x]) => x.cat === cid).map(([k, x]) => `<button class="gc" data-start="${k}"><h3>${x.n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
   } else if (g.st === "intro") {
     h = `<h2>${esc(GAMES[g.type].n)}</h2><p class="msg" style="color:var(--ink)">${esc(g.how)}</p>${DRINK.has(g.type) ? `<p class="small" style="text-align:center">Alleen voor 18+. Drink met mate.</p>` : ""}` + (vip ? `<button id="pNext" class="co">Begin nu ▶</button>` : wait("Het spel begint zo…"));
   } else if (g.type === "dice") {
@@ -1132,7 +1208,8 @@ function renderPhone() {
       else { h += wait(`${cur ? esc(cur.n) : "Iemand"} is aan de beurt.`); if (vip) h += `<button id="pRoll" class="ghost">Gooi voor ${cur ? esc(cur.n) : "?"}</button>`; }
     }
   } else if (g.st === "end") {
-    h = `<h2>Eindstand</h2>` + wait(`Jij scoorde ${fmt(g.pts[ME.id] || 0)} punten in ${esc(GAMES[g.type].n)}.`) + (vip ? `<button id="pNext" class="co">Terug naar de spellen ▶</button>` : "");
+    const rk = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = rk.findIndex(p => p.id === ME.id) + 1;
+    h = `<h2>Eindstand</h2>` + wait(`Jij scoorde ${fmt(g.pts[ME.id] || 0)} ${DRINK.has(g.type) ? "slokken" : "punten"} in ${esc(GAMES[g.type].n)}.`) + (S.tour ? wait(`Toernooi: jij staat nu op plek ${pos} van ${rk.length}.`) : "") + (vip ? `<button id="pNext" class="co">${S.tour ? "Volgende ▶" : "Terug naar de spellen ▶"}</button>` : "");
   } else if (g.type === "hits" && g.st === "pick") {
     h = vip ? `<h2>Kies een categorie</h2><div class="pbtns">${g.cats.map(c => `<button data-cat="${esc(c.id)}">${esc(c.name)}</button>`).join("")}</div>` : wait("De spelleider kiest een categorie…");
   } else if (g.type === "fill" && g.st === "pick") {
@@ -1265,6 +1342,8 @@ app.addEventListener("click", e => {
   if (b.dataset.cat) return send("cat", b.dataset.cat);
   if (b.dataset.mode) return send("mode", b.dataset.mode);
   if (b.id === "pGo") return send("go");
+  if (b.id === "pTour") return send("tour");
+  if (b.id === "pTourEnd") return send("tourend");
   if (b.id === "pFin") { b.disabled = true; return send("fin"); }
   if (b.id === "pSkipW") return send("skip");
   if (b.id === "pDraw") return send("draw");

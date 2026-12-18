@@ -27,6 +27,10 @@ Daarnaast is er een **sfeerscherm** met haardvuur, klok, radio (NPO, Qmusic, 538
 2. Iedereen scant de QR-code of gaat naar dezelfde site en vult de code in.
 3. De eerste speler is spelleider (★): speelt mee en kiest de spellen vanaf de telefoon. Klik op de tv op een naam om de ★ aan iemand anders te geven.
 
+## Toernooi
+
+Kies op de tv de knop **Toernooi** (of op de telefoon van de spelleider "5 spellen achter elkaar"). Je speelt meerdere spellen achter elkaar, de punten tellen op, na elk spel komt een tussenstand met bewegende balken en pijltjes, en aan het eind een uitslag met podium, geluid en confetti.
+
 ## Makkelijk meedoen
 
 Op het scherm staat een grote QR-code en een code van 4 letters. Telefoon scannen, naam aanpassen of laten staan, tik op Meedoen. Elk spel begint met een korte uitleg. De spelleider kan ook zelf meespelen op het scherm of op de eigen telefoon. Met de **Proefmodus** (`?demo`) speel je alles alleen uit met nepspelers.

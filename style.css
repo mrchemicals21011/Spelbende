@@ -208,3 +208,30 @@ textarea{width:100%;background:#fff;color:#2a1240;border:0;border-radius:14px;pa
 .mhead button{min-height:34px;padding:2px 14px;box-shadow:none}
 #mineOpen{position:fixed;right:12px;bottom:12px;z-index:8;min-height:44px}
 .pbtns button{min-height:76px}
+
+/* Toernooi */
+.gc.picked{border-color:var(--le);background:#4b2373}
+.gc.picked .ic{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--le);color:#2a1240;font-family:"Baloo 2";font-size:26px}
+.gc:disabled{opacity:.4;cursor:default}
+.ctrl:has(#tStart){margin-top:6px}
+.board2{display:grid;gap:10px;max-width:900px;margin:0 auto;width:100%}
+.brow{display:grid;grid-template-columns:44px auto minmax(70px,150px) 1fr auto 56px;gap:12px;align-items:center;background:var(--bg2);border-radius:14px;padding:10px 14px;font-weight:800;font-size:22px;animation:slidein .5s both;animation-delay:calc(var(--i)*.08s)}
+.brow .rk{font-family:"Baloo 2";font-size:30px;color:var(--le);text-align:center}
+.btrack{height:20px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
+.bfill{display:block;height:100%;width:0;border-radius:99px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.bd{font-size:16px;text-align:center;color:var(--mut)}.bd.up{color:var(--mi)}.bd.dn{color:var(--co)}
+.bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes slidein{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.ceremony{animation:pop .8s both}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.pod3{display:flex;justify-content:center;align-items:flex-end;gap:14px;min-height:min(46vh,380px)}
+.pc{display:grid;justify-items:center;gap:8px;animation:rise .9s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d)}
+.pcn{display:grid;justify-items:center;gap:2px;font-weight:800;font-size:22px}
+.pcn span{font-family:"Baloo 2";color:var(--le);font-size:26px}
+.pcb{width:clamp(90px,16vw,170px);border-radius:16px 16px 0 0;display:grid;place-items:start center;padding-top:8px;color:#2a1240}
+.pcb em{font-style:normal;font-family:"Baloo 2";font-size:54px;line-height:1}
+.p1 .pcb{height:min(30vh,250px)}.p2 .pcb{height:min(21vh,180px)}.p3 .pcb{height:min(14vh,120px)}
+.p1 .pcn b{font-size:34px}
+@keyframes rise{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:none}}
+@media(max-width:700px){.brow{grid-template-columns:30px auto 1fr auto 40px;font-size:16px}.brow .btrack{display:none}}
