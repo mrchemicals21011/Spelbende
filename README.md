@@ -10,6 +10,11 @@ Gratis partyspellen voor de hele familie. Eén scherm (tv of laptop) toont het s
 - **Wie van ons?**: stem op wie het best bij de stelling past.
 - **Schatten maar**: wie zit het dichtst bij het echte getal?
 - **Hitlijn**: raad het jaar van een hit. Categorieën: pophits, foute hits, disco, dance & hardstyle, Nederlandstalig, kersthits, film & tv en per decennium.
+- **Wie ben ik?**: raad welk personage jij bent met ja/nee-vragen. Voeg eigen personages toe, met foto.
+- **Geheugenrace**: onthoud de volgorde van lichtjes en toetsen, elke ronde een stap langer.
+- **Verhaaltjes maken**: schrijf om de beurt een zin (je ziet alleen de vorige) en stem daarna op de leukste.
+- **Zinnen aanvullen**: kies de grappigste kaart voor de lege plek, in een gezellige en een pittige 18+-stand (eigen kaarten).
+- **Raad de foto of het geluid**: wazige plaatjes, familiefoto's en nagemaakte geluiden.
 - **Cadeaudobbel**: dobbelspel om cadeautjes, ronde 2 met wekker. Opdrachten zijn aan te passen.
 
 Daarnaast is er een **sfeerscherm** met haardvuur, klok, radio (NPO, Qmusic, 538, Sky Radio) en een Spotify-speler.

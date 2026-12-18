@@ -257,3 +257,106 @@ LB.dice = {
     "Ruil een cadeau met iemand naar keuze"
   ]
 };
+
+// Wie ben ik? Personages (eigen personages en foto's voeg je toe op het scherm)
+LB.chars = ["Sinterklaas","De Kerstman","Max Verstappen","Koning Willem-Alexander","Koningin Máxima","Johan Cruijff","Rembrandt","Vincent van Gogh","Albert Einstein","Napoleon","Michael Jackson","Beyoncé","Taylor Swift","Donald Duck","Mickey Mouse","Jommeke","Pippi Langkous","Harry Potter","Sneeuwwitje","Assepoester","Pinokkio","Superman","Spider-Man","Shrek","Nijntje","Dikkie Dik","Kabouter Plop","Pluk van de Petteflet","Alfred J. Kwak","Mario","Pikachu","SpongeBob","Winnie de Poeh","Olaf","Elsa","Simba","Peppa Pig","Darth Vader","Yoda","Bob de Bouwer","Pietje Bell","Roodkapje","De Grinch","Rudolf het rendier","Sinterklaas' paard Amerigo","Gordon","Linda de Mol","Wim Hof","Dumbo","Garfield"];
+
+// Raad de foto: emoji-plaatjes [plaatje, naam]
+LB.emoji = [["🐘","Olifant"],["🦒","Giraffe"],["🐧","Pinguïn"],["🦊","Vos"],["🐙","Octopus"],["🦉","Uil"],["🐢","Schildpad"],["🦆","Eend"],["🐝","Bij"],["🦋","Vlinder"],["🚲","Fiets"],["🚜","Tractor"],["🚒","Brandweerauto"],["✈️","Vliegtuig"],["🚀","Raket"],["🏰","Kasteel"],["🌷","Tulp"],["🍕","Pizza"],["🍩","Donut"],["🍌","Banaan"],["🍓","Aardbei"],["🥕","Wortel"],["🍔","Hamburger"],["🧀","Kaas"],["🎸","Gitaar"],["🥁","Trommel"],["🎹","Piano"],["⚽","Voetbal"],["🎄","Kerstboom"],["⛄","Sneeuwpop"],["🕯️","Kaars"],["🎁","Cadeau"],["👑","Kroon"],["🧦","Sok"],["🌈","Regenboog"],["🌵","Cactus"],["🍄","Paddenstoel"],["🐌","Slak"],["🦀","Krab"],["🐳","Walvis"],["🦈","Haai"],["🐸","Kikker"],["🦁","Leeuw"],["🐼","Panda"]];
+
+// Verhaaltjes maken: openingszinnen
+LB.story = [
+  "Op een regenachtige dinsdag vond oma een deur in de kelder die er gisteren nog niet was.",
+  "Niemand wist waarom de hond ineens een pak aan had.",
+  "Toen de wekker ging, lag er een pinguïn in mijn bed.",
+  "Het was precies middernacht toen de koelkast begon te praten.",
+  "De nieuwe buurman had een rare gewoonte: hij ging elke avond met een ladder naar buiten.",
+  "Tijdens de kerstdiner viel plotseling de stroom uit, en toen gebeurde het.",
+  "Papa kwam thuis met een kameel en zei alleen maar: 'Ik kan het uitleggen.'",
+  "In de zak van mijn jas zat iets wat daar zeker niet thuishoorde.",
+  "Op het schoolplein stond opeens een ufo geparkeerd.",
+  "Het geheime recept van de bakker bleek helemaal niet geheim te zijn.",
+  "Zodra ik de brief opende, wist ik dat mijn leven nooit meer hetzelfde zou zijn.",
+  "Het begon allemaal met een gewone boodschap bij de supermarkt."
+];
+
+// Zinnen aanvullen: gezellig (fam) en pittig (adult, 18+). ___ is de lege plek.
+LB.fill = {
+  fam: {
+    p: [
+      "De Kerstman vertelde in een interview dat hij stiekem ___ in zijn slee heeft.",
+      "Oma's beroemde geheime recept bevat ___.",
+      "Tijdens de familiefoto riep opa ineens: '___!'",
+      "Het vreemdste cadeau dat ik ooit kreeg: ___.",
+      "Wat vind je in de tas van mama? ___.",
+      "Mijn superkracht is ___.",
+      "Het nieuwe pretpark heet 'De wereld van ___'.",
+      "In de schoenendoos onder mijn bed zit ___.",
+      "De buurman klaagde over ___ in onze tuin.",
+      "Wat zei de kat toen de baas thuiskwam? '___'",
+      "Op de eerste dag in de ruimte hadden de astronauten ___ nodig.",
+      "De winnaar van Het Familie Talent was een act met ___.",
+      "Papa's grootste geheim is ___.",
+      "Het stond in de krant: 'Dorp in rep en roer door ___'.",
+      "Elke ochtend begin ik de dag met ___.",
+      "Pas na vijf minuten ontdekte ik dat ik ___ in mijn zak had.",
+      "Het ergste wat je op een picknick kunt tegenkomen: ___.",
+      "Mijn trouwe huisdier is eigenlijk ___.",
+      "Sinterklaas vergat dit jaar helemaal ___.",
+      "Op het schoolreisje mocht niemand ___ meenemen.",
+      "Het geheim van een goed verjaardagsfeestje: ___.",
+      "Als ik president was, verbood ik meteen ___."
+    ],
+    a: [
+      "een dansende kip","opa's gebit","drie kilo spruitjes","een verdwaalde pinguïn","een kat met een hoedje","een zak bagels van gisteren",
+      "de hond van de buren","een gigantische spin","een nepsnor","een rapende kameel","een emmer slijm","een kapotte föhn",
+      "te veel kaas","een ontploft cadeau","een zingende koelkast","stiekem koekjes eten","een stel sokken zonder tenen","een heel grote pannenkoek",
+      "een mislukte tovertruc","een hamster in een pak","mijn sokken in de magnetron","een extra lange boodschappenlijst","een kerstboom op wieltjes","de afstandsbediening van de hele wereld",
+      "een bakje warme pap","een konijn dat Frans spreekt","een slaperige giraffe","een schaatsende tante","een hele doos confetti","de geheime kamer van oma",
+      "een aangespoelde zeemeermin","een worst met een gezicht","een tractor in de woonkamer","een volledig opgegeten taart","een bril met veren","een dikke kus van opa",
+      "een stoofpotje van maandag","een onzichtbare vriend","een school vol eenden","een kar vol zwaar fruit","een knuffelbeer met een pistool van water","een extra lange sjaal",
+      "te hard fluiten in de lift","een pannenkoek op mijn hoofd","een reusachtige regenboog","een rondje karaoke","een flesje toverdrank","een jaar lang alleen maar pasta",
+      "de vader van de tandenfee","een stel plastic oren","een dolle puppy","een winterjas in de zomer","een kapotte trampoline","een vogel met een plan",
+      "een tosti met drop","de grootste sneeuwbal ter wereld","een gat in de lucht","een verstopte schat in de wc","een koe op het dak","een extra zakje chips"
+    ]
+  },
+  adult: {
+    p: [
+      "Ik werd wakker naast ___.",
+      "Mijn zoekgeschiedenis bestaat vooral uit ___.",
+      "Op het personeelsfeest zagen we de directeur ___.",
+      "Tinder-bio: 'Ik hou van lange wandelingen, goede wijn en ___.'",
+      "Na vijf biertjes begon ik opeens ___.",
+      "Het geheim van een gelukkig huwelijk? ___.",
+      "Op mijn begrafenis wil ik ___.",
+      "Ik had nooit gedacht dat ___ me zo kon opwinden.",
+      "Mijn therapeut zegt dat mijn probleem ___ is.",
+      "Het ergste wat je op een eerste date kunt zeggen: '___'",
+      "Elke vrijdagmiddag op kantoor draait het om ___.",
+      "Mijn moeder mag nooit weten van ___.",
+      "In het weekend ben ik ongeveer 70% ___.",
+      "Dit jaar kreeg ik van mijn schoonouders ___.",
+      "Vorige zondag moest ik ___ uitleggen aan de politie.",
+      "Mijn gênantste moment: ___ tijdens een vergadering.",
+      "Wat zeg je tegen je baas na een heftig bedrijfsuitje? '___'",
+      "De nieuwe wet verbiedt ___ in het openbaar.",
+      "Ik wil niet opscheppen, maar ik ben echt goed in ___.",
+      "Niemand weet dat ik stiekem ___ heb in de logeerkamer.",
+      "De bruiloft werd verpest door ___.",
+      "Ik betrapte mijn buurman met ___.",
+      "Wat mij echt op de zenuwen werkt: ___."
+    ],
+    a: [
+      "een emmer goedkope wijn","te veel bier","een tweede date met mijn ex","een kater van drie dagen","een geheime tweede telefoon","naakt zwemmen in de sloot",
+      "een speeltje in mijn handtas","een slecht idee om drie uur 's nachts","een onbetaalde rekening","een vieze mop","mijn schoonmoeder in bikini","een ranzige foto in de familie-app",
+      "een voicemail die ik nooit had moeten insturen","de sleutel van de verkeerde kamer","drie shots tequila","een stripteasedanser op moeders verjaardag","een hardnekkige scheet","het geluid van de buren",
+      "een stapel schulden","een open relatie","chantage met oude foto's","een tattoo van mijn ex","een bierbuik met een naam","een compleet verkeerd appje",
+      "een dubbel leven","ruzie over de afstandsbediening","seks in een tent","de grap van de directeur","een stuk of zes Jägerbommen","een hond die alles zag",
+      "een extreem lange stilte","een zwembroek van twee maten te klein","stiekem rondjes lopen in mijn ondergoed","een heel slecht voorgevoel","een nacht in de cel","een dronken sollicitatiegesprek",
+      "een kater en een nieuwe tattoo","een erectie in de verkeerde vergadering","een walk of shame in pyjama","geheime foto's op de laptop van papa","een slechte beoordeling op Google","mijn tweede vrouw",
+      "een broodje frikandel op de bruiloft","te veel wijn op een doopfeest","de bouwvakker van de overkant","een chronische kater","een gênante sms aan de verkeerde","een goed gevulde wijnkelder",
+      "een ongelukkig corrigerend gesprek","een zakje van onbekende herkomst","een middelvinger tijdens de preek","een hele fles gin voor het ontbijt","onenightstands met de hele straat","een heel erg expliciet dagboek",
+      "een mislukte poging tot flirten","een stel handboeien in de la van oma","de pedicure van mijn schoonvader","mijn blote bips op Facebook","een nachtmerrie over mijn leraar","een buik vol kroketten en spijt"
+    ]
+  }
+};
