@@ -243,7 +243,7 @@ textarea{resize:vertical}
 @media(max-width:700px){.brow{grid-template-columns:30px auto 1fr auto 40px;font-size:16px}.brow .btrack{display:none}}
 
 /* Moderne afwerking */
-.stage>*{animation:fadeup .45s cubic-bezier(.2,.8,.2,1) both}
+
 @keyframes fadeup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .home .choice,.home .tag{animation:fadeup .6s both}
 .tag{color:var(--mut);font-size:19px}
@@ -251,7 +251,7 @@ textarea{resize:vertical}
 .row .pos,.brow .rk{color:var(--le)}
 .bar .fill{background:linear-gradient(90deg,var(--vi),var(--co))}
 .bfill{background-image:linear-gradient(90deg,rgba(255,255,255,.15),rgba(255,255,255,0))}
-.ph .main>*{animation:fadeup .35s both}
+
 a{color:var(--sk)}
 ::selection{background:var(--vi);color:#fff}
 .demo,.dbar{background:transparent}
@@ -260,3 +260,47 @@ a{color:var(--sk)}
 @media(prefers-reduced-motion:reduce){.stage>*,.ph .main>*,.home .choice,.home .tag{animation:none!important}}
 .card>button{align-self:end;justify-self:stretch;min-height:56px;font-size:18px}
 .card>p.small:empty{display:none}
+
+/* Themaknop */
+.themebtn{min-height:44px;min-width:44px;width:44px;padding:0;border-radius:50%}
+.themebtn .tmoon{display:none}
+html[data-theme=light] .themebtn .tsun{display:none}
+html[data-theme=light] .themebtn .tmoon{display:block}
+.hometh{position:absolute;top:14px;right:14px}
+.home{position:relative}
+.ph .bar1 .themebtn{min-height:38px;min-width:38px;width:38px}
+
+/* Telefoon liggend en tablets */
+@media(orientation:landscape) and (max-height:520px){.pbtns{grid-template-columns:1fr 1fr}.pbtns button,.pbtns button{min-height:60px}.ph .main{padding:12px}.ph h2{font-size:22px}}
+@media(min-width:700px) and (max-width:1100px){.pbtns{grid-template-columns:1fr 1fr}.ph .main{max-width:760px;margin:0 auto;width:100%}}
+@media(min-width:1800px){html{font-size:20px}}
+
+/* Licht thema */
+html[data-theme=light]{--bg:#f4f1ff;--bg2:#ffffff;--ink:#1d1740;--mut:#5d5688;--line:rgba(29,23,64,.12);--sh:0 10px 30px rgba(60,40,140,.15)}
+html[data-theme=light] body{background:radial-gradient(900px 600px at 85% -10%,rgba(139,108,255,.28),transparent 60%),radial-gradient(800px 600px at -10% 110%,rgba(255,92,122,.16),transparent 60%),var(--bg);background-attachment:fixed}
+html[data-theme=light] .card,html[data-theme=light] .join,html[data-theme=light] .gc{background:#fff;border-color:var(--line);box-shadow:0 6px 20px rgba(60,40,140,.1)}
+html[data-theme=light] .gc:hover,html[data-theme=light] .gc:focus-visible{background:#fff8dc}
+html[data-theme=light] .gc.picked{background:#fff3c2}
+html[data-theme=light] .gc .ic{background:rgba(139,108,255,.15);color:#5b3fd4}
+html[data-theme=light] .code,html[data-theme=light] .chip,html[data-theme=light] .games span,html[data-theme=light] .chi,html[data-theme=light] .feed span{background:#fff;border:1px solid var(--line);color:var(--ink)}
+html[data-theme=light] .code b,html[data-theme=light] .join .bigcode,html[data-theme=light] .yr,html[data-theme=light] .tnum,html[data-theme=light] .pts,html[data-theme=light] .ph .bar1 .pts{color:#c98a00}
+html[data-theme=light] .chip.done,html[data-theme=light] .feed span.ok{background:var(--mi);color:#052a20}
+html[data-theme=light] button.ghost{background:#fff;color:var(--ink);border:1px solid rgba(29,23,64,.25)}
+html[data-theme=light] button.ghost:hover{background:#efeaff}
+html[data-theme=light] .row,html[data-theme=light] .brow,html[data-theme=light] .res,html[data-theme=light] .yc,html[data-theme=light] .rules div,html[data-theme=light] .storyl p{background:#fff;border:1px solid var(--line);color:var(--ink)}
+html[data-theme=light] .yc.new,html[data-theme=light] .rules div.hit,html[data-theme=light] .storyl p.op{background:#ffe173;color:#241a00}
+html[data-theme=light] .res.truth{background:var(--mi);color:#052a20}
+html[data-theme=light] .yc b,html[data-theme=light] .row .pos,html[data-theme=light] .brow .rk,html[data-theme=light] .cath,html[data-theme=light] .storyl small,html[data-theme=light] .mdots,html[data-theme=light] .act,html[data-theme=light] .bigans{color:#b97a00}
+html[data-theme=light] .timer,html[data-theme=light] .btrack{background:rgba(29,23,64,.12)}
+html[data-theme=light] .ph .bar1,html[data-theme=light] .dbar{background:rgba(255,255,255,.85);border-bottom:1px solid var(--line)}
+html[data-theme=light] .vip{background:#fff8dc;border-color:rgba(201,138,0,.5)}
+html[data-theme=light] #toast{background:#1d1740;color:#fff}
+html[data-theme=light] a{color:#2b6fd1}
+html[data-theme=light] .dbar b{color:#b97a00}
+html[data-theme=light] .dtabs button{color:var(--ink);border-color:rgba(29,23,64,.25)}
+html[data-theme=light] input,html[data-theme=light] textarea{background:#fff;border-color:rgba(29,23,64,.18)}
+html[data-theme=light] .bcard{background:#1d1740;color:#fff}
+html[data-theme=light] .logo{filter:none}
+html[data-theme=light] .pcn span{color:#b97a00}
+html[data-theme=light] .bd{color:var(--mut)}.bd.up{color:#0a9f74}
+html[data-theme=light] .gain{color:#0a9f74}

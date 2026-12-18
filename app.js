@@ -94,6 +94,8 @@ const ICONS = {
   trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/>'
 };
 const icon = k => `<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ""}</svg>`;
+const THEME_BTN = () => `<button class="themebtn ghost" data-theme-toggle aria-label="Licht of donker thema" title="Licht of donker thema"><svg class="svg tsun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><svg class="svg tmoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>`;
+document.addEventListener("click", e => { if (e.target.closest("[data-theme-toggle]")) window.lbTheme(); });
 const ROUNDS = { quiz: 10, hits: 10, est: 8, who: 8, bluff: 5, me: 6, mem: 6, fill: 6, pic: 8 };
 
 function hitCats() {
@@ -1052,7 +1054,7 @@ function renderTV() {
     if (g.end) stage = timerHtml() + stage;
   }
   app.innerHTML = `<div class="tv"><div class="top"><span class="logo">Spelbende</span><span class="code">Code <b>${esc(H.code)}</b></span>
-    <span class="ctrl">${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">${icon("trophy")}Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
+    <span class="ctrl">${THEME_BTN()}${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">${icon("trophy")}Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
     <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>`;
   if (!g) drawQR();
   if (g && g.type === "mem" && g.st === "show") memAnimate();
@@ -1333,7 +1335,7 @@ function renderPhone() {
   const main = $(".main");
   const prevInput = main && main.querySelector("input:not([type=range])");
   const keep = prevInput && document.activeElement === prevInput ? prevInput.value : null;
-  app.innerHTML = `<div class="ph"><div class="bar1">${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span></div><div class="main">${h}</div></div>`;
+  app.innerHTML = `<div class="ph"><div class="bar1">${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>${THEME_BTN()}</div><div class="main">${h}</div></div>`;
   if (g && g.type === "draw" && g.st === "d" && g.drawer === ME.id) setupPad();
   const inp = $(".main input:not([type=range])");
   if (inp) { if (keep != null) inp.value = keep; if (fb || keep != null) { inp.focus(); inp.select(); } }
@@ -1482,7 +1484,7 @@ function home() {
   const NAMES = ["Slimme Uil", "Gekke Gans", "Vrolijke Vos", "Dappere Das", "Lieve Lama", "Stoere Stier", "Snelle Slak", "Koele Kikker", "Grappige Giraf", "Blije Beer", "Wilde Wolf", "Zachte Zebra"];
   if (code) {
     const sugg = me && me.n ? me.n : rnd(NAMES);
-    app.innerHTML = `<section class="home"><h1 class="logo">Spelbende</h1>
+    app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><h1 class="logo">Spelbende</h1>
       <form class="card bigjoin" id="fJoin"><h2>Doe mee!</h2><p class="small">Je doet mee aan het spel op het grote scherm (code ${esc(code)}).</p>
       <label for="jn" class="step">Hoe heet je? Pas de naam aan of laat hem staan.</label>
       <input id="jn" maxlength="16" autocomplete="nickname" value="${esc(sugg)}">
@@ -1494,7 +1496,7 @@ function home() {
     if (me && me.code === code && me.n && now() - me.t < 12 * 3600e3) startPlayer(code, me.n);
     return;
   }
-  app.innerHTML = `<section class="home"><h1 class="logo">Spelbende</h1>
+  app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><h1 class="logo">Spelbende</h1>
     <p class="tag">Partyspellen voor op de bank. Eén scherm, iedereen speelt mee met de telefoon.</p>
     <div class="choice">${code ? joinCard + hostCard : hostCard + joinCard}</div>
     <p><button id="hDemo" class="ghost">Proefmodus: alles alleen uitproberen op deze telefoon</button></p>
