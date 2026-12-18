@@ -1,0 +1,259 @@
+// Alle vragen en opdrachten van Lolbank. Pas gerust aan of vul aan.
+var LB = window.LB = {};
+
+// Weetjesrace: [vraag, [antwoorden], index van het goede antwoord]
+LB.quiz = [
+  ["Wat is de hoofdstad van Australië?", ["Sydney", "Melbourne", "Canberra", "Perth"], 2],
+  ["Hoeveel poten heeft een insect?", ["4", "6", "8", "10"], 1],
+  ["Welke planeet staat het dichtst bij de zon?", ["Venus", "Mars", "Mercurius", "Aarde"], 2],
+  ["Wat is het grootste zoogdier ter wereld?", ["Olifant", "Blauwe vinvis", "Giraffe", "Potvis"], 1],
+  ["In welk land staat de scheve toren van Pisa?", ["Spanje", "Griekenland", "Italië", "Frankrijk"], 2],
+  ["Hoeveel provincies heeft Nederland?", ["10", "11", "12", "13"], 2],
+  ["Welke kleur krijg je als je blauw en geel mengt?", ["Groen", "Paars", "Oranje", "Bruin"], 0],
+  ["Wie schilderde de Nachtwacht?", ["Van Gogh", "Rembrandt", "Vermeer", "Mondriaan"], 1],
+  ["Wat is het hoogste punt van Nederland (Europees deel)?", ["Vaalserberg", "Amerongse Berg", "Posbank", "Holterberg"], 0],
+  ["Hoeveel minuten zitten er in een uur en een kwartier?", ["65", "70", "75", "80"], 2],
+  ["Welk dier legt de grootste eieren?", ["Struisvogel", "Emoe", "Kip", "Krokodil"], 0],
+  ["Wat drinkt een koala bijna nooit?", ["Water", "Melk", "Sap", "Thee"], 0],
+  ["In welk jaar zette de eerste mens voet op de maan?", ["1965", "1969", "1972", "1959"], 1],
+  ["Welke oceaan is het grootst?", ["Atlantische", "Indische", "Stille", "Noordelijke IJszee"], 2],
+  ["Hoe heet de munt van Japan?", ["Yuan", "Won", "Yen", "Roepie"], 2],
+  ["Welk getal is een priemgetal?", ["21", "27", "29", "33"], 2],
+  ["Wat is de chemische afkorting van goud?", ["Go", "Gd", "Au", "Ag"], 2],
+  ["Welke rivier stroomt door Nijmegen?", ["Maas", "Waal", "IJssel", "Rijn"], 1],
+  ["Hoeveel spelers staan er per team op het veld bij voetbal?", ["9", "10", "11", "12"], 2],
+  ["Wat is de langste rivier van Europa?", ["Donau", "Rijn", "Wolga", "Seine"], 2],
+  ["Welk instrument heeft 88 toetsen?", ["Orgel", "Piano", "Accordeon", "Klavecimbel"], 1],
+  ["Uit welk land komt de pizza margherita?", ["Spanje", "Italië", "Griekenland", "Portugal"], 1],
+  ["Welk dier is het symbool van het WNF?", ["Tijger", "Panda", "IJsbeer", "Olifant"], 1],
+  ["Wat is de grootste woestijn ter wereld (inclusief koude woestijnen)?", ["Sahara", "Gobi", "Antarctica", "Kalahari"], 2],
+  ["Hoeveel kleuren heeft een regenboog meestal?", ["5", "6", "7", "8"], 2],
+  ["Welke stad heet ook wel 'de Lichtstad'?", ["Rome", "Parijs", "Londen", "Wenen"], 1],
+  ["Hoe heet het jong van een kangoeroe?", ["Joey", "Kalf", "Pup", "Welp"], 0],
+  ["Welke Nederlandse koning(in) regeerde vóór Willem-Alexander?", ["Juliana", "Beatrix", "Wilhelmina", "Emma"], 1],
+  ["Hoeveel graden is een rechte hoek?", ["45", "90", "180", "360"], 1],
+  ["Welk gas ademen planten vooral in voor fotosynthese?", ["Zuurstof", "Stikstof", "Koolstofdioxide", "Helium"], 2],
+  ["Wat is de hoofdstad van Canada?", ["Toronto", "Ottawa", "Vancouver", "Montreal"], 1],
+  ["Welke vogel kan achteruit vliegen?", ["Kolibrie", "Mus", "Meeuw", "Uil"], 0],
+  ["Hoeveel seconden heeft een minuut?", ["50", "60", "100", "30"], 1],
+  ["Welk land heeft de vorm van een laars?", ["Italië", "Griekenland", "Chili", "Noorwegen"], 0],
+  ["Waar staat het Atomium?", ["Parijs", "Brussel", "Amsterdam", "Luxemburg"], 1],
+  ["Welk orgaan pompt bloed door je lichaam?", ["Longen", "Lever", "Hart", "Nieren"], 2],
+  ["Wat is bevroren water?", ["Stoom", "IJs", "Dauw", "Mist"], 1],
+  ["Hoeveel dagen heeft februari in een schrikkeljaar?", ["28", "29", "30", "31"], 1],
+  ["Welk dier heeft de langste nek?", ["Kameel", "Giraffe", "Struisvogel", "Lama"], 1],
+  ["Welke kleur heeft een smaragd?", ["Rood", "Blauw", "Groen", "Paars"], 2],
+  ["Hoe heet de beroemde klok in Londen?", ["Big Ben", "Tower Bell", "Old Tom", "Great Clock"], 0],
+  ["Welke sport speelt men op Wimbledon?", ["Golf", "Cricket", "Tennis", "Polo"], 2],
+  ["Wat eet een panda vooral?", ["Bamboe", "Vis", "Bessen", "Gras"], 0],
+  ["Welk werelddeel is het grootst?", ["Afrika", "Azië", "Europa", "Amerika"], 1],
+  ["Hoeveel benen heeft een spin?", ["6", "8", "10", "12"], 1],
+  ["Wat is de hoofdstad van Spanje?", ["Barcelona", "Sevilla", "Madrid", "Valencia"], 2],
+  ["Welke kaas komt oorspronkelijk uit Nederland?", ["Brie", "Gouda", "Cheddar", "Feta"], 1],
+  ["Welke planeet heeft de opvallendste ringen?", ["Jupiter", "Saturnus", "Neptunus", "Mars"], 1],
+  ["Waarmee meet je temperatuur?", ["Barometer", "Thermometer", "Kompas", "Liniaal"], 1],
+  ["Hoeveel is 7 x 8?", ["54", "56", "58", "64"], 1],
+  ["Welk dier slaapt ondersteboven?", ["Vleermuis", "Egel", "Eekhoorn", "Uil"], 0],
+  ["In welke stad staat het Rijksmuseum?", ["Den Haag", "Rotterdam", "Amsterdam", "Utrecht"], 2]
+];
+
+// Krabbelkoning: woorden om te tekenen
+LB.words = ["kerstboom","sneeuwpop","fiets","olifant","pannenkoek","giraffe","vuurtoren","molen","klomp","tulp","raket","piraat","zeemeermin","draak","kasteel","regenboog","paraplu","bril","tandenborstel","banaan","aardbei","ijsje","pizza","taart","kaars","cadeau","slee","rendier","pinguïn","ijsbeer","schaap","koe","kip","varken","hond","kat","konijn","vis","haai","walvis","octopus","krab","slak","vlinder","bij","spin","uil","papegaai","schildpad","krokodil","slang","aap","leeuw","zebra","kameel","trein","vliegtuig","boot","auto","tractor","brandweerauto","helikopter","onderzeeër","fietsbel","gitaar","trommel","piano","trompet","voetbal","tennis","zwembad","strand","zon","maan","ster","wolk","bliksem","sneeuwvlok","vulkaan","berg","eiland","boom","bloem","cactus","paddenstoel","huis","brug","toilet","bad","bed","stoel","lamp","klok","telefoon","televisie","computer","robot","spook","heks","tovenaar","koning","kroon","zwaard","schatkist","sleutel","hamer","schaar","ladder","emmer","schoen","sok","muts","sjaal","handschoen","jas","broek","snor","baard","oog","neus","tand","hart","skelet","dansen","slapen","zwemmen","schaatsen","koken","snurken","niezen","vissen","fotograferen"];
+
+// Bluf: [vraag met ___, echte antwoord]
+LB.bluff = [
+  ["Een octopus heeft ___ harten.", "drie"],
+  ["Het nationale dier van Schotland is de ___.", "eenhoorn"],
+  ["De kortste oorlog ooit (Engeland tegen Zanzibar, 1896) duurde ongeveer 38 ___.", "minuten"],
+  ["Botanisch gezien is een banaan een ___.", "bes"],
+  ["Het woord 'robot' komt oorspronkelijk uit het ___.", "Tsjechisch"],
+  ["Koala's hebben, net als mensen, unieke ___.", "vingerafdrukken"],
+  ["Wombats poepen in de vorm van ___.", "blokjes"],
+  ["Het eerste product dat ooit met een streepjescode werd gescand, was een pakje ___.", "kauwgom"],
+  ["Zeeotters houden tijdens het slapen elkaars ___ vast.", "poten"],
+  ["Een groep uilen heet in het Engels een ___.", "parliament"],
+  ["Een groep flamingo's heet in het Engels een ___.", "flamboyance"],
+  ["Op Venus duurt een dag langer dan een ___.", "jaar"],
+  ["In de 19e eeuw werd ketchup in Amerika verkocht als ___.", "medicijn"],
+  ["In Nederland zijn er meer ___ dan inwoners.", "fietsen"],
+  ["De Nederlandse vlag was eerst oranje-wit-___.", "blauw"],
+  ["Cleopatra leefde dichter bij de maanlanding dan bij de bouw van de ___.", "piramides van Gizeh"],
+  ["Het Engelse woord 'nice' betekende vroeger ___.", "dom"],
+  ["Sommige pinguïns geven een partner een ___ als liefdesbewijs.", "kiezelsteen"],
+  ["Een kameel heeft per oog ___ oogleden.", "drie"],
+  ["Vlinders proeven met hun ___.", "poten"],
+  ["Een 'jiffy' is in de natuurkunde echt een eenheid van ___.", "tijd"],
+  ["De Eiffeltoren wordt in de zomer zo'n 15 centimeter ___.", "hoger"],
+  ["De eerste ijslolly werd per ongeluk uitgevonden door een jongen van ___ jaar.", "elf"],
+  ["Flamingo's zijn roze door de ___ die ze eten.", "garnaaltjes"],
+  ["Napoleon werd ooit tijdens een jachtpartij aangevallen door honderden ___.", "konijnen"],
+  ["Een slak heeft geen botten, maar wel duizenden ___.", "tanden"],
+  ["De Oxford-universiteit is ouder dan het rijk van de ___.", "Azteken"],
+  ["In Japan bestaat een eiland waar vooral ___ wonen, en geen mensen.", "konijnen"]
+];
+
+// Wie van ons...
+LB.who = [
+  "Wie van ons zou als eerste verdwalen in een IKEA?",
+  "Wie van ons zou het langst overleven op een onbewoond eiland?",
+  "Wie van ons valt het eerst in slaap op deze avond?",
+  "Wie van ons zou per ongeluk beroemd worden op internet?",
+  "Wie van ons eet het laatste koekje stiekem op?",
+  "Wie van ons zingt het hardst mee met de radio?",
+  "Wie van ons zou een spookhuis als eerste uit rennen?",
+  "Wie van ons heeft de grappigste lach?",
+  "Wie van ons zou miljonair worden en het binnen een jaar kwijt zijn?",
+  "Wie van ons komt altijd te laat?",
+  "Wie van ons zou het best een talentenjacht winnen?",
+  "Wie van ons praat tegen planten of huisdieren?",
+  "Wie van ons zou een koekjesbakwedstrijd winnen?",
+  "Wie van ons verliest het vaakst zijn sleutels?",
+  "Wie van ons zou als eerste een selfie maken met een beroemdheid?",
+  "Wie van ons is het slechtst in verliezen bij een spelletje?",
+  "Wie van ons zou een eigen YouTube-kanaal beginnen?",
+  "Wie van ons zou het beste een geheim bewaren?",
+  "Wie van ons huilt het snelst bij een film?",
+  "Wie van ons zou in een quiz op tv alles fout raden?",
+  "Wie van ons danst het gekst op een feestje?",
+  "Wie van ons zou een kat als baas hebben in plaats van andersom?",
+  "Wie van ons zou als eerste naar Mars verhuizen?",
+  "Wie van ons heeft de meeste ongelezen berichten?",
+  "Wie van ons pakt altijd het grootste stuk taart?",
+  "Wie van ons zou het best een escaperoom oplossen?",
+  "Wie van ons vertelt de slechtste moppen?",
+  "Wie van ons wordt het eerst chagrijnig als er geen eten is?",
+  "Wie van ons zou een oude ridder zijn in een vorig leven?",
+  "Wie van ons zou in een horrorfilm als eerste verdwijnen?",
+  "Wie van ons heeft het meeste schoenen?",
+  "Wie van ons zou het best de baas van een land kunnen zijn?",
+  "Wie van ons doet het langst over douchen?",
+  "Wie van ons zou als eerste in een sneeuwbalgevecht beginnen?",
+  "Wie van ons kan het slechtst stilzitten?",
+  "Wie van ons verzint de beste smoesjes?",
+  "Wie van ons zou het eerst een tatoeage van een kip nemen?",
+  "Wie van ons zou een goede detective zijn?",
+  "Wie van ons kijkt het vaakst op zijn telefoon?",
+  "Wie van ons zou de beste juf of meester zijn?"
+];
+
+// Schatten maar: [vraag, antwoord, eenheid]
+LB.est = [
+  ["Hoeveel toetsen heeft een gewone piano?", 88, "toetsen"],
+  ["Hoeveel botten heeft een volwassen mens?", 206, "botten"],
+  ["Hoe hoog is de Mount Everest?", 8849, "meter"],
+  ["Hoe lang is de Afsluitdijk?", 32, "km"],
+  ["In welk jaar opende de Efteling?", 1952, ""],
+  ["Hoeveel officiële Elfstedentochten zijn er verreden?", 15, "tochten"],
+  ["Hoeveel tanden heeft een volwassene, met verstandskiezen?", 32, "tanden"],
+  ["Hoe lang is een marathon?", 42, "km"],
+  ["Hoeveel seconden zitten er in een dag?", 86400, "seconden"],
+  ["Hoe ver is de maan gemiddeld van de aarde?", 384400, "km"],
+  ["Hoeveel liter bloed heeft een volwassene ongeveer?", 5, "liter"],
+  ["Hoe hoog is de Vaalserberg?", 322, "meter"],
+  ["In welk jaar werd Willem-Alexander koning?", 2013, ""],
+  ["Hoeveel molens staan er bij Kinderdijk?", 19, "molens"],
+  ["Hoeveel landen zitten er in de Europese Unie?", 27, "landen"],
+  ["Hoe oud werd koningin Juliana?", 94, "jaar"],
+  ["Hoe snel gaat licht ongeveer?", 300000, "km per seconde"],
+  ["Hoe hoog is de Eiffeltoren, met antennes?", 330, "meter"],
+  ["Hoeveel kaarten met harten zitten er in een gewoon kaartspel?", 13, "kaarten"],
+  ["In welk jaar betaalden we voor het eerst met euromunten en -biljetten?", 2002, ""],
+  ["Hoeveel bewoonde Nederlandse Waddeneilanden zijn er?", 5, "eilanden"],
+  ["Hoeveel dagen telt een schrikkeljaar?", 366, "dagen"],
+  ["Hoeveel uur slaapt een koala ongeveer per dag?", 20, "uur"],
+  ["Hoeveel hokjes heeft een schaakbord?", 64, "hokjes"],
+  ["Hoeveel stippen staan er in totaal op een dobbelsteen?", 21, "stippen"],
+  ["Hoeveel weken heeft een jaar (afgerond)?", 52, "weken"],
+  ["Hoe lang is een voetbalwedstrijd zonder blessuretijd?", 90, "minuten"],
+  ["Hoeveel kilo weegt een volwassen Afrikaanse olifant ongeveer?", 6000, "kilo"]
+];
+
+// Hitlijn: categorieën met [titel, artiest, jaar]. Tijdvakken (jaren 80 enz.) worden automatisch gemaakt.
+LB.hitcats = [
+ {id:"pop", name:"Pophits", songs:[
+  ["Bohemian Rhapsody","Queen",1975],["Billie Jean","Michael Jackson",1983],["Smells Like Teen Spirit","Nirvana",1991],
+  ["Dancing Queen","ABBA",1976],["Waterloo","ABBA",1974],["Yesterday","The Beatles",1965],["Hey Jude","The Beatles",1968],
+  ["Imagine","John Lennon",1971],["Like a Prayer","Madonna",1989],["...Baby One More Time","Britney Spears",1998],
+  ["Wannabe","Spice Girls",1996],["Rolling in the Deep","Adele",2010],["Someone Like You","Adele",2011],["Hello","Adele",2015],
+  ["Uptown Funk","Mark Ronson ft. Bruno Mars",2014],["Shape of You","Ed Sheeran",2017],["Despacito","Luis Fonsi ft. Daddy Yankee",2017],
+  ["Blinding Lights","The Weeknd",2019],["Bad Guy","Billie Eilish",2019],["Crazy in Love","Beyoncé",2003],["Hips Don't Lie","Shakira",2006],
+  ["Umbrella","Rihanna",2007],["Poker Face","Lady Gaga",2008],["Viva la Vida","Coldplay",2008],["Seven Nation Army","The White Stripes",2003],
+  ["Wonderwall","Oasis",1995],["Livin' on a Prayer","Bon Jovi",1986],["Africa","Toto",1982],["Jailhouse Rock","Elvis Presley",1957],
+  ["Johnny B. Goode","Chuck Berry",1958],["(I Can't Get No) Satisfaction","The Rolling Stones",1965],["Respect","Aretha Franklin",1967],
+  ["What a Wonderful World","Louis Armstrong",1967],["Let It Be","The Beatles",1970],["Space Oddity","David Bowie",1969],
+  ["Another Brick in the Wall (Part 2)","Pink Floyd",1979],["Video Killed the Radio Star","The Buggles",1979],["Don't Stop Believin'","Journey",1981],
+  ["Girls Just Want to Have Fun","Cyndi Lauper",1983],["Never Gonna Give You Up","Rick Astley",1987],["I Will Always Love You","Whitney Houston",1992],
+  ["Believe","Cher",1998],["Oops!... I Did It Again","Britney Spears",2000],["Hey Ya!","OutKast",2003],["Rehab","Amy Winehouse",2006],
+  ["Bad Romance","Lady Gaga",2009],["I Gotta Feeling","The Black Eyed Peas",2009],["Call Me Maybe","Carly Rae Jepsen",2011],
+  ["Somebody That I Used to Know","Gotye",2011],["Get Lucky","Daft Punk",2013],["Shake It Off","Taylor Swift",2014],["Dance Monkey","Tones and I",2019],
+  ["drivers license","Olivia Rodrigo",2021],["As It Was","Harry Styles",2022],["Flowers","Miley Cyrus",2023],["Espresso","Sabrina Carpenter",2024]
+ ]},
+ {id:"fout", name:"Foute hits", songs:[
+  ["The Ketchup Song (Aserejé)","Las Ketchup",2002],["Mambo No. 5","Lou Bega",1999],["Barbie Girl","Aqua",1997],["Cotton Eye Joe","Rednex",1994],
+  ["Who Let the Dogs Out","Baha Men",2000],["Gangnam Style","PSY",2012],["The Fox (What Does the Fox Say?)","Ylvis",2013],
+  ["Viva Hollandia","Wolter Kroes",2008],["Agadoo","Black Lace",1984],["Y.M.C.A.","Village People",1978],["Achy Breaky Heart","Billy Ray Cyrus",1992],
+  ["Hey Baby","DJ Ötzi",2000],["Ice Ice Baby","Vanilla Ice",1990],["Livin' la Vida Loca","Ricky Martin",1999],["Lambada","Kaoma",1989],
+  ["Kvraagetaan","Fixkes",2007],["Party Rock Anthem","LMFAO",2011],["Danza Kuduro","Don Omar",2010],["Gasolina","Daddy Yankee",2004],
+  ["Het Smurfenlied","Vader Abraham",1977],["Rasputin","Boney M.",1978],["Europapa","Joost Klein",2024],["Ding-a-dong","Teach-In",1975]
+ ]},
+ {id:"disco", name:"Disco", songs:[
+  ["Stayin' Alive","Bee Gees",1977],["Night Fever","Bee Gees",1978],["I Will Survive","Gloria Gaynor",1978],["Le Freak","Chic",1978],["Good Times","Chic",1979],
+  ["Don't Leave Me This Way","Thelma Houston",1976],["I Feel Love","Donna Summer",1977],["Hot Stuff","Donna Summer",1979],["Celebration","Kool & the Gang",1980],
+  ["We Are Family","Sister Sledge",1979],["He's the Greatest Dancer","Sister Sledge",1979],["Boogie Wonderland","Earth, Wind & Fire",1979],["September","Earth, Wind & Fire",1978],
+  ["Daddy Cool","Boney M.",1976],["Ma Baker","Boney M.",1977],["Rivers of Babylon","Boney M.",1978],["Gimme! Gimme! Gimme!","ABBA",1979],["Funkytown","Lipps Inc.",1980],
+  ["Don't Stop 'Til You Get Enough","Michael Jackson",1979],["Car Wash","Rose Royce",1976],["Ring My Bell","Anita Ward",1979],["Kung Fu Fighting","Carl Douglas",1974],
+  ["Lady Marmalade","Labelle",1974],["Upside Down","Diana Ross",1980],["Get Down Tonight","KC and the Sunshine Band",1975],["That's the Way (I Like It)","KC and the Sunshine Band",1975],
+  ["Don't Start Now","Dua Lipa",2019],["Levitating","Dua Lipa",2020]
+ ]},
+ {id:"dance", name:"Dance & hardstyle", songs:[
+  ["Lose My Mind","Wildstylez ft. Niels Geusebroek",2012],["Dragonborn","Headhunterz",2012],["Rainbow in the Sky","DJ Paul Elstak",1995],["Booyah","Showtek",2013],
+  ["Spaceman","Hardwell",2012],["Animals","Martin Garrix",2013],["Red Lights","Tiësto",2013],["This Is What It Feels Like","Armin van Buuren",2013],
+  ["Take Over Control","Afrojack ft. Eva Simons",2010],["Levels","Avicii",2011],["Wake Me Up","Avicii",2013],["Sandstorm","Darude",1999],
+  ["No Limit","2 Unlimited",1993],["Get Ready for This","2 Unlimited",1991],["We're Going to Ibiza!","Vengaboys",1999],["Boom, Boom, Boom, Boom!!","Vengaboys",1998],
+  ["How Much Is the Fish?","Scooter",1998],["Hyper Hyper","Scooter",1994]
+ ]},
+ {id:"nl", name:"Nederlandstalig", songs:[
+  ["Zij gelooft in mij","André Hazes",1981],["Bloed, zweet en tranen","André Hazes",2002],["Avond","Boudewijn de Groot",1997],["15 miljoen mensen","Fluitsma & Van Tijn",1996],
+  ["Dromen zijn bedrog","Marco Borsato",1994],["Watskeburt?!","De Jeugd van Tegenwoordig",2005],["Ik neem je mee","Gers Pardoel",2011],["Zoutelande","BLØF ft. Geike Arnaert",2017],
+  ["Drank & Drugs","Lil' Kleine & Ronnie Flex",2015],["Mag ik dan bij jou","Claudia de Breij",2011],["Het dorp","Wim Sonneveld",1974],["Pastorale","Ramses Shaffy & Liesbeth List",1969],
+  ["Een beetje","Teddy Scholten",1959],["Ding-a-dong","Teach-In",1975],["Het Smurfenlied","Vader Abraham",1977],["Viva Hollandia","Wolter Kroes",2008],
+  ["Kvraagetaan","Fixkes",2007],["Europapa","Joost Klein",2024],["Arcade","Duncan Laurence",2019],["Calm After the Storm","The Common Linnets",2014],
+  ["Radar Love","Golden Earring",1973],["Venus","Shocking Blue",1969]
+ ]},
+ {id:"kerst", name:"Kersthits", songs:[
+  ["Last Christmas","Wham!",1984],["All I Want for Christmas Is You","Mariah Carey",1994],["Do They Know It's Christmas?","Band Aid",1984],
+  ["Fairytale of New York","The Pogues ft. Kirsty MacColl",1987],["Feliz Navidad","José Feliciano",1970],["Jingle Bell Rock","Bobby Helms",1957],
+  ["Rockin' Around the Christmas Tree","Brenda Lee",1958],["White Christmas","Bing Crosby",1942],["Santa Tell Me","Ariana Grande",2014],["Mistletoe","Justin Bieber",2011],
+  ["Wonderful Christmastime","Paul McCartney",1979],["Step Into Christmas","Elton John",1973],["Merry Christmas Everyone","Shakin' Stevens",1985],
+  ["Happy Xmas (War Is Over)","John Lennon & Yoko Ono",1971],["Underneath the Tree","Kelly Clarkson",2013],["Christmas (Baby Please Come Home)","Darlene Love",1963],
+  ["Santa Claus Is Comin' to Town","The Jackson 5",1970],["Have Yourself a Merry Little Christmas","Judy Garland",1944]
+ ]},
+ {id:"film", name:"Film & tv", songs:[
+  ["My Heart Will Go On","Celine Dion",1997],["Let It Go","Idina Menzel",2013],["Eye of the Tiger","Survivor",1982],["Ghostbusters","Ray Parker Jr.",1984],
+  ["Footloose","Kenny Loggins",1984],["(I've Had) The Time of My Life","Bill Medley & Jennifer Warnes",1987],["Take My Breath Away","Berlin",1986],
+  ["Skyfall","Adele",2012],["Shallow","Lady Gaga & Bradley Cooper",2018],["Happy","Pharrell Williams",2013],["Can You Feel the Love Tonight","Elton John",1994],
+  ["I Don't Want to Miss a Thing","Aerosmith",1998],["Men in Black","Will Smith",1997],["Flashdance... What a Feeling","Irene Cara",1983],
+  ["Don't You (Forget About Me)","Simple Minds",1985],["Lose Yourself","Eminem",2002],["Mrs. Robinson","Simon & Garfunkel",1968],
+  ["Everything Is Awesome","Tegan and Sara ft. The Lonely Island",2014],["We Don't Talk About Bruno","Encanto-cast",2021]
+ ]}
+];
+
+// Cadeau-dobbelspel: standaard opdrachten per ronde (aan te passen op het scherm)
+LB.dice = {
+  r1: [
+    "Pak een cadeau van de stapel",
+    "Jammer, je beurt is voorbij",
+    "Pak een cadeau van de stapel",
+    "Geef een cadeau aan je linkerbuur",
+    "Pak een cadeau van de stapel",
+    "Feest! Pak twee cadeaus van de stapel"
+  ],
+  r2: [
+    "Draai de richting om",
+    "Steel een cadeau van iemand naar keuze",
+    "Iedereen geeft één cadeau door naar rechts",
+    "Iedereen geeft één cadeau door naar links",
+    "Geef een cadeau aan wie de minste heeft",
+    "Ruil een cadeau met iemand naar keuze"
+  ]
+};

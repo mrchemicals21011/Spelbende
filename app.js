@@ -1,0 +1,798 @@
+// Lolbank – één tv-scherm, telefoons als controller. Realtime via Supabase Broadcast.
+{
+const SB_URL = "https://uzcgzxbojidnntktkcqo.supabase.co";
+const SB_KEY = "sb_publishable_xxTjwOzmP_ln5noprMhNvQ_1h3r5wMG";
+const qs = new URLSearchParams(location.search);
+const LOCAL = qs.has("local");
+const app = document.getElementById("app");
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLORS = ["#ff5d73","#ffe156","#4ee6b5","#5cc8ff","#ff9f43","#c79bff","#ff8fd1","#9be15d","#ffd6a5","#7ae0ff","#f6a6ff","#b8f2e6"];
+const SH = ["●","▲","■","◆"];
+const now = () => Date.now();
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+const fmt = n => Number(n).toLocaleString("nl-NL");
+function lev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; let p = Array.from({length: n + 1}, (_, i) => i); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+// In testmodus (?local) bewaart elk tabblad zijn eigen speler.
+const st = k => (LOCAL && /^lb_(me|pid)$/.test(k)) ? sessionStorage : localStorage;
+function save(k, v) { try { st(k).setItem(k, JSON.stringify(v)); } catch (e) {} }
+function load(k) { try { return JSON.parse(st(k).getItem(k)); } catch (e) { return null; } }
+let toastT;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2600); }
+const av = p => `<span class="av" style="background:${esc(p.c)}">${esc((p.n || "?").slice(0, 1).toUpperCase())}</span>`;
+
+// ---------- Verbinding ----------
+async function connect(code, onMsg, onStatus) {
+  if (LOCAL || !window.supabase) {
+    const bc = new BroadcastChannel("lolbank-" + code);
+    bc.onmessage = e => onMsg(e.data);
+    setTimeout(() => onStatus("ok"), 50);
+    return { send: m => bc.postMessage(m) };
+  }
+  const sb = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 40 } } });
+  const ch = sb.channel("lolbank-" + code, { config: { broadcast: { self: false } } });
+  ch.on("broadcast", { event: "m" }, ({ payload }) => onMsg(payload));
+  ch.subscribe(s => onStatus(s === "SUBSCRIBED" ? "ok" : s));
+  return { send: m => ch.send({ type: "broadcast", event: "m", payload: m }).catch(() => {}) };
+}
+
+// ---------- Spellen ----------
+const GAMES = {
+  quiz:  { n: "Weetjesrace", ic: "?", d: "Kies snel het goede antwoord. Hoe sneller, hoe meer punten.", min: 1 },
+  draw:  { n: "Krabbelkoning", ic: "✎", d: "Eén speler tekent op de telefoon, de rest raadt wat het is.", min: 2 },
+  bluff: { n: "Bluffen", ic: "!", d: "Verzin een nep-antwoord en laat de anderen erin trappen.", min: 2 },
+  who:   { n: "Wie van ons?", ic: "☞", d: "Stem op wie het best bij de stelling past.", min: 2 },
+  est:   { n: "Schatten maar", ic: "≈", d: "Geen idee? Gok! Wie er het dichtst bij zit, wint.", min: 1 },
+  hits:  { n: "Hitlijn", ic: "♪", d: "Raad het jaar van de hit. Kies een categorie, van disco tot foute hits.", min: 1 },
+  dice:  { n: "Cadeaudobbel", ic: "⚄", d: "Dobbel om de cadeautjes. Ronde 2 met wekker: stelen mag!", min: 0 }
+};
+const T = { quiz: 20000, hits: 30000, est: 30000, who: 20000, bw: 60000, bv: 40000, draw: 80000 };
+const ROUNDS = { quiz: 10, hits: 10, est: 8, who: 8, bluff: 5 };
+
+function hitCats() {
+  const all = [];
+  const seen = new Set();
+  LB.hitcats.forEach(c => c.songs.forEach(s => { const k = norm(s[0] + s[1]); if (!seen.has(k)) { seen.add(k); all.push(s); } }));
+  const dec = [["d60", "Jaren 40 t/m 60", 0, 1969], ["d70", "Jaren 70", 1970, 1979], ["d80", "Jaren 80", 1980, 1989], ["d90", "Jaren 90", 1990, 1999], ["d00", "Jaren 00", 2000, 2009], ["d10", "2010 tot nu", 2010, 3000]];
+  return [{ id: "mix", name: "Alles door elkaar", songs: all }, ...LB.hitcats, ...dec.map(([id, name, a, b]) => ({ id, name, songs: all.filter(s => s[2] >= a && s[2] <= b) }))];
+}
+
+// =====================================================================
+// TV / HOST
+// =====================================================================
+let H, net, tvCanvas, lastBeat = 0, pushT;
+function genCode() { const L = "BCDFGHJKLMNPQRSTVWXZ"; let c = ""; for (let i = 0; i < 4; i++) c += L[Math.floor(Math.random() * L.length)]; return c; }
+
+async function startHost(resume) {
+  const old = load("lb_host");
+  if (resume && old && now() - old.saved < 12 * 3600e3) { H = old; } else {
+    H = { code: genCode(), pl: [], g: null, vip: null, used: {}, dice: load("lb_dice") || JSON.parse(JSON.stringify(LB.dice)), mins: 20 };
+  }
+  H.pl.forEach(p => { p.seen = 0; });
+  history.replaceState(null, "", location.pathname + (LOCAL ? "?local" : ""));
+  app.innerHTML = `<div class="home"><h1 class="logo">Lolbank</h1><p>Kamer openen…</p></div>`;
+  net = await connect(H.code, onHostMsg, s => { if (s === "ok") { change(); } else if (s !== "SUBSCRIBED") toast("Verbinding: " + s); });
+  setInterval(hostTick, 250);
+}
+
+function joinUrl() { return location.origin + location.pathname + "?c=" + H.code + (LOCAL ? "&local" : ""); }
+const online = p => p.phone !== false && now() - (p.seen || 0) < 15000;
+const phonePl = () => H.pl.filter(p => p.phone !== false);
+const activePl = () => H.pl.filter(online);
+const P = id => H.pl.find(p => p.id === id);
+const nm = id => P(id)?.n || "?";
+
+function pub() {
+  const g = H.g ? Object.fromEntries(Object.entries(H.g).filter(([k]) => k[0] !== "_")) : null;
+  return {
+    t: "st", code: H.code, vip: H.vip,
+    pl: H.pl.map(p => ({ id: p.id, n: p.n, c: p.c, s: p.s, on: online(p), ph: p.phone !== false })),
+    g, rem: H.g && H.g.end ? Math.max(0, H.g.end - now()) : null,
+    sec: H.g && H.g._sec || {}, fb: H.fb || {}
+  };
+}
+function push() { clearTimeout(pushT); pushT = setTimeout(() => { net && net.send(pub()); lastBeat = now(); H.saved = now(); save("lb_host", H); }, 40); }
+function change() { if (H.g && Sfeer.isOpen()) Sfeer.close(); renderTV(); push(); }
+
+function onHostMsg(m) {
+  if (!m || !H) return;
+  if (m.t === "hi") {
+    let p = P(m.pid);
+    const name = String(m.n || "Speler").slice(0, 16);
+    let changed = false;
+    if (!p) { p = { id: m.pid, n: name, c: COLORS[H.pl.length % COLORS.length], s: 0 }; H.pl.push(p); changed = true; toast(name + " doet mee!"); }
+    if (p.n !== name) { p.n = name; changed = true; }
+    if (!online(p)) changed = true;
+    p.seen = now();
+    const v = P(H.vip);
+    if (H.vip !== p.id && (!v || !online(v))) { H.vip = p.id; changed = true; }
+    if (changed || m.first) change();
+    return;
+  }
+  const p = P(m.pid);
+  if (!p) return;
+  p.seen = now();
+  if (m.t === "ink") return onInk(p, m);
+  if (m.t === "a") act(p, m.k, m.v);
+}
+
+function hostTick() {
+  if (!H) return;
+  const g = H.g;
+  if (g && g.end) {
+    const left = g.end - now(), tot = g.dur || 1;
+    const b = $("#tbar"), n = $("#tnum");
+    if (b) b.style.width = Math.max(0, left / tot * 100) + "%";
+    if (n) n.textContent = Math.max(0, Math.ceil(left / 1000));
+    if (left <= 0) { g.end = null; timeUp(); }
+  }
+  if (g && g.type === "dice" && g.clockEnd) {
+    const left = g.clockEnd - now(), c = $("#clock");
+    if (c) c.textContent = left > 0 ? `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}` : "Tijd!";
+    if (left <= 0 && g.st !== "over") { g.st = "over"; g.clockEnd = null; change(); }
+  }
+  if (now() - lastBeat > 3000) push();
+  document.querySelectorAll(".chip[data-id]").forEach(el => { const p = P(el.dataset.id); el.classList.toggle("off", !!p && p.phone !== false && !online(p)); });
+}
+
+function pick(key, arr, n) {
+  let used = H.used[key] || [];
+  let free = arr.map((_, i) => i).filter(i => !used.includes(i));
+  if (free.length < n) { used = []; free = arr.map((_, i) => i); }
+  const sel = shuffle(free).slice(0, n);
+  H.used[key] = used.concat(sel);
+  return sel.map(i => arr[i]);
+}
+function addPts(id, n) { const p = P(id); if (!p) return; p.s += n; H.g.pts[id] = (H.g.pts[id] || 0) + n; H.g.gain[id] = (H.g.gain[id] || 0) + n; }
+function timed(ms) { H.g.end = now() + ms; H.g.dur = ms; }
+
+function startGame(type) {
+  if (!GAMES[type]) return;
+  const need = GAMES[type].min;
+  if (phonePl().length < need) { toast(`${GAMES[type].n}: minstens ${need} spelers met een telefoon nodig`); return; }
+  H.fb = {};
+  H.g = { type, i: 0, pts: {}, gain: {}, done: [] };
+  const g = H.g;
+  if (type === "quiz") { g._items = pick("quiz", LB.quiz, ROUNDS.quiz); g.n = g._items.length; quizQ(); }
+  else if (type === "est") { g._items = pick("est", LB.est, ROUNDS.est); g.n = g._items.length; estQ(); }
+  else if (type === "who") { g._items = pick("who", LB.who, ROUNDS.who); g.n = g._items.length; whoQ(); }
+  else if (type === "bluff") { g._items = pick("bluff", LB.bluff, ROUNDS.bluff); g.n = g._items.length; bluffW(); }
+  else if (type === "hits") { g.st = "pick"; g.cats = hitCats().map(c => ({ id: c.id, name: c.name, k: c.songs.length })); }
+  else if (type === "draw") { g._order = shuffle(activePl().map(p => p.id)).slice(0, 8); g.n = g._order.length; drawR(); }
+  else if (type === "dice") { g.st = "setup"; }
+  change();
+}
+function roundReset() { const g = H.g; g.done = []; g.gain = {}; g._ans = {}; H.fb = {}; g.picks = null; }
+
+// --- Weetjesrace
+function quizQ() { const g = H.g; roundReset(); const it = g._items[g.i]; g.st = "q"; g.q = it[0]; g.opts = it[1]; g.ok = null; g._t0 = now(); timed(T.quiz); }
+// --- Schatten
+function estQ() { const g = H.g; roundReset(); const it = g._items[g.i]; g.st = "q"; g.q = it[0]; g.unit = it[2]; g.a = null; timed(T.est); }
+// --- Wie van ons
+function whoQ() { const g = H.g; roundReset(); g.st = "q"; g.q = g._items[g.i]; g.counts = null; timed(T.who); }
+// --- Hitlijn
+function hitsStart(catId) {
+  const g = H.g; const cat = hitCats().find(c => c.id === catId); if (!cat || !cat.songs.length) return;
+  g.cat = cat.name; g._items = pick("hits-" + cat.id, cat.songs, ROUNDS.hits); g.n = g._items.length; g.i = 0; g.line = []; hitsQ(); change();
+}
+function hitsQ() { const g = H.g; roundReset(); const s = g._items[g.i]; g.st = "q"; g.song = { t: s[0], a: s[1] }; g.y = null; timed(T.hits); }
+// --- Bluffen
+function bluffW() { const g = H.g; roundReset(); const it = g._items[g.i]; g.st = "w"; g.q = it[0]; g._truth = it[1]; g._fake = {}; g.opts = null; g.res = null; g.truth = null; timed(T.bw); }
+function bluffV() {
+  const g = H.g; const opts = [{ t: g._truth, by: [], truth: true }];
+  Object.entries(g._fake).forEach(([id, t]) => { const ex = opts.find(o => norm(o.t) === norm(t)); if (ex) ex.by.push(id); else opts.push({ t, by: [id] }); });
+  g._opts = shuffle(opts); g.opts = g._opts.map((o, i) => ({ t: o.t, by: o.by }));
+  g.st = "v"; g.done = []; g._vote = {}; H.fb = {}; timed(T.bv);
+}
+// --- Krabbelkoning
+function drawR() {
+  const g = H.g; roundReset();
+  g.drawer = g._order[g.i]; g._word = pick("words", LB.words, 1)[0]; g.skips = 0;
+  g.hint = g._word.replace(/[^ ]/g, "_"); g.ok = []; g.feed = []; g._ink = {}; g.word = null; g.st = "d";
+  g._sec = { [g.drawer]: { word: g._word } }; timed(T.draw);
+  clearBoard();
+}
+
+function act(p, k, v) {
+  const g = H.g;
+  const isVip = p.id === H.vip;
+  if (k === "start" && isVip && !g) return startGame(v);
+  if (k === "next" && isVip) return next();
+  if (k === "stop" && isVip) { H.g = null; H.fb = {}; return change(); }
+  if (k === "cat" && isVip && g && g.type === "hits" && g.st === "pick") return hitsStart(v);
+  if (!g) return;
+  if (g.type === "dice") return diceAct(p, k, v);
+  if (k === "ans") {
+    if (g.done.includes(p.id)) return;
+    if (g.type === "quiz" && g.st === "q") { const i = +v; if (!(i >= 0 && i < 4)) return; g._ans[p.id] = { v: i, ms: now() - g._t0 }; }
+    else if (g.type === "hits" && g.st === "q") { const y = Math.round(+v); if (!(y > 1900 && y < 2100)) return; g._ans[p.id] = y; }
+    else if (g.type === "est" && g.st === "q") { const n = +String(v).replace(",", "."); if (!isFinite(n)) return; g._ans[p.id] = n; }
+    else if (g.type === "who" && g.st === "q") { if (!P(v)) return; g._ans[p.id] = v; }
+    else if (g.type === "bluff" && g.st === "w") {
+      const t = String(v || "").trim().slice(0, 50); if (!t) return;
+      const a = norm(t), b = norm(g._truth);
+      if (a === b || (a.length > 3 && (a.includes(b) || b.includes(a))) || lev(a, b) <= 1) { H.fb[p.id] = "Haha, dat is (bijna) het echte antwoord! Verzin iets anders."; change(); return; }
+      g._fake[p.id] = t; delete H.fb[p.id];
+    }
+    else if (g.type === "bluff" && g.st === "v") { const i = +v; if (!g._opts[i] || g._opts[i].by.includes(p.id)) return; g._vote[p.id] = i; }
+    else return;
+    g.done.push(p.id);
+    const need = g.type === "bluff" && g.st === "v" ? activePl().filter(x => g._opts.some(o => !o.by.includes(x.id))) : activePl();
+    if (need.every(x => g.done.includes(x.id))) { g.end = null; timeUp(); } else change();
+    return;
+  }
+  if (g.type === "draw" && g.st === "d") {
+    if (k === "guess" && p.id !== g.drawer && !g.ok.includes(p.id)) {
+      const t = String(v || "").trim().slice(0, 30); if (!t) return;
+      if (norm(t) === norm(g._word)) {
+        addPts(p.id, Math.max(400, 1000 - 150 * g.ok.length)); addPts(g.drawer, 250);
+        g.ok.push(p.id); g.feed.push({ n: p.n, ok: 1 }); delete H.fb[p.id];
+        const rest = activePl().filter(x => x.id !== g.drawer);
+        if (rest.every(x => g.ok.includes(x.id))) { g.end = null; timeUp(); return; }
+      } else {
+        g.feed.push({ n: p.n, t });
+        H.fb[p.id] = lev(norm(t), norm(g._word)) <= 2 ? "Bijna! Je zit er heel dicht bij." : "Nee, probeer opnieuw!";
+      }
+      g.feed = g.feed.slice(-10); change();
+    }
+    if (p.id === g.drawer) {
+      if (k === "clear") { g._ink = {}; clearBoard(); }
+      if (k === "skip" && g.skips < 2 && !g.ok.length) { g.skips++; g._word = pick("words", LB.words, 1)[0]; g.hint = g._word.replace(/[^ ]/g, "_"); g._sec = { [g.drawer]: { word: g._word } }; g._ink = {}; clearBoard(); change(); }
+    }
+  }
+}
+
+function timeUp() {
+  const g = H.g; if (!g) return;
+  if (g.type === "quiz" && g.st === "q") {
+    const it = g._items[g.i]; g.ok = it[2]; g.picks = {};
+    Object.entries(g._ans).forEach(([id, a]) => { g.picks[id] = a.v; if (a.v === g.ok) addPts(id, 500 + Math.round(500 * Math.max(0, 1 - a.ms / T.quiz))); });
+    g.st = "rev";
+  } else if (g.type === "hits" && g.st === "q") {
+    const s = g._items[g.i]; g.y = s[2]; g.picks = { ...g._ans };
+    Object.entries(g._ans).forEach(([id, y]) => { const d = Math.abs(y - g.y); const pts = d === 0 ? 1200 : Math.max(0, 1000 - 100 * d); if (pts) addPts(id, pts); });
+    g.line = [...g.line, { t: s[0], a: s[1], y: s[2] }].sort((a, b) => a.y - b.y); g.lastY = s[0];
+    g.st = "rev";
+  } else if (g.type === "est" && g.st === "q") {
+    const it = g._items[g.i]; g.a = it[1]; g.picks = { ...g._ans };
+    const r = Object.entries(g._ans).map(([id, v]) => [id, Math.abs(v - g.a)]).sort((a, b) => a[1] - b[1]);
+    const prize = [1000, 600, 300];
+    let rank = 0; r.forEach(([id, d], i) => { if (i > 0 && d > r[i - 1][1]) rank = i; if (rank < 3) addPts(id, prize[rank] + (d === 0 ? 500 : 0)); });
+    g.st = "rev";
+  } else if (g.type === "who" && g.st === "q") {
+    const c = {}; Object.values(g._ans).forEach(t => c[t] = (c[t] || 0) + 1);
+    g.counts = c; g.picks = { ...g._ans };
+    const max = Math.max(0, ...Object.values(c));
+    if (max > 0) Object.entries(g._ans).forEach(([id, t]) => { if (c[t] === max) addPts(id, 300); });
+    g.st = "rev";
+  } else if (g.type === "bluff" && g.st === "w") {
+    if (!Object.keys(g._fake).length) { g.st = "rev"; g.truth = g._truth; g.res = []; }
+    else return void (bluffV(), change());
+  } else if (g.type === "bluff" && g.st === "v") {
+    g.truth = g._truth;
+    g.res = g._opts.map((o, i) => {
+      const fooled = Object.entries(g._vote).filter(([, v]) => v === i).map(([id]) => id);
+      if (o.truth) fooled.forEach(id => addPts(id, 1000)); else o.by.forEach(id => addPts(id, 500 * fooled.length));
+      return { t: o.t, truth: !!o.truth, by: o.by.map(nm), fooled: fooled.map(nm) };
+    }).sort((a, b) => b.truth - a.truth || b.fooled.length - a.fooled.length);
+    g.st = "rev";
+  } else if (g.type === "draw" && g.st === "d") {
+    g.word = g._word; g._sec = {}; g.st = "rev";
+  }
+  g.end = null; change();
+}
+
+function next() {
+  const g = H.g;
+  if (!g) return;
+  if (g.type === "dice") { H.g = null; return change(); }
+  if (g.end) { g.end = null; return timeUp(); }
+  if (g.st === "w" || g.st === "v" || g.st === "q" || g.st === "d") return timeUp();
+  if (g.st === "pick") return;
+  if (g.st === "end") { H.g = null; return change(); }
+  if (g.st === "rev") {
+    g.i++;
+    if (g.i >= g.n) { g.st = "end"; g._sec = {}; return change(); }
+    ({ quiz: quizQ, est: estQ, who: whoQ, hits: hitsQ, bluff: bluffW, draw: drawR })[g.type]();
+    change();
+  }
+}
+
+// --- tekenbord op tv
+function clearBoard() { if (!tvCanvas) return; const c = tvCanvas.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, tvCanvas.width, tvCanvas.height); }
+function strokeSeg(s, from) {
+  if (!tvCanvas) return;
+  const c = tvCanvas.getContext("2d"), W = tvCanvas.width, Hh = tvCanvas.height;
+  c.strokeStyle = s.c; c.lineWidth = s.w * W / 800; c.lineCap = c.lineJoin = "round";
+  c.beginPath();
+  const p = s.p;
+  let i = Math.max(0, from - 2);
+  c.moveTo(p[i] * W, p[i + 1] * Hh);
+  if (p.length <= 2) c.lineTo(p[0] * W + .1, p[1] * Hh);
+  for (i += 2; i < p.length; i += 2) c.lineTo(p[i] * W, p[i + 1] * Hh);
+  c.stroke();
+}
+function redrawBoard() { clearBoard(); const g = H.g; if (g && g._ink) Object.values(g._ink).forEach(s => strokeSeg(s, 0)); }
+function onInk(p, m) {
+  const g = H.g; if (!g || g.type !== "draw" || g.st !== "d" || p.id !== g.drawer) return;
+  const s = m.s; if (!s || !Array.isArray(s.p)) return;
+  let st = g._ink[s.id];
+  if (!st) st = g._ink[s.id] = { c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : "#000000", w: Math.min(40, +s.w || 6), p: [] };
+  const from = st.p.length;
+  st.p.push(...s.p.map(Number).filter(isFinite));
+  strokeSeg(st, from);
+}
+
+// --- Cadeaudobbel
+function diceAct(p, k, v) {
+  const g = H.g;
+  if (k === "roll" && (g.st === "r1" || g.st === "r2")) {
+    const cur = g.order[g.turn];
+    if (p.id !== cur && p.id !== H.vip) return;
+    roll();
+  }
+  if (k === "next" && p.id === H.vip) next();
+}
+function diceSetup(start) {
+  const g = H.g;
+  g.order = H.pl.filter(x => x.phone === false || online(x)).map(x => x.id);
+  if (!g.order.length) { toast("Voeg eerst spelers toe"); return; }
+  if (start === 1) { g.st = "r1"; g.turn = 0; g.dir = 1; g.face = null; g.last = null; }
+  change();
+}
+function roll() {
+  const g = H.g; const list = g.st === "r1" ? H.dice.r1 : H.dice.r2;
+  const f = 1 + Math.floor(Math.random() * 6);
+  const who = g.order[g.turn];
+  g.face = f; g.act = list[f - 1]; g.last = nm(who); g.rolls = (g.rolls || 0) + 1;
+  if (/richting/i.test(g.act)) g.dir *= -1;
+  g.turn = (g.turn + g.dir + g.order.length) % g.order.length;
+  change();
+  const d = $(".die"); if (d) { d.classList.remove("roll"); void d.offsetWidth; d.classList.add("roll"); }
+}
+
+// ---------- Sfeerscherm: haardvuur + radio/Spotify ----------
+const RADIO = [
+  ["NPO Radio 2", "https://icecast.omroep.nl/radio2-bb-mp3"],
+  ["NPO 3FM", "https://icecast.omroep.nl/3fm-bb-mp3"],
+  ["NPO Radio 1", "https://icecast.omroep.nl/radio1-bb-mp3"],
+  ["NPO Radio 5", "https://icecast.omroep.nl/radio5-bb-mp3"],
+  ["Qmusic", "https://stream.qmusic.nl/qmusic/mp3"],
+  ["Radio 538", "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO538.mp3"],
+  ["Sky Radio", "https://playerservices.streamtheworld.com/api/livestream-redirect/SKYRADIO.mp3"]
+];
+const musicOn = () => Sfeer.playing();
+const Sfeer = (() => {
+  const lay = document.createElement("div"); lay.id = "sfeer"; lay.hidden = true;
+  lay.innerHTML = `<canvas id="fire"></canvas>
+    <div class="sf-top"><div><div class="sf-clock" id="sfClock"></div><div class="sf-code" id="sfCode"></div></div>
+      <button id="sfClose" class="ghost">Naar de spellen</button></div>
+    <div class="sf-panel"><button id="sfToggle" class="ghost">Muziek ▾</button>
+      <div id="sfBody" hidden>
+        <div class="sf-radio">${RADIO.map((r, i) => `<button class="ghost" data-radio="${i}">${r[0]}</button>`).join("")}<button class="ghost" data-radio="-1">Stil</button></div>
+        <form id="sfSpot" class="sf-spot"><input id="sfUrl" placeholder="Plak een Spotify-link (playlist, album of nummer)"><button>Afspelen</button></form>
+        <p class="small" style="margin:0">Spotify speelt volledige nummers als je in deze browser bent ingelogd bij Spotify, anders alleen fragmenten.</p>
+        <div id="sfEmbed"></div>
+      </div></div>`;
+  document.body.appendChild(lay);
+  const audio = new Audio(); audio.preload = "none";
+  let raf = 0, open = false, radio = -1, spot = load("lb_spot") || "";
+  const cv = lay.querySelector("#fire"), cx = cv.getContext("2d");
+  let parts = [], W = 0, Hh = 0;
+  function size() { W = cv.width = Math.ceil(innerWidth / 2); Hh = cv.height = Math.ceil(innerHeight / 2); }
+  function frame(t) {
+    cx.globalCompositeOperation = "source-over";
+    cx.fillStyle = "rgba(14,6,4,0.55)"; cx.fillRect(0, 0, W, Hh);
+    const bx = W * 0.55, by = Hh * 0.8, fw = Math.min(W * 0.4, 340);
+    // gloed
+    const gl = cx.createRadialGradient(bx, by, 10, bx, by, fw * 1.4);
+    gl.addColorStop(0, `rgba(255,120,30,${0.22 + 0.04 * Math.sin(t / 180)})`); gl.addColorStop(1, "rgba(255,80,20,0)");
+    cx.fillStyle = gl; cx.fillRect(0, 0, W, Hh);
+    for (let i = 0; i < 11; i++) { const off = (Math.random() - .5) * fw * 0.7; parts.push({ x: bx + off, y: by + Math.abs(off) * .15, vx: -off / fw * .6 + (Math.random() - .5) * .4, vy: -(1.4 + Math.random() * 2.6) * (1 - Math.abs(off) / fw), r: fw * (0.08 + Math.random() * 0.09), l: 1 }); }
+    cx.globalCompositeOperation = "lighter";
+    parts = parts.filter(p => p.l > 0);
+    for (const p of parts) {
+      p.x += p.vx + Math.sin((p.y + t / 6) / 14) * .7; p.y += p.vy; p.vy *= 1.01; p.l -= 0.015; p.r *= 0.978;
+      const a = Math.max(0, p.l);
+      const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+      g.addColorStop(0, `rgba(255,${120 + 110 * a * a | 0},${60 * a * a | 0},${0.36 * a})`); g.addColorStop(0.6, `rgba(230,${50 + 40 * a | 0},5,${0.14 * a})`); g.addColorStop(1, "rgba(120,20,0,0)");
+      cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill();
+    }
+    if (Math.random() < .3) parts.push({ x: bx + (Math.random() - .5) * fw * .5, y: by - fw * .3, vx: (Math.random() - .5) * 1.5, vy: -(2 + Math.random() * 2), r: 1.5, l: 1 });
+    // houtblokken
+    cx.globalCompositeOperation = "source-over";
+    cx.fillStyle = "#3a1f12";
+    cx.save(); cx.translate(bx, by + fw * .08); cx.rotate(.12); cx.fillRect(-fw * .55, -fw * .06, fw * 1.1, fw * .12); cx.restore();
+    cx.save(); cx.translate(bx, by + fw * .1); cx.rotate(-.15); cx.fillRect(-fw * .5, -fw * .06, fw * 1, fw * .12); cx.restore();
+    cx.fillStyle = "#1a0c07"; cx.fillRect(0, by + fw * .2, W, Hh);
+    const c = lay.querySelector("#sfClock"); if (c) c.textContent = new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+    raf = requestAnimationFrame(frame);
+  }
+  function setEmbed() {
+    const m = spot.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]+)/);
+    lay.querySelector("#sfEmbed").innerHTML = m ? `<iframe src="https://open.spotify.com/embed/${m[1]}/${m[2]}?theme=0" width="100%" height="152" style="border:0;border-radius:12px" allow="autoplay; clipboard-write; encrypted-media; fullscreen" loading="lazy"></iframe>` : "";
+  }
+  lay.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "sfClose") return api.close();
+    if (b.id === "sfToggle") { const bd = lay.querySelector("#sfBody"); bd.hidden = !bd.hidden; return; }
+    if (b.dataset.radio != null) {
+      radio = +b.dataset.radio;
+      lay.querySelectorAll("[data-radio]").forEach(x => x.classList.toggle("on", x === b));
+      if (radio < 0) { audio.pause(); return; }
+      audio.src = RADIO[radio][1]; audio.play().catch(() => toast("Deze zender start niet. Probeer een andere."));
+      spot = ""; setEmbed();
+    }
+  });
+  lay.querySelector("#sfSpot").onsubmit = e => { e.preventDefault(); spot = lay.querySelector("#sfUrl").value.trim(); save("lb_spot", spot); audio.pause(); setEmbed(); if (!lay.querySelector("iframe")) toast("Dat lijkt geen Spotify-link"); };
+  lay.querySelector("#sfUrl").value = spot; setEmbed();
+  const api = {
+    open() { open = true; lay.hidden = false; size(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); lay.querySelector("#sfCode").textContent = H ? "Zin in een spel? Code " + H.code : ""; try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} },
+    close() { open = false; lay.hidden = true; cancelAnimationFrame(raf); if (H) renderTV(); },
+    isOpen: () => open,
+    stop() { audio.pause(); spot = ""; setEmbed(); },
+    playing: () => !audio.paused || !!lay.querySelector("#sfEmbed iframe")
+  };
+  addEventListener("resize", () => open && size());
+  return api;
+})();
+
+// ---------- TV render ----------
+function dieHtml(f) {
+  const on = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[f] || [];
+  return `<div class="die">${[...Array(9)].map((_, i) => `<i class="${on.includes(i) ? "on" : ""}"></i>`).join("")}</div>`;
+}
+function chips(list, cls) {
+  return `<div class="players">${list.map(p => `<span class="chip ${cls ? cls(p) : ""}" data-id="${esc(p.id)}">${av(p)}${esc(p.n)}${p.id === H.vip ? " ★" : ""}</span>`).join("")}</div>`;
+}
+function timerHtml() { return `<div class="timer"><i id="tbar" style="width:100%"></i></div><div class="tnum" id="tnum"></div>`; }
+function scoreRows(map, gain) {
+  const list = H.pl.filter(p => p.phone !== false).map(p => ({ p, s: map ? (map[p.id] || 0) : p.s })).sort((a, b) => b.s - a.s);
+  return `<div class="score">${list.map((x, i) => `<div class="row"><span class="pos">${i + 1}</span>${av(x.p)}<span>${esc(x.p.n)}</span><span>${fmt(x.s)}${gain && gain[x.p.id] ? ` <span class="gain">+${fmt(gain[x.p.id])}</span>` : ""}</span></div>`).join("")}</div>`;
+}
+function podium(map) {
+  const list = H.pl.filter(p => p.phone !== false).map(p => ({ p, s: map[p.id] || 0 })).sort((a, b) => b.s - a.s).slice(0, 3);
+  const order = [1, 0, 2].filter(i => list[i]);
+  const hgt = [200, 150, 110], col = ["var(--le)", "var(--sk)", "var(--co)"];
+  return `<div class="podium">${order.map(i => `<div class="pod">${av(list[i].p)}<span>${esc(list[i].p.n)}</span><span>${fmt(list[i].s)}</span><div class="blk" style="height:${hgt[i]}px;background:${col[i]}">${i + 1}</div></div>`).join("")}</div>`;
+}
+
+function renderTV() {
+  if (!H) return;
+  const g = H.g;
+  const foc = document.activeElement && document.activeElement.id;
+  let stage = "", foot = "";
+  const nextBtn = (t = "Verder") => `<button id="bNext" class="co">${t} ▶</button>`;
+  if (!g) {
+    stage = `<div class="lobby">
+      <div class="join">
+        <div class="small">Ga op je telefoon naar</div>
+        <div class="url">${esc(joinUrl().replace(/^https?:\/\//, "").replace(/\?.*/, ""))}</div>
+        <div class="small">en vul deze code in</div>
+        <div class="bigcode">${esc(H.code)}</div>
+        <div id="qr"></div>
+        <div class="small">of scan de QR-code met de camera</div>
+        <h3 style="font-size:24px;margin-top:8px">Spelers (${phonePl().length})</h3>
+        ${H.pl.length ? chips(H.pl) + `<p class="small">Klik op een naam om die persoon spelleider (★) te maken.</p>` : `<p class="small">Nog niemand. Scan de code om mee te doen!</p>`}
+      </div>
+      <div style="display:grid;gap:18px">
+        <div><h2 style="font-size:34px">Kies een spel</h2><p class="small">Klik hier, of laat de spelleider (★) kiezen op de telefoon. De spelleider speelt gewoon mee.</p></div>
+        <div class="gl">${Object.entries(GAMES).map(([k, x]) => `<button class="gc" data-g="${k}"><span class="ic">${x.ic}</span><h3>${x.n}</h3><p>${x.d}</p></button>`).join("")}</div>
+        ${H.pl.some(p => p.s) ? `<details><summary class="small" style="cursor:pointer">Totaalstand</summary>${scoreRows()}<p><button id="bReset" class="ghost">Scores op nul</button></p></details>` : ""}
+      </div></div>`;
+  } else if (g.type === "dice") {
+    stage = renderDice(g);
+  } else if (g.st === "end") {
+    stage = `<h2 class="q">${esc(GAMES[g.type].n)}: eindstand</h2>${podium(g.pts)}${scoreRows(g.pts)}`;
+    foot = `<button id="bNext" class="co">Terug naar de spellen ▶</button>`;
+  } else if (g.type === "hits" && g.st === "pick") {
+    stage = `<h2 class="q">Hitlijn: kies een categorie</h2><p class="sub">Je ziet titel en artiest. Raad het jaar waarin het nummer uitkwam.</p>
+      <div class="gl">${g.cats.map(c => `<button class="gc" data-cat="${esc(c.id)}"><h3>${esc(c.name)}</h3><p>${c.k} nummers</p></button>`).join("")}</div>`;
+  } else {
+    const head = `<p class="sub">${esc(GAMES[g.type].n)} · ronde ${g.i + 1} van ${g.n}${g.cat ? " · " + esc(g.cat) : ""}</p>`;
+    const answering = ["q", "w", "v", "d"].includes(g.st);
+    const doneChips = chips(activePl(), p => (g.done.includes(p.id) || (g.ok && Array.isArray(g.ok) && g.ok.includes(p.id))) ? "done" : "");
+    if (g.type === "quiz") {
+      stage = head + `<h2 class="q">${esc(g.q)}</h2>
+        <div class="opts">${g.opts.map((o, i) => `<div class="opt o${i} ${g.st === "rev" && i !== g.ok ? "dim" : ""}"><span class="sh">${SH[i]}</span>${esc(o)}${g.st === "rev" ? `<span class="who">${Object.entries(g.picks).filter(([, v]) => v === i).map(([id]) => esc(nm(id))).join(", ")}</span>` : ""}</div>`).join("")}</div>`;
+    } else if (g.type === "est") {
+      stage = head + `<h2 class="q">${esc(g.q)}</h2>` + (g.st === "rev" ? `<div class="bigans">${fmt(g.a)} ${esc(g.unit)}</div>
+        <div class="reslist">${Object.entries(g.picks).sort((a, b) => Math.abs(a[1] - g.a) - Math.abs(b[1] - g.a)).map(([id, v]) => `<div class="res"><span>${esc(nm(id))}</span><span>${fmt(v)}${g.gain[id] ? ` <span class="gain">+${fmt(g.gain[id])}</span>` : ""}</span></div>`).join("")}</div>` : `<p class="sub">Vul je schatting in op je telefoon${g.unit ? " (in " + esc(g.unit) + ")" : ""}.</p>`);
+    } else if (g.type === "who") {
+      stage = head + `<h2 class="q">${esc(g.q)}</h2>`;
+      if (g.st === "rev") {
+        const max = Math.max(1, ...Object.values(g.counts));
+        stage += `<div class="bars">${H.pl.filter(p => g.counts[p.id]).sort((a, b) => g.counts[b.id] - g.counts[a.id]).map(p => `<div class="bar"><span>${esc(p.n)}</span><div><div class="fill" style="width:${g.counts[p.id] / max * 100}%;background:${esc(p.c)}"></div></div><span>${g.counts[p.id]}</span></div>`).join("") || `<p class="sub">Niemand heeft gestemd.</p>`}</div><p class="sub">Wie met de meerderheid meestemde, krijgt 300 punten.</p>`;
+      } else stage += `<p class="sub">Stem op je telefoon. Jezelf kiezen mag ook!</p>`;
+    } else if (g.type === "hits") {
+      stage = head + `<div class="song"><h2>${esc(g.song.t)}</h2><p>${esc(g.song.a)}</p>${g.st === "rev" ? `<div class="big" style="color:var(--co)">${g.y}</div>` : `<p class="small" style="color:#2a1240"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(g.song.t + " " + g.song.a)}" target="_blank" rel="noopener">Even luisteren? Zoek op YouTube</a></p>`}</div>`;
+      if (g.st === "rev") stage += `<div class="reslist">${Object.entries(g.picks).sort((a, b) => Math.abs(a[1] - g.y) - Math.abs(b[1] - g.y)).map(([id, v]) => `<div class="res"><span>${esc(nm(id))}</span><span>${v}${g.gain[id] ? ` <span class="gain">+${fmt(g.gain[id])}</span>` : ""}</span></div>`).join("")}</div>`;
+      if (g.line.length) stage += `<div class="line">${g.line.map(s => `<div class="yc ${g.st === "rev" && s.t === g.lastY ? "new" : ""}"><b>${s.y}</b>${esc(s.t)}</div>`).join("")}</div>`;
+    } else if (g.type === "bluff") {
+      stage = head + `<h2 class="q">${esc(g.q)}</h2>`;
+      if (g.st === "w") stage += `<p class="sub">Verzin op je telefoon een antwoord dat echt lijkt.</p>`;
+      if (g.st === "v") stage += `<div class="opts">${g.opts.map((o, i) => `<div class="opt o${i % 4}">${esc(o.t)}</div>`).join("")}</div><p class="sub">Welke is echt? Stem op je telefoon.</p>`;
+      if (g.st === "rev") stage += `<div class="reslist">${g.res.map(r => `<div class="res ${r.truth ? "truth" : ""}"><span>${esc(r.t)} ${r.truth ? "· ECHT" : `<small>verzonnen door ${esc(r.by.join(", "))}</small>`}</span><small>${r.fooled.length ? (r.truth ? "goed: " : "erin getrapt: ") + esc(r.fooled.join(", ")) : ""}</small></div>`).join("") || `<div class="res truth"><span>${esc(g.truth)}</span></div>`}</div>`;
+    } else if (g.type === "draw") {
+      const dr = P(g.drawer);
+      stage = `<p class="sub">${esc(dr ? dr.n : "?")} tekent · ronde ${g.i + 1} van ${g.n}</p>
+        <div class="drawwrap"><div id="slot"></div>
+        ${g.st === "rev" ? `<div class="bigans">${esc(g.word)}</div>` : `<div class="hint">${esc(g.hint)}</div>`}
+        <div class="feed">${g.feed.map(f => f.ok ? `<span class="ok">${esc(f.n)} heeft het!</span>` : `<span>${esc(f.n)}: ${esc(f.t)}</span>`).join("")}</div></div>`;
+    }
+    if (answering) foot = doneChips + `<span style="flex:1"></span>` + nextBtn("Klaar, verder");
+    else foot = `<span style="flex:1"></span>` + nextBtn();
+    if (g.st === "rev" && g.type !== "draw") stage += `<details><summary class="small" style="cursor:pointer">Tussenstand</summary>${scoreRows(g.pts, g.gain)}</details>`;
+    if (g.end) stage = timerHtml() + stage;
+  }
+  app.innerHTML = `<div class="tv"><div class="top"><span class="logo">Lolbank</span><span class="code">Code <b>${esc(H.code)}</b></span>
+    <span class="ctrl">${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
+    <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>`;
+  if (!g) drawQR();
+  if (g && g.type === "draw") {
+    if (!tvCanvas) { tvCanvas = document.createElement("canvas"); tvCanvas.width = 1200; tvCanvas.height = 900; tvCanvas.className = "board"; }
+    $("#slot").replaceWith(tvCanvas); redrawBoard();
+  }
+  if (foc && document.getElementById(foc)) document.getElementById(foc).focus();
+  hostTick();
+}
+
+function renderDice(g) {
+  const ord = (g.order || []).map(P).filter(Boolean);
+  if (g.st === "setup") {
+    const rows = r => H.dice[r].map((t, i) => `<div style="display:flex;gap:8px;align-items:center"><b style="font-family:'Baloo 2';font-size:22px;width:1em">${i + 1}</b><input id="d${r}${i}" data-r="${r}" data-i="${i}" value="${esc(t)}"></div>`).join("");
+    return `<h2 class="q">Cadeaudobbel</h2>
+      <p class="sub">Leg alle cadeaus op een stapel en ga in een kring zitten. Wie aan de beurt is, gooit met de telefoon (of klik hier op Gooi).</p>
+      <div class="lobby" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+        <div class="card setup"><h3>Ronde 1: verzamelen</h3>${rows("r1")}<p class="small">Ronde 1 duurt tot de stapel leeg is.</p></div>
+        <div class="card setup"><h3>Ronde 2: met wekker</h3>${rows("r2")}<p class="small">Tip: een opdracht met het woord "richting" draait de beurtvolgorde om.</p>
+          <label>Wekker ronde 2: <select id="dmins">${[5, 10, 15, 20, 30, 45].map(m => `<option ${H.mins == m ? "selected" : ""}>${m}</option>`).join("")}</select> minuten</label>
+          <button id="dReset" class="ghost">Standaardopdrachten terugzetten</button></div>
+        <div class="card"><h3>Spelers in zitvolgorde</h3>
+          ${H.pl.map((p, i) => `<div style="display:flex;gap:8px;align-items:center">${av(p)}<span style="flex:1">${esc(p.n)}${p.phone === false ? " <span class='small'>(zonder telefoon)</span>" : ""}</span><button class="ghost" data-up="${i}" aria-label="Omhoog" ${i ? "" : "disabled"}>↑</button>${p.phone === false ? `<button class="ghost" data-del="${i}" aria-label="Verwijder">✕</button>` : ""}</div>`).join("") || `<p class="small">Nog geen spelers.</p>`}
+          <div style="display:flex;gap:8px"><input id="dAdd" placeholder="Naam zonder telefoon"><button id="dAddB">Voeg toe</button></div>
+        </div>
+      </div>
+      <div class="ctrl"><button id="dStart" class="co">Start ronde 1 ▶</button></div>`;
+  }
+  const cur = ord[g.turn];
+  const list = g.st === "r1" ? H.dice.r1 : H.dice.r2;
+  const title = g.st === "r1" ? "Ronde 1: verzamelen" : g.st === "r2" ? "Ronde 2: stelen en ruilen" : "Tijd is om!";
+  if (g.st === "over") return `<h2 class="q">Tijd is om!</h2><p class="act">Iedereen mag zijn cadeaus uitpakken. Veel plezier!</p><div class="ctrl"><button id="bNext" class="co">Terug naar de spellen ▶</button></div>`;
+  return `<p class="sub">${title}</p>
+    ${g.st === "r2" ? `<div class="clock" id="clock"></div>` : ""}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;align-items:center">
+      <div style="display:grid;gap:16px">${dieHtml(g.face)}
+        ${g.face ? `<div class="act">${esc(g.last)}: ${esc(g.act)}</div>` : `<div class="act">Wie gooit eerst?</div>`}
+      </div>
+      <div style="display:grid;gap:14px">
+        <h2 style="font-size:36px;text-align:center">Aan de beurt: ${cur ? esc(cur.n) : "?"} ${g.dir < 0 ? "↺" : "↻"}</h2>
+        <div class="ctrl"><button id="dRoll" class="co" style="font-size:24px;padding:16px 34px">Gooi voor ${cur ? esc(cur.n) : "?"}</button>
+        ${g.st === "r1" ? `<button id="dR2" class="mi">Stapel is leeg: ronde 2 ▶</button>` : ""}</div>
+        <div class="rules">${list.map((t, i) => `<div class="${g.face === i + 1 ? "hit" : ""}"><b>${i + 1}</b>${esc(t)}</div>`).join("")}</div>
+        ${chips(ord, p => p === cur ? "done" : "")}
+      </div></div>`;
+}
+
+function drawQR() {
+  const el = $("#qr"); if (!el || !window.qrcode) return;
+  const q = qrcode(0, "M"); q.addData(joinUrl()); q.make();
+  el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  const s = el.querySelector("svg"); if (s) { s.setAttribute("width", "180"); s.setAttribute("height", "180"); }
+}
+
+// TV klikken
+app.addEventListener("click", e => {
+  if (!H) return;
+  const ch = e.target.closest(".chip[data-id]");
+  if (ch && !H.g) { const p = P(ch.dataset.id); if (p && p.phone !== false) { H.vip = p.id; toast(p.n + " is nu spelleider ★"); change(); } return; }
+  const b = e.target.closest("button"); if (!b) return;
+  const g = H.g;
+  if (b.dataset.g) return startGame(b.dataset.g);
+  if (b.dataset.cat) return hitsStart(b.dataset.cat);
+  if (b.id === "bNext") return next();
+  if (b.id === "bSfeer") return Sfeer.open();
+  if (b.id === "bMute") { Sfeer.stop(); return renderTV(); }
+  if (b.id === "bHome") { H.g = null; H.fb = {}; return change(); }
+  if (b.id === "bNew") { if (b.dataset.sure) { localStorage.removeItem("lb_host"); location.reload(); } else { b.dataset.sure = 1; b.textContent = "Zeker weten? Klik nog eens"; } return; }
+  if (b.id === "bReset") { H.pl.forEach(p => p.s = 0); return change(); }
+  if (b.dataset.up) { const i = +b.dataset.up; [H.pl[i - 1], H.pl[i]] = [H.pl[i], H.pl[i - 1]]; return change(); }
+  if (b.dataset.del) { H.pl.splice(+b.dataset.del, 1); return change(); }
+  if (b.id === "dAddB") { const v = $("#dAdd").value.trim().slice(0, 16); if (v) { H.pl.push({ id: "x" + now(), n: v, c: COLORS[H.pl.length % COLORS.length], s: 0, phone: false }); change(); setTimeout(() => $("#dAdd") && $("#dAdd").focus()); } return; }
+  if (b.id === "dReset") { H.dice = JSON.parse(JSON.stringify(LB.dice)); save("lb_dice", H.dice); return change(); }
+  if (b.id === "dStart") { H.mins = +$("#dmins").value || 20; return diceSetup(1); }
+  if (b.id === "dRoll") return roll();
+  if (b.id === "dR2") { g.st = "r2"; g.face = null; g.clockEnd = now() + H.mins * 60000; return change(); }
+});
+app.addEventListener("input", e => {
+  if (!H) return;
+  const t = e.target;
+  if (t.dataset.r) { H.dice[t.dataset.r][+t.dataset.i] = t.value; save("lb_dice", H.dice); }
+  if (t.id === "dmins") H.mins = +t.value;
+});
+app.addEventListener("keydown", e => { if (H && e.target.id === "dAdd" && e.key === "Enter") $("#dAddB").click(); });
+
+// =====================================================================
+// TELEFOON / SPELER
+// =====================================================================
+let ME, S = null, pnet, lastKey = "", localEnd = 0, pTimer, sentAns = null;
+function pid() { let id = load("lb_pid"); if (!id) { id = Math.random().toString(36).slice(2, 10); save("lb_pid", id); } return id; }
+
+async function startPlayer(code, name) {
+  ME = { id: pid(), code, n: name };
+  save("lb_me", { code, n: name, t: now() });
+  history.replaceState(null, "", location.pathname + "?c=" + code + (LOCAL ? "&local" : ""));
+  app.innerHTML = `<div class="ph"><div class="bar1"><span class="nm">${esc(name)}</span></div><div class="main"><p class="msg">Verbinden met kamer ${esc(code)}…</p></div></div>`;
+  pnet = await connect(code, onPlayerMsg, s => { if (s === "ok") hello(true); });
+  setInterval(() => hello(false), 4000);
+  setTimeout(() => { if (!S) $(".main").innerHTML = `<p class="msg">Geen scherm gevonden met code ${esc(code)}.<br>Klopt de code? Staat het spel open op de tv?</p><button id="pBack" class="ghost">Andere code</button>`; }, 9000);
+  pTimer = setInterval(() => { const b = $("#ptbar"); if (b && S && S.g && S.g.dur) b.style.width = Math.max(0, (localEnd - now()) / S.g.dur * 100) + "%"; }, 250);
+}
+function hello(first) { pnet && pnet.send({ t: "hi", pid: ME.id, n: ME.n, first }); }
+function send(k, v) { pnet.send({ t: "a", pid: ME.id, k, v }); }
+function onPlayerMsg(m) {
+  if (!m || m.t !== "st") return;
+  S = m;
+  if (S.rem != null) localEnd = now() + S.rem;
+  const me = S.pl.find(p => p.id === ME.id);
+  if (!me) { hello(true); }
+  renderPhone();
+}
+
+function renderPhone() {
+  const g = S.g, me = S.pl.find(p => p.id === ME.id) || { n: ME.n, s: 0, c: "#fff" };
+  const vip = S.vip === ME.id;
+  const done = g && g.done && g.done.includes(ME.id);
+  const sec = S.sec[ME.id], fb = S.fb[ME.id];
+  const key = JSON.stringify([g && g.type, g && g.st, g && g.i, done, vip, sec, fb, g && g.type === "who" && g.st === "q" ? S.pl.length : 0, g && g.type === "dice" ? [g.turn, g.rolls, g.order && g.order.length] : 0, g && g.type === "draw" ? g.ok : 0, !g && vip ? 0 : 1]);
+  const bar = $(".bar1");
+  if (bar) bar.innerHTML = `${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>`;
+  if (key === lastKey) return;
+  lastKey = key;
+  let h = "";
+  const wait = t => `<p class="msg">${t}</p>`;
+  const timer = g && g.dur && S.rem != null ? `<div class="timer"><i id="ptbar" style="width:100%"></i></div>` : "";
+  const vipNext = vip ? `<div class="vip"><span class="small">Jij bent de spelleider ★</span><button id="pNext" class="co">Verder ▶</button></div>` : "";
+  if (!g) {
+    h = wait(`Je doet mee! Kijk op het grote scherm.`);
+    if (vip) h += `<div class="vip"><b>Jij mag het spel kiezen ★</b><div class="gl">${Object.entries(GAMES).map(([k, x]) => `<button class="gc" data-start="${k}"><h3>${x.n}</h3></button>`).join("")}</div></div>`;
+  } else if (g.type === "dice") {
+    const ord = g.order || [];
+    const curId = ord[g.turn];
+    const cur = S.pl.find(p => p.id === curId);
+    if (g.st === "setup") h = wait("Cadeaudobbel wordt klaargezet op het scherm…");
+    else if (g.st === "over") h = wait("Tijd is om! Pak je cadeaus uit.") + vipNext.replace("Verder ▶", "Terug naar de spellen ▶");
+    else {
+      h = (g.face ? `<div style="width:120px;margin:0 auto">${dieHtml(g.face).replace('class="die"', 'class="die" style="width:120px"')}</div><p class="msg" style="padding:6px">${esc(g.last)}: ${esc(g.act)}</p>` : "");
+      if (curId === ME.id) h += `<button id="pRoll" class="co" style="min-height:120px;font-size:30px">Gooi de dobbelsteen!</button>`;
+      else { h += wait(`${cur ? esc(cur.n) : "Iemand"} is aan de beurt.`); if (vip) h += `<button id="pRoll" class="ghost">Gooi voor ${cur ? esc(cur.n) : "?"}</button>`; }
+    }
+  } else if (g.st === "end") {
+    h = `<h2>Eindstand</h2>` + wait(`Jij scoorde ${fmt(g.pts[ME.id] || 0)} punten in ${esc(GAMES[g.type].n)}.`) + (vip ? `<button id="pNext" class="co">Terug naar de spellen ▶</button>` : "");
+  } else if (g.type === "hits" && g.st === "pick") {
+    h = vip ? `<h2>Kies een categorie</h2><div class="pbtns">${g.cats.map(c => `<button data-cat="${esc(c.id)}">${esc(c.name)}</button>`).join("")}</div>` : wait("De spelleider kiest een categorie…");
+  } else if (g.st === "rev") {
+    const gain = g.gain[ME.id] || 0;
+    h = `<h2>${gain ? "+" + fmt(gain) + " punten!" : "Geen punten deze ronde"}</h2>` + wait("Kijk op het scherm.") + vipNext;
+  } else if (done) {
+    h = timer + wait("Antwoord binnen! Even wachten op de rest…") + vipNext.replace("Verder ▶", "Niet wachten, verder ▶");
+  } else if (g.type === "quiz") {
+    h = timer + `<h2>${esc(g.q)}</h2><div class="pbtns">${g.opts.map((o, i) => `<button class="o${i}" data-ans="${i}"><span class="big" style="font-size:28px">${SH[i]}</span>${esc(o)}</button>`).join("")}</div>`;
+  } else if (g.type === "hits") {
+    h = timer + `<h2>${esc(g.song.t)}</h2><p class="msg" style="padding:0">${esc(g.song.a)}</p><div class="yr" id="yv">1990</div>
+      <input type="range" id="yr" min="1940" max="${new Date().getFullYear()}" value="1990" aria-label="Jaartal">
+      <div class="ctrl"><button class="ghost" data-y="-1">−1</button><button class="ghost" data-y="1">+1</button></div>
+      <button id="pYear" class="co">Dit jaar!</button>`;
+  } else if (g.type === "est") {
+    h = timer + `<h2>${esc(g.q)}</h2><input id="pNum" inputmode="decimal" placeholder="Jouw schatting${g.unit ? " in " + esc(g.unit) : ""}" autocomplete="off"><button id="pEst" class="co">Verstuur</button>`;
+  } else if (g.type === "who") {
+    h = timer + `<h2>${esc(g.q)}</h2><div class="pbtns">${S.pl.filter(p => p.ph).map(p => `<button data-who="${esc(p.id)}" style="background:${esc(p.c)}">${av(p)}${esc(p.n)}</button>`).join("")}</div>`;
+  } else if (g.type === "bluff" && g.st === "w") {
+    h = timer + `<h2>${esc(g.q)}</h2>${fb ? `<p class="err">${esc(fb)}</p>` : ""}<input id="pFake" maxlength="50" placeholder="Jouw nep-antwoord" autocomplete="off"><button id="pBluff" class="co">Verstuur</button>`;
+  } else if (g.type === "bluff" && g.st === "v") {
+    const mine = g.opts.map((o, i) => o.by.includes(ME.id) ? -1 : i).filter(i => i >= 0);
+    h = timer + `<h2>Welke is echt?</h2><div class="pbtns">${mine.map(i => `<button class="o${i % 4}" data-ans="${i}">${esc(g.opts[i].t)}</button>`).join("")}</div>`;
+    if (!mine.length) h = wait("Iedereen had hetzelfde als jij. Even wachten…");
+  } else if (g.type === "draw" && g.st === "d") {
+    if (g.drawer === ME.id) {
+      h = timer + `<div class="word">${esc(sec ? sec.word : "…")}</div>
+        <canvas id="pad" class="pad" width="800" height="600"></canvas>
+        <div class="cols">${["#000000", "#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#007aff", "#af52de", "#8e5a2b", "#ffffff"].map((c, i) => `<button data-col="${c}" class="${i ? "" : "sel"}" style="background:${c}" aria-label="Kleur"></button>`).join("")}</div>
+        <div class="ctrl"><button class="ghost" data-w="6">Dun</button><button class="ghost" data-w="16">Dik</button><button class="ghost" data-w="40">Gum</button><button id="pClear" class="ghost">Wissen</button>${(g.skips || 0) < 2 && !g.ok.length ? `<button id="pSkip" class="ghost">Ander woord</button>` : ""}</div>`;
+    } else if (g.ok.includes(ME.id)) {
+      h = timer + wait("Goed geraden! Kijk hoe de rest worstelt.");
+    } else {
+      h = timer + `<h2>Wat wordt er getekend?</h2>${fb ? `<p class="err">${esc(fb)}</p>` : ""}<input id="pGuess" maxlength="30" placeholder="Jouw gok" autocomplete="off" autocapitalize="off"><button id="pGuessB" class="co">Raad!</button>`;
+    }
+  } else h = wait("Kijk op het scherm.");
+  if (vip && g) h += `<button id="pStop" class="ghost" style="margin-top:20px">Spel stoppen (terug naar menu)</button>`;
+  const main = $(".main");
+  const prevInput = main && main.querySelector("input:not([type=range])");
+  const keep = prevInput && document.activeElement === prevInput ? prevInput.value : null;
+  app.innerHTML = `<div class="ph"><div class="bar1">${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span></div><div class="main">${h}</div></div>`;
+  if (g && g.type === "draw" && g.st === "d" && g.drawer === ME.id) setupPad();
+  const inp = $(".main input:not([type=range])");
+  if (inp) { if (keep != null) inp.value = keep; if (fb || keep != null) { inp.focus(); inp.select(); } }
+}
+
+// tekenen op telefoon
+let pen = { c: "#000000", w: 6 }, sid = 0, buf = null, flushT, myInk = [], myInkKey = "";
+function setupPad() {
+  const cv = $("#pad"); const ctx = cv.getContext("2d");
+  const k = S.g.i + "|" + (S.sec[ME.id] && S.sec[ME.id].word);
+  if (k !== myInkKey) { myInkKey = k; myInk = []; }
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 800, 600); ctx.lineCap = ctx.lineJoin = "round";
+  myInk.forEach(s => { ctx.strokeStyle = s.c; ctx.lineWidth = s.w; ctx.beginPath(); ctx.moveTo(s.p[0] * 800, s.p[1] * 600); for (let i = 0; i < s.p.length; i += 2) ctx.lineTo(s.p[i] * 800 + (i ? 0 : .1), s.p[i + 1] * 600); ctx.stroke(); });
+  let mine = null;
+  let last = null;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  const flush = () => { if (buf && buf.p.length) { pnet.send({ t: "ink", pid: ME.id, s: buf }); const l = buf.p.slice(-2); buf = { id: buf.id, c: buf.c, w: buf.w, p: [] }; buf.last = l; } };
+  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); const p = pos(e); last = p; sid++; buf = { id: ME.id + sid, c: pen.c, w: pen.w, p: [+p[0].toFixed(4), +p[1].toFixed(4)] }; mine = { c: pen.c, w: pen.w, p: [p[0], p[1]] }; myInk.push(mine); ctx.strokeStyle = pen.c; ctx.lineWidth = pen.w; ctx.beginPath(); ctx.moveTo(p[0] * 800, p[1] * 600); ctx.lineTo(p[0] * 800 + .1, p[1] * 600); ctx.stroke(); clearInterval(flushT); flushT = setInterval(flush, 70); };
+  cv.onpointermove = e => { if (!last || !buf) return; const p = pos(e); ctx.strokeStyle = buf.c; ctx.lineWidth = buf.w; ctx.beginPath(); ctx.moveTo(last[0] * 800, last[1] * 600); ctx.lineTo(p[0] * 800, p[1] * 600); ctx.stroke(); last = p; buf.p.push(+p[0].toFixed(4), +p[1].toFixed(4)); mine && mine.p.push(p[0], p[1]); };
+  const up = () => { if (!last) return; last = null; flush(); clearInterval(flushT); buf = null; };
+  cv.onpointerup = up; cv.onpointercancel = up; cv.onpointerleave = up;
+}
+
+// telefoon klikken
+app.addEventListener("click", e => {
+  if (H || !ME) return;
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "pBack") { st("lb_me").removeItem("lb_me"); location.href = location.pathname + (LOCAL ? "?local" : ""); return; }
+  if (!S) return;
+  if (b.dataset.start) return send("start", b.dataset.start);
+  if (b.dataset.cat) return send("cat", b.dataset.cat);
+  if (b.id === "pNext") return send("next");
+  if (b.id === "pStop") { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Zeker? Tik nog eens"; return; } return send("stop"); }
+  if (b.id === "pRoll") { b.disabled = true; return send("roll"); }
+  if (b.dataset.ans != null) { b.classList.add("sel"); document.querySelectorAll("[data-ans]").forEach(x => x.disabled = true); return send("ans", +b.dataset.ans); }
+  if (b.dataset.who) { document.querySelectorAll("[data-who]").forEach(x => x.disabled = true); return send("ans", b.dataset.who); }
+  if (b.dataset.y) { const r = $("#yr"); r.value = +r.value + +b.dataset.y; $("#yv").textContent = r.value; return; }
+  if (b.id === "pYear") { b.disabled = true; return send("ans", +$("#yr").value); }
+  if (b.id === "pEst") { const v = $("#pNum").value.trim().replace(/\./g, "").replace(",", "."); if (v === "" || !isFinite(+v)) return toast("Vul een getal in"); b.disabled = true; return send("ans", +v); }
+  if (b.id === "pBluff") { const v = $("#pFake").value.trim(); if (!v) return toast("Verzin eerst iets!"); b.disabled = true; return send("ans", v); }
+  if (b.id === "pGuessB") { const i = $("#pGuess"); const v = i.value.trim(); if (!v) return; send("guess", v); i.value = ""; i.focus(); return; }
+  if (b.dataset.col) { pen.c = b.dataset.col; if (pen.w === 40) pen.w = 6; document.querySelectorAll("[data-col]").forEach(x => x.classList.toggle("sel", x === b)); return; }
+  if (b.dataset.w) { pen.w = +b.dataset.w; if (pen.w === 40) pen.c = "#ffffff"; return; }
+  if (b.id === "pClear") { myInk = []; const cv = $("#pad"); const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, 800, 600); return send("clear"); }
+  if (b.id === "pSkip") return send("skip");
+});
+app.addEventListener("input", e => { if (!H && e.target.id === "yr") $("#yv").textContent = e.target.value; });
+app.addEventListener("keydown", e => {
+  if (H || !ME || e.key !== "Enter") return;
+  const map = { pGuess: "pGuessB", pFake: "pBluff", pNum: "pEst" };
+  const b = map[e.target.id] && document.getElementById(map[e.target.id]); if (b) { e.preventDefault(); b.click(); }
+});
+
+// =====================================================================
+// START
+// =====================================================================
+function home() {
+  const code = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+  const me = load("lb_me");
+  const old = load("lb_host");
+  const canResume = old && now() - old.saved < 12 * 3600e3;
+  const joinCard = `<form class="card" id="fJoin"><h2>Meedoen met je telefoon</h2>
+      <label class="small" for="jc">Code van het scherm</label><input id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(code || (me && now() - me.t < 12 * 3600e3 ? me.code : ""))}" style="text-transform:uppercase;letter-spacing:6px;font-size:26px">
+      <label class="small" for="jn">Jouw naam</label><input id="jn" maxlength="16" autocomplete="nickname" value="${esc(me ? me.n : "")}">
+      <button class="co" type="submit">Meedoen ▶</button><p class="err" id="jerr"></p></form>`;
+  const hostCard = `<div class="card"><h2>Op de tv of laptop</h2><p class="small">Open Lolbank op het grote scherm. Iedereen doet mee met de telefoon via de code of QR-code.</p>
+      <button id="hNew">Nieuw spel starten</button>${canResume ? `<button id="hRes" class="ghost">Doorgaan met kamer ${esc(old.code)}</button>` : ""}</div>`;
+  app.innerHTML = `<section class="home"><h1 class="logo">Lolbank</h1>
+    <p class="tag">Partyspellen voor op de bank. Eén scherm, iedereen speelt mee met de telefoon.</p>
+    <div class="choice">${code ? joinCard + hostCard : hostCard + joinCard}</div>
+    <div class="games">${Object.values(GAMES).map(g => `<span>${g.n}</span>`).join("")}</div>
+    <p class="small">Gratis, zonder account. Werkt het best met 2 tot 10 spelers.</p></section>`;
+  $("#hNew").onclick = () => startHost(false);
+  if ($("#hRes")) $("#hRes").onclick = () => startHost(true);
+  $("#fJoin").onsubmit = e => {
+    e.preventDefault();
+    const c = $("#jc").value.toUpperCase().replace(/[^A-Z]/g, ""), n = $("#jn").value.trim();
+    if (c.length !== 4) return $("#jerr").textContent = "De code heeft 4 letters.";
+    if (!n) return $("#jerr").textContent = "Vul je naam in.";
+    startPlayer(c, n.slice(0, 16));
+  };
+  if (code && me && me.code === code && me.n && now() - me.t < 12 * 3600e3) startPlayer(code, me.n);
+}
+home();
+}
