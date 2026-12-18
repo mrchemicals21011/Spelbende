@@ -69,6 +69,15 @@ const GAMES = {
 const DRINK = new Set(Object.keys(GAMES).filter(k => GAMES[k].cat === "drink"));
 const INTRO = new Set(Object.keys(GAMES).filter(k => GAMES[k].how));
 const CATS = [["party", "Spellen voor iedereen"], ["drink", "Drankspellen (18+)"]];
+const GROUPS = [
+  { id: "quiz", n: "Quiz & kennis", d: "Weten, schatten en onthouden", g: ["quiz", "est", "pic", "mem"] },
+  { id: "creatief", n: "Creatief", d: "Tekenen, schrijven en verzinnen", g: ["draw", "story", "cap", "fill"] },
+  { id: "bluf", n: "Bluffen & stemmen", d: "Liegen, raden en stemmen", g: ["bluff", "who", "pin", "gossip", "taboo", "me"] },
+  { id: "muziek", n: "Muziek", d: "Raden en zingen", g: ["hits", "karaoke"] },
+  { id: "actief", n: "Actief & cadeaus", d: "Bewegen en dobbelen", g: ["dance", "dice"] },
+  { id: "drink", n: "Drankspellen 18+", d: "Alleen voor volwassenen", g: ["nev", "maj", "wmd", "kings", "cats", "tod"], warn: "Alleen voor 18+. Drink met mate. Een slok is nooit verplicht en water mag altijd." }
+];
+let tvGroup = "alle";
 const T = { quiz: 20000, hits: 30000, est: 30000, who: 20000, bw: 60000, bv: 40000, draw: 80000 };
 const ICONS = {
   karaoke: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>',
@@ -1031,8 +1040,9 @@ function renderTV() {
       </div>
       <div style="display:grid;gap:18px">
         <div><h2 style="font-size:34px">2. Kies een spel</h2><p class="small">Tik op een spel. De spelleider (★) kan ook op zijn telefoon kiezen en speelt gewoon mee.</p></div>
-        ${CATS.map(([cid, cname]) => `<div><h3 class="cath">${cname}</h3>${cid === "drink" ? `<p class="small">Alleen voor 18+. Drink met mate. Een slok is nooit verplicht en water mag altijd.</p>` : ""}
-          <div class="gl">${Object.entries(GAMES).filter(([, x]) => x.cat === cid).map(([k, x]) => `<button class="gc" data-g="${k}"><span class="ic">${icon(k)}</span><h3>${x.n}</h3><p>${x.d}</p></button>`).join("")}</div></div>`).join("")}
+        <div class="gtabs" role="tablist"><button class="${tvGroup === "alle" ? "sel" : ""}" data-gf="alle">Alles</button>${GROUPS.map(x => `<button class="${tvGroup === x.id ? "sel" : ""}" data-gf="${x.id}">${x.n}</button>`).join("")}</div>
+        ${GROUPS.filter(x => tvGroup === "alle" || tvGroup === x.id).map(x => `<div><h3 class="cath">${x.n} <span class="cnt">${x.g.length}</span></h3>${x.warn ? `<p class="warn">${x.warn}</p>` : `<p class="small" style="margin:-6px 0 10px">${x.d}</p>`}
+          <div class="gl">${x.g.map(k => { const y = GAMES[k]; return `<button class="gc" data-g="${k}"><span class="ic">${icon(k)}</span><h3>${y.n}</h3><p>${y.d}</p></button>`; }).join("")}</div></div>`).join("")}
         ${H.pl.some(p => p.s) ? `<details><summary class="small" style="cursor:pointer">Totaalstand</summary>${scoreRows()}<p><button id="bReset" class="ghost">Scores op nul</button></p></details>` : ""}
       </div></div>`;
   } else if (g.type === "dice") {
@@ -1244,6 +1254,7 @@ app.addEventListener("click", e => {
   if (ch && !H.g) { const p = P(ch.dataset.id); if (p && p.phone !== false) { H.vip = p.id; toast(p.n + " is nu spelleider ★"); change(); } return; }
   const b = e.target.closest("button"); if (!b) return;
   const g = H.g;
+  if (b.dataset.gf) { tvGroup = b.dataset.gf; return renderTV(); }
   if (b.dataset.g) return startGame(b.dataset.g);
   if (b.dataset.cat) return hitsStart(b.dataset.cat);
   if (b.dataset.mode) return fillStart(b.dataset.mode);
@@ -1334,7 +1345,7 @@ function renderPhone0() {
     h = wait(`Je doet mee! Kijk op het grote scherm.`);
     if (S.tour && S.tour.final) { const r = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = r.findIndex(p => p.id === ME.id) + 1; h = `<h2>Toernooi afgelopen!</h2>` + wait(`Jij werd nummer ${pos} van ${r.length} met ${fmt(me.s)} punten.`) + (vip ? `<button id="pTourEnd" class="co">Terug naar de spellen ▶</button>` : ""); }
     else if (vip) h += `<button id="pTour" class="mi" style="min-height:72px;font-size:20px">Toernooi: 5 spellen achter elkaar</button>`;
-    if (vip && !(S.tour && S.tour.final)) h += `<div class="vip"><b>Of kies één spel ★</b>${CATS.map(([cid, cname]) => `<h3 class="cath">${cname}</h3><div class="gl">${Object.entries(GAMES).filter(([, x]) => x.cat === cid).map(([k, x]) => `<button class="gc" data-start="${k}"><h3>${x.n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
+    if (vip && !(S.tour && S.tour.final)) h += `<div class="vip"><b>Of kies één spel ★</b>${GROUPS.map(x => `<h3 class="cath">${x.n}</h3>${x.warn ? `<p class="warn">${x.warn}</p>` : ""}<div class="gl">${x.g.map(k => `<button class="gc" data-start="${k}"><h3>${GAMES[k].n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
   } else if (g.st === "intro") {
     h = `<h2>${esc(GAMES[g.type].n)}</h2><p class="msg" style="color:var(--ink)">${esc(g.how)}</p>${DRINK.has(g.type) ? `<p class="small" style="text-align:center">Alleen voor 18+. Drink met mate.</p>` : ""}` + (g.type === "dance" ? `<button id="pMotion" class="mi">Beweging aanzetten</button>` : "") + (vip ? `<button id="pNext" class="co">Begin nu ▶</button>` : wait("Het spel begint zo…"));
   } else if (g.type === "dice") {
