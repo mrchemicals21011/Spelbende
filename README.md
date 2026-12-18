@@ -15,6 +15,8 @@ Gratis partyspellen voor de hele familie. Eén scherm (tv of laptop) toont het s
 - **Verhaaltjes maken**: schrijf om de beurt een zin (je ziet alleen de vorige) en stem daarna op de leukste.
 - **Zinnen aanvullen**: kies de grappigste kaart voor de lege plek, in een gezellige en een pittige 18+-stand (eigen kaarten).
 - **Raad de foto of het geluid**: wazige plaatjes, familiefoto's en nagemaakte geluiden.
+- **Ondertitel de foto**, **Pinokkio** (waar of gelogen), **Verboden woord** en **Roddelronde** (wie schreef dit feitje?).
+- **Drankspellen (18+, aparte categorie)**: Ik heb nog nooit, Meerderheid drinkt, Wie is het meest…?, Koningskaarten, Categorieën en Waarheid of drinken.
 - **Cadeaudobbel**: dobbelspel om cadeautjes, ronde 2 met wekker. Opdrachten zijn aan te passen.
 
 Daarnaast is er een **sfeerscherm** met haardvuur, klok, radio (NPO, Qmusic, 538, Sky Radio) en een Spotify-speler.
@@ -24,6 +26,10 @@ Daarnaast is er een **sfeerscherm** met haardvuur, klok, radio (NPO, Qmusic, 538
 1. Open de site op de tv of laptop en kies **Nieuw spel starten**.
 2. Iedereen scant de QR-code of gaat naar dezelfde site en vult de code in.
 3. De eerste speler is spelleider (★): speelt mee en kiest de spellen vanaf de telefoon. Klik op de tv op een naam om de ★ aan iemand anders te geven.
+
+## Makkelijk meedoen
+
+Op het scherm staat een grote QR-code en een code van 4 letters. Telefoon scannen, naam aanpassen of laten staan, tik op Meedoen. Elk spel begint met een korte uitleg. De spelleider kan ook zelf meespelen op het scherm of op de eigen telefoon. Met de **Proefmodus** (`?demo`) speel je alles alleen uit met nepspelers.
 
 ## Techniek
 

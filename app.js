@@ -41,19 +41,32 @@ async function connect(code, onMsg, onStatus) {
 
 // ---------- Spellen ----------
 const GAMES = {
-  quiz:  { n: "Weetjesrace", ic: "?", d: "Kies snel het goede antwoord. Hoe sneller, hoe meer punten.", min: 1 },
-  draw:  { n: "Krabbelkoning", ic: "✎", d: "Eén speler tekent op de telefoon, de rest raadt wat het is.", min: 2 },
-  bluff: { n: "Bluffen", ic: "!", d: "Verzin een nep-antwoord en laat de anderen erin trappen.", min: 2 },
-  who:   { n: "Wie van ons?", ic: "☞", d: "Stem op wie het best bij de stelling past.", min: 2 },
-  est:   { n: "Schatten maar", ic: "≈", d: "Geen idee? Gok! Wie er het dichtst bij zit, wint.", min: 1 },
-  hits:  { n: "Hitlijn", ic: "♪", d: "Raad het jaar van de hit. Kies een categorie, van disco tot foute hits.", min: 1 },
-  dice:  { n: "Cadeaudobbel", ic: "⚄", d: "Dobbel om de cadeautjes. Ronde 2 met wekker: stelen mag!", min: 0 },
-  me:    { n: "Wie ben ik?", ic: "☻", d: "Raad welk personage jij bent met ja/nee-vragen. Voeg eigen personages met foto toe.", min: 2 },
-  mem:   { n: "Geheugenrace", ic: "◉", d: "Onthoud de volgorde van lichtjes en toetsen. Elke ronde een stap langer.", min: 1 },
-  story: { n: "Verhaaltjes maken", ic: "¶", d: "Schrijf om de beurt een zin, zonder het hele verhaal te zien. Daarna stemmen.", min: 2 },
-  fill:  { n: "Zinnen aanvullen", ic: "▭", d: "Kies de grappigste kaart voor de lege plek. Met een gezellige en een pittige 18+-stand.", min: 3 },
-  pic:   { n: "Raad de foto of het geluid", ic: "◐", d: "Een wazig plaatje, een familiefoto of een geluid. Wat is het?", min: 1 }
+  quiz:  { cat: "party", n: "Weetjesrace", ic: "?", d: "Kies snel het goede antwoord. Hoe sneller, hoe meer punten.", min: 1, how: "Je ziet een vraag met vier antwoorden. Tik op je telefoon het goede antwoord. Hoe sneller, hoe meer punten." },
+  draw:  { cat: "party", n: "Krabbelkoning", ic: "✎", d: "Eén speler tekent op de telefoon, de rest raadt wat het is.", min: 2, how: "Eén speler krijgt een woord en tekent het op de telefoon. De anderen typen wat ze denken dat het is." },
+  bluff: { cat: "party", n: "Bluffen", ic: "!", d: "Verzin een nep-antwoord en laat de anderen erin trappen.", min: 2, how: "Je ziet een zin met een gat. Verzin een nep-antwoord dat echt lijkt. Daarna kies je welk antwoord echt is." },
+  who:   { cat: "party", n: "Wie van ons?", ic: "☞", d: "Stem op wie het best bij de stelling past.", min: 2, how: "Je ziet een stelling. Tik de naam aan van de persoon die er het best bij past." },
+  est:   { cat: "party", n: "Schatten maar", ic: "≈", d: "Geen idee? Gok! Wie er het dichtst bij zit, wint.", min: 1, how: "Je krijgt een vraag met een getal als antwoord. Vul je beste schatting in. Het dichtstbij wint." },
+  hits:  { cat: "party", n: "Hitlijn", ic: "♪", d: "Raad het jaar van de hit. Kies een categorie, van disco tot foute hits.", min: 1 },
+  dice:  { cat: "party", n: "Cadeaudobbel", ic: "⚄", d: "Dobbel om de cadeautjes. Ronde 2 met wekker: stelen mag!", min: 0 },
+  me:    { cat: "party", n: "Wie ben ik?", ic: "☻", d: "Raad welk personage jij bent met ja/nee-vragen. Voeg eigen personages met foto toe.", min: 2 },
+  mem:   { cat: "party", n: "Geheugenrace", ic: "◉", d: "Onthoud de volgorde van lichtjes en toetsen. Elke ronde een stap langer.", min: 1, how: "De vier vlakken lichten in een volgorde op. Tik die volgorde na op je telefoon. Elke ronde wordt het langer." },
+  story: { cat: "party", n: "Verhaaltjes maken", ic: "¶", d: "Schrijf om de beurt een zin, zonder het hele verhaal te zien. Daarna stemmen.", min: 2, how: "Je schrijft om de beurt een zin van het verhaal. Je ziet alleen de zin hiervoor. Daarna stem je op de leukste zin." },
+  fill:  { cat: "party", n: "Zinnen aanvullen", ic: "▭", d: "Kies de grappigste kaart voor de lege plek. Met een gezellige en een pittige 18+-stand.", min: 3 },
+  pic:   { cat: "party", n: "Raad de foto of het geluid", ic: "◐", d: "Een wazig plaatje, een familiefoto of een geluid. Wat is het?", min: 1 },
+  cap:   { cat: "party", n: "Ondertitel de foto", ic: "✍", d: "Schrijf het grappigste onderschrift bij een plaatje. Iedereen stemt.", min: 2, how: "Je ziet een plaatje. Schrijf er een grappig onderschrift bij. Daarna stemt iedereen op het leukste onderschrift." },
+  pin:   { cat: "party", n: "Pinokkio", ic: "☥", d: "Vertel een verhaal dat waar is, of gelogen. Doorzien ze je?", min: 2, how: "Eén speler krijgt een vraag en kiest in het geheim: de waarheid vertellen of liegen. Vertel het verhaal. De anderen stemmen: waar of gelogen?" },
+  taboo: { cat: "party", n: "Verboden woord", ic: "⊘", d: "Omschrijf een woord zonder de verboden woorden te gebruiken.", min: 2, how: "Eén speler ziet een woord en drie verboden woorden. Omschrijf het woord zonder die te zeggen. De rest roept wat ze denken." },
+  gossip:{ cat: "party", n: "Roddelronde", ic: "✉", d: "Schrijf anoniem een feitje over jezelf. Wie schreef wat?", min: 3, how: "Iedereen schrijft anoniem een feitje over zichzelf. Daarna raad je van wie elk feitje is." },
+  nev:   { cat: "drink", n: "Ik heb nog nooit", ic: "☝", d: "Heb je het wel gedaan? Dan neem je een slok.", min: 1, how: "Er verschijnt een zin die begint met 'Ik heb nog nooit…'. Heb je het wel gedaan? Tik 'Ik wel' en neem een slok." },
+  maj:   { cat: "drink", n: "Meerderheid drinkt", ic: "⚖", d: "Kies A of B. De grootste groep neemt een slok.", min: 2, how: "Er verschijnt een keuze tussen A en B. Iedereen stemt. De grootste groep neemt een slok." },
+  wmd:   { cat: "drink", n: "Wie is het meest…?", ic: "☛", d: "Wie de meeste stemmen krijgt, neemt een slok.", min: 2, how: "Je ziet een stelling. Tik de naam aan van wie er het best bij past. Wie de meeste stemmen krijgt, neemt een slok." },
+  kings: { cat: "drink", n: "Koningskaarten", ic: "♠", d: "Trek om de beurt een kaart. Elke kaart heeft een opdracht.", min: 1, how: "Om de beurt trek je een kaart. Op het scherm staat wat je moet doen. Leer de regels gaandeweg." },
+  cats:  { cat: "drink", n: "Categorieën", ic: "≡", d: "Noem iets binnen de categorie. Weet je niets? Slok!", min: 2, how: "Er is een categorie. Noem om de beurt iets daaruit, binnen een paar seconden. Wie het niet weet of het dubbel zegt, neemt een slok." },
+  tod:   { cat: "drink", n: "Waarheid of drinken", ic: "☺", d: "Beantwoord de vraag eerlijk, of neem een slok.", min: 2, how: "Je krijgt een persoonlijke vraag. Beantwoord hem eerlijk, of neem een slok." }
 };
+const DRINK = new Set(Object.keys(GAMES).filter(k => GAMES[k].cat === "drink"));
+const INTRO = new Set(Object.keys(GAMES).filter(k => GAMES[k].how));
+const CATS = [["party", "Spellen voor iedereen"], ["drink", "Drankspellen (18+)"]];
 const T = { quiz: 20000, hits: 30000, est: 30000, who: 20000, bw: 60000, bv: 40000, draw: 80000 };
 const ROUNDS = { quiz: 10, hits: 10, est: 8, who: 8, bluff: 5, me: 6, mem: 6, fill: 6, pic: 8 };
 
@@ -96,7 +109,7 @@ const MEMF = [262, 330, 392, 523];
 
 // ---------- Eigen personages en foto's ----------
 let CH = (load("lb_chars") || []).filter(c => c && typeof c.n === "string");
-let chDraft = "";
+let chDraft = "", meNameDraft = "";
 const saveCH = () => save("lb_chars", CH);
 const okImg = u => typeof u === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : "";
 function shrink(file, max = 280) {
@@ -207,21 +220,39 @@ function timed(ms) { H.g.end = now() + ms; H.g.dur = ms; }
 function startGame(type) {
   if (!GAMES[type]) return;
   const need = GAMES[type].min;
-  if (phonePl().length < need) { toast(`${GAMES[type].n}: minstens ${need} spelers met een telefoon nodig`); return; }
+  if (phonePl().length < need) {
+    toast(phonePl().length === 0 ? "Er is nog niemand verbonden. Scan de QR-code met je telefoon of tik op 'Speel zelf mee op dit scherm'." : `${GAMES[type].n} heeft minstens ${need} spelers nodig. Er zijn er nu ${phonePl().length}.`);
+    return;
+  }
   H.fb = {};
   H.g = { type, i: 0, pts: {}, gain: {}, done: [], gid: now() };
   const g = H.g;
-  if (type === "quiz") { g._items = pick("quiz", LB.quiz, ROUNDS.quiz); g.n = g._items.length; quizQ(); }
-  else if (type === "est") { g._items = pick("est", LB.est, ROUNDS.est); g.n = g._items.length; estQ(); }
-  else if (type === "who") { g._items = pick("who", LB.who, ROUNDS.who); g.n = g._items.length; whoQ(); }
-  else if (type === "bluff") { g._items = pick("bluff", LB.bluff, ROUNDS.bluff); g.n = g._items.length; bluffW(); }
-  else if (type === "hits") { g.st = "pick"; g.cats = hitCats().map(c => ({ id: c.id, name: c.name, k: c.songs.length })); }
-  else if (type === "draw") { g._order = shuffle(activePl().map(p => p.id)).slice(0, 8); g.n = g._order.length; drawR(); }
+  const items = (key, arr, n) => { g._items = pick(key, arr, n); g.n = g._items.length; };
+  const init = () => {
+    if (type === "quiz") { items("quiz", LB.quiz, ROUNDS.quiz); quizQ(); }
+    else if (type === "est") { items("est", LB.est, ROUNDS.est); estQ(); }
+    else if (type === "who") { items("who", LB.who, ROUNDS.who); whoQ(); }
+    else if (type === "bluff") { items("bluff", LB.bluff, ROUNDS.bluff); bluffW(); }
+    else if (type === "draw") { g._order = shuffle(activePl().map(p => p.id)).slice(0, 8); g.n = g._order.length; drawR(); }
+    else if (type === "mem") { g.n = ROUNDS.mem; memRound(); }
+    else if (type === "story") { storyStart(); }
+    else if (type === "cap") { capStart(); }
+    else if (type === "pin") { pinStart(); }
+    else if (type === "taboo") { tabooStart(); }
+    else if (type === "gossip") { gossipStart(); }
+    else if (type === "nev") { items("nev", LB.never, 12); nevQ(); }
+    else if (type === "maj") { items("maj", LB.maj, 10); majQ(); }
+    else if (type === "wmd") { items("wmd", LB.wmd, 8); wmdQ(); }
+    else if (type === "kings") { kingsStart(); }
+    else if (type === "cats") { catsStart(); }
+    else if (type === "tod") { todStart(); }
+  };
+  if (type === "hits") { g.st = "pick"; g.cats = hitCats().map(c => ({ id: c.id, name: c.name, k: c.songs.length })); }
   else if (type === "dice") { g.st = "setup"; }
   else if (type === "me" || type === "pic") { g.st = "setup"; }
-  else if (type === "mem") { g.n = ROUNDS.mem; memRound(); }
-  else if (type === "story") { storyStart(); }
   else if (type === "fill") { g.st = "pick"; }
+  else if (INTRO.has(type)) { g.st = "intro"; g.how = GAMES[type].how; g._init = init; timed(12000); }
+  else init();
   change();
 }
 function roundReset() { const g = H.g; g.done = []; g.gain = {}; g._ans = {}; H.fb = {}; g.picks = null; }
@@ -266,12 +297,27 @@ function act(p, k, v) {
   if (k === "go" && isVip && g && g.st === "setup") return setupGo();
   if (!g) return;
   if (g.type === "dice") return diceAct(p, k, v);
+  if (g.type === "kings") { if (k === "draw" && g.st === "r" && (p.id === g.order[g.turn] || p.id === H.vip)) kingsDraw(); return; }
+  if (g.type === "cats" && g.st === "q") {
+    if (p.id === g.cur) {
+      if (k === "ok") { g.cnt++; g.cur = g.order[(g.start + g.cnt) % g.order.length]; timed(Math.max(4000, 7000 - g.cnt * 150)); change(); }
+      else if (k === "pass") { g.end = null; timeUp(); }
+    }
+    return;
+  }
+  if (g.type === "pin" && g.st === "tell" && k === "fin" && p.id === g.teller) { g.end = null; timeUp(); return; }
+  if (g.type === "taboo" && g.st === "q") {
+    if (k === "hit" && p.id !== g.describer) { const left = g.end ? g.end - now() : 0; addPts(g.describer, 300 + Math.round(700 * left / (g.dur || 1))); addPts(p.id, 300); g.end = null; timeUp(); }
+    else if (k === "skip" && p.id === g.describer && g.skips < 3) { g.skips++; g._card = pick("taboo", LB.taboo, 1)[0]; g._sec = { [g.describer]: { w: g._card[0], f: g._card[1] } }; change(); }
+    return;
+  }
   if (g.type === "me" && g.st === "q") {
     if (k === "hit" && p.id !== g.guesser) { const left = g.end ? g.end - now() : 0; addPts(g.guesser, 300 + Math.round(700 * left / (g.dur || 1))); addPts(p.id, 100); g.end = null; timeUp(); }
     else if (k === "giveup" && p.id === g.guesser) { g.end = null; timeUp(); }
     return;
   }
   if (k === "ans") {
+    if (g.type === "pin" && g.st === "c") { if (p.id !== g.teller) return; g._lie = +v === 1; g.st = "tell"; timed(60000); return void change(); }
     if (g.type === "story" && g.st === "w") { if (p.id !== g.writer) return; storyAdvance(v); return void change(); }
     if (g.done.includes(p.id)) return;
     if ((g.type === "quiz" || g.type === "pic") && g.st === "q") { const i = +v; if (!(i >= 0 && i < 4)) return; g._ans[p.id] = { v: i, ms: now() - g._t0 }; }
@@ -292,11 +338,21 @@ function act(p, k, v) {
       else { text = String(v || "").trim().slice(0, 60); if (!text) return; }
       g._sub[p.id] = text;
     }
-    else if (g.type === "fill" && g.st === "v") { const i = +v; const s = g._subs[i]; if (!s || s.id === p.id) return; g._vote[p.id] = i; }
+    else if (g.type === "cap" && g.st === "w") { const t = String(v || "").trim().slice(0, 80); if (!t) return; g._sub[p.id] = t; }
+    else if (g.type === "pin" && g.st === "v") { if (p.id === g.teller) return; const i = +v; if (i !== 0 && i !== 1) return; g._ans[p.id] = i; }
+    else if (g.type === "gossip" && g.st === "w") { const t = String(v || "").trim().slice(0, 120); if (!t) return; g._facts[p.id] = t; }
+    else if (g.type === "gossip" && g.st === "q") { if (!P(v) || p.id === g._author) return; g._ans[p.id] = v; }
+    else if ((g.type === "nev" || g.type === "maj") && g.st === "q") { const i = +v; if (i !== 0 && i !== 1) return; g._ans[p.id] = i; }
+    else if (g.type === "wmd" && g.st === "q") { if (!P(v)) return; g._ans[p.id] = v; }
+    else if (g.type === "tod" && g.st === "q") { if (p.id !== g.cur) return; const i = +v; if (i !== 0 && i !== 1) return; g.choice = i; g._ans[p.id] = i; }
+    else if ((g.type === "fill" || g.type === "cap") && g.st === "v") { const i = +v; const s = g._subs[i]; if (!s || s.id === p.id) return; g._vote[p.id] = i; }
     else if (g.type === "story" && g.st === "v") { const i = +v; if (!(i >= 0 && i < g._parts.length) || g._parts[i].by === p.id) return; g._vote[p.id] = i; }
     else return;
     g.done.push(p.id);
-    const need = g.type === "bluff" && g.st === "v" ? activePl().filter(x => g._opts.some(o => !o.by.includes(x.id))) : activePl();
+    const need = g.type === "bluff" && g.st === "v" ? activePl().filter(x => g._opts.some(o => !o.by.includes(x.id)))
+      : g.type === "pin" && g.st === "v" ? activePl().filter(x => x.id !== g.teller)
+      : g.type === "gossip" && g.st === "q" ? activePl().filter(x => x.id !== g._author)
+      : g.type === "tod" ? [P(g.cur)].filter(Boolean) : activePl();
     if (need.every(x => g.done.includes(x.id))) { g.end = null; timeUp(); } else change();
     return;
   }
@@ -323,6 +379,7 @@ function act(p, k, v) {
 
 function timeUp() {
   const g = H.g; if (!g) return;
+  if (g.st === "intro") { const f = g._init; g._init = null; g.end = null; if (f) f(); return change(); }
   if ((g.type === "quiz" || g.type === "pic") && g.st === "q") {
     g.ok = g.type === "quiz" ? g._items[g.i][2] : g._ok; g.picks = {};
     Object.entries(g._ans).forEach(([id, a]) => { g.picks[id] = a.v; if (a.v === g.ok) addPts(id, 500 + Math.round(500 * Math.max(0, 1 - a.ms / T.quiz))); });
@@ -369,10 +426,46 @@ function timeUp() {
     const cnt = g._parts.map(() => 0); Object.values(g._vote).forEach(i => { if (cnt[i] != null) cnt[i]++; });
     g.auth = g._parts.map((p, i) => ({ by: nm(p.by), n: cnt[i] })); g._parts.forEach((p, i) => addPts(p.by, 400 * cnt[i]));
     g.i = g.n - 1; g._sec = {}; g.st = "rev";
-  } else if (g.type === "fill" && g.st === "w") {
+  } else if ((g.type === "fill" || g.type === "cap") && g.st === "w") {
     return void (fillVote(), change());
-  } else if (g.type === "fill" && g.st === "v") {
+  } else if ((g.type === "fill" || g.type === "cap") && g.st === "v") {
     fillResolve();
+  } else if (g.type === "pin" && g.st === "c") {
+    if (g._lie == null) g._lie = Math.random() < .5; g.st = "tell"; timed(60000); return void change();
+  } else if (g.type === "pin" && g.st === "tell") {
+    g.st = "v"; g.done = []; g._ans = {}; timed(25000); return void change();
+  } else if (g.type === "pin" && g.st === "v") {
+    const lie = !!g._lie; g.picks = { ...g._ans }; let wrong = 0;
+    Object.entries(g._ans).forEach(([id, i]) => { if ((i === 1) === lie) addPts(id, 500); else wrong++; });
+    addPts(g.teller, 300 * wrong); g.truth = lie ? "gelogen" : "waar"; g.st = "rev";
+  } else if (g.type === "taboo" && g.st === "q") {
+    g.answer = g._card[0]; g._sec = {}; g.st = "rev";
+  } else if (g.type === "gossip" && g.st === "w") {
+    const list = shuffle(Object.entries(g._facts)).slice(0, 8);
+    if (list.length < 2) { g.st = "end"; g._sec = {}; }
+    else { g._list = list; g.n = list.length; g.i = 0; gossipQ(); return void change(); }
+  } else if (g.type === "gossip" && g.st === "q") {
+    g.picks = { ...g._ans }; let wrong = 0;
+    Object.entries(g._ans).forEach(([id, v]) => { if (v === g._author) addPts(id, 500); else wrong++; });
+    addPts(g._author, 200 * wrong); g.authName = nm(g._author); g.authId = g._author; g._sec = {}; g.st = "rev";
+  } else if (g.type === "nev" && g.st === "q") {
+    g.picks = { ...g._ans }; g.drinkers = [];
+    Object.entries(g._ans).forEach(([id, i]) => { if (i === 1) { addDrink(id); g.drinkers.push(nm(id)); } });
+    g.st = "rev";
+  } else if (g.type === "maj" && g.st === "q") {
+    const c = [0, 0]; Object.values(g._ans).forEach(i => c[i]++); g.cnt = c; g.picks = { ...g._ans };
+    const side = c[0] > c[1] ? 0 : c[1] > c[0] ? 1 : -1; g.side = side; g.drinkers = [];
+    Object.entries(g._ans).forEach(([id, i]) => { if (side === -1 || i === side) { addDrink(id); g.drinkers.push(nm(id)); } });
+    g.st = "rev";
+  } else if (g.type === "wmd" && g.st === "q") {
+    const c = {}; Object.values(g._ans).forEach(t => c[t] = (c[t] || 0) + 1); g.counts = c; g.picks = { ...g._ans };
+    const max = Math.max(0, ...Object.values(c)); g.drinkers = [];
+    if (max > 0) Object.entries(c).forEach(([id, n]) => { if (n === max) { addDrink(id); g.drinkers.push(nm(id)); } });
+    g.st = "rev";
+  } else if (g.type === "cats" && g.st === "q") {
+    addDrink(g.cur); g.failed = nm(g.cur); g.st = "rev";
+  } else if (g.type === "tod" && g.st === "q") {
+    if (g.choice !== 0) { addDrink(g.cur); g.choice = 1; } g.st = "rev";
   }
   g.end = null; change();
 }
@@ -380,7 +473,8 @@ function timeUp() {
 function next() {
   const g = H.g;
   if (!g) return;
-  if (g.type === "dice") { H.g = null; return change(); }
+  if (g.st === "intro") { g.end = null; return timeUp(); }
+  if (g.type === "dice" || g.type === "kings") { H.g = null; return change(); }
   if (g.st === "show") return memGo();
   if (g.st === "setup") return;
   if (g.end) { g.end = null; return timeUp(); }
@@ -390,7 +484,7 @@ function next() {
   if (g.st === "rev") {
     g.i++;
     if (g.i >= g.n) { g.st = "end"; g._sec = {}; return change(); }
-    ({ quiz: quizQ, est: estQ, who: whoQ, hits: hitsQ, bluff: bluffW, draw: drawR, me: meRound, mem: memRound, fill: fillRound, pic: picQ })[g.type]();
+    ({ quiz: quizQ, est: estQ, who: whoQ, hits: hitsQ, bluff: bluffW, draw: drawR, me: meRound, mem: memRound, fill: fillRound, pic: picQ, cap: capRound, pin: pinRound, taboo: tabooRound, gossip: gossipQ, nev: nevQ, maj: majQ, wmd: wmdQ, cats: catsRound, tod: todRound })[g.type]();
     change();
   }
 }
@@ -505,6 +599,66 @@ function picVisual(g) {
   if (g.kind === "photo") return `<img class="pic" src="${esc(okImg(g.vis))}" alt="">`;
   return `<div class="pic picemo">${esc(g.vis)}</div>`;
 }
+
+// --- Ondertitel de foto
+function capStart() {
+  const g = H.g;
+  const sc = pick("scenes", LB.scenes, 4).map(e => ({ k: "e", e }));
+  const ph = shuffle(CH.filter(c => okImg(c.img))).slice(0, 2).map(c => ({ k: "p", img: okImg(c.img) }));
+  g._items = shuffle([...sc, ...ph]).slice(0, 5); g.n = g._items.length; g.i = 0; capRound();
+}
+function capRound() {
+  const g = H.g; roundReset(); const it = g._items[g.i];
+  g.st = "w"; g._sub = {}; g.subs = null; g.res = null; g.kind = it.k; g.vis = it.k === "e" ? it.e : it.img; timed(50000);
+}
+// --- Pinokkio
+function pinStart() {
+  const g = H.g; const ps = shuffle(activePl().map(p => p.id));
+  g._order = ps; g.n = Math.min(6, ps.length); g.i = 0; g._items = pick("pin", LB.pin, g.n); pinRound();
+}
+function pinRound() {
+  const g = H.g; roundReset(); g.teller = g._order[g.i % g._order.length]; g.q = g._items[g.i];
+  g.st = "c"; g._lie = null; g.truth = null; timed(25000);
+}
+// --- Verboden woord
+function tabooStart() {
+  const g = H.g; const ps = shuffle(activePl().map(p => p.id));
+  g._order = ps; g.n = Math.min(6, ps.length); g.i = 0; tabooRound();
+}
+function tabooRound() {
+  const g = H.g; roundReset(); g.describer = g._order[g.i % g._order.length]; g._card = pick("taboo", LB.taboo, 1)[0];
+  g.skips = 0; g.answer = null; g.st = "q"; g._sec = { [g.describer]: { w: g._card[0], f: g._card[1] } }; timed(60000);
+}
+// --- Roddelronde
+function gossipStart() {
+  const g = H.g; g.prompt = pick("gp", LB.gossipP, 1)[0]; g._facts = {}; g.st = "w"; g.n = 0; roundReset(); timed(70000);
+}
+function gossipQ() {
+  const g = H.g; roundReset(); g.fact = g._list[g.i][1]; g._author = g._list[g.i][0]; g.authName = null; g._sec = { [g._author]: { mine: 1 } }; g.st = "q"; timed(30000);
+}
+// --- Drankspellen
+function addDrink(id) { const g = H.g; if (!P(id)) return; g.pts[id] = (g.pts[id] || 0) + 1; g.gain[id] = (g.gain[id] || 0) + 1; }
+function nevQ() { const g = H.g; roundReset(); g.q = g._items[g.i]; g.st = "q"; g.drinkers = null; timed(25000); }
+function majQ() { const g = H.g; roundReset(); const it = g._items[g.i]; g.q = "Wat kies je?"; g.opts = it; g.st = "q"; g.cnt = null; g.drinkers = null; timed(25000); }
+function wmdQ() { const g = H.g; roundReset(); g.q = g._items[g.i]; g.st = "q"; g.counts = null; g.drinkers = null; timed(25000); }
+function kingsStart() {
+  const g = H.g, deck = [];
+  ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"].forEach(r => ["♠", "♥", "♦", "♣"].forEach(s => deck.push({ r, s })));
+  g._deck = shuffle(deck); g.order = shuffle(activePl().map(p => p.id)); g.turn = 0; g.left = 52; g.card = null; g.rule = null; g.last = null; g.st = "r";
+}
+function kingsDraw() {
+  const g = H.g; if (!g._deck.length) { g.st = "over"; return change(); }
+  const c = g._deck.pop(); g.card = c; g.rule = LB.kings[c.r]; g.last = nm(g.order[g.turn]); g.left = g._deck.length;
+  g.turn = (g.turn + 1) % g.order.length; if (!g._deck.length) g.st = "over"; change();
+}
+function catsStart() { const g = H.g; g.order = shuffle(activePl().map(p => p.id)); g.n = 6; g.i = 0; catsRound(); }
+function catsRound() {
+  const g = H.g; roundReset(); g.cat = pick("cats", LB.cats, 1)[0]; g.start = g.i % g.order.length; g.cnt = 0; g.cur = g.order[g.start]; g.failed = null; g.st = "q"; timed(7000);
+}
+function todStart() {
+  const g = H.g; g.order = shuffle(activePl().map(p => p.id)); g.n = Math.min(12, Math.max(4, g.order.length * 2)); g._items = pick("tod", LB.tod, g.n); g.i = 0; todRound();
+}
+function todRound() { const g = H.g; roundReset(); g.cur = g.order[g.i % g.order.length]; g.q = g._items[g.i]; g.choice = null; g.st = "q"; timed(40000); }
 
 // --- tekenbord op tv
 function clearBoard() { if (!tvCanvas) return; const c = tvCanvas.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, tvCanvas.width, tvCanvas.height); }
@@ -654,9 +808,9 @@ function chips(list, cls) {
   return `<div class="players">${list.map(p => `<span class="chip ${cls ? cls(p) : ""}" data-id="${esc(p.id)}">${av(p)}${esc(p.n)}${p.id === H.vip ? " ★" : ""}</span>`).join("")}</div>`;
 }
 function timerHtml() { return `<div class="timer"><i id="tbar" style="width:100%"></i></div><div class="tnum" id="tnum"></div>`; }
-function scoreRows(map, gain) {
+function scoreRows(map, gain, unit) {
   const list = H.pl.filter(p => p.phone !== false).map(p => ({ p, s: map ? (map[p.id] || 0) : p.s })).sort((a, b) => b.s - a.s);
-  return `<div class="score">${list.map((x, i) => `<div class="row"><span class="pos">${i + 1}</span>${av(x.p)}<span>${esc(x.p.n)}</span><span>${fmt(x.s)}${gain && gain[x.p.id] ? ` <span class="gain">+${fmt(gain[x.p.id])}</span>` : ""}</span></div>`).join("")}</div>`;
+  return `<div class="score">${list.map((x, i) => `<div class="row"><span class="pos">${i + 1}</span>${av(x.p)}<span>${esc(x.p.n)}</span><span>${fmt(x.s)}${unit ? " " + unit : ""}${gain && gain[x.p.id] ? ` <span class="gain">+${fmt(gain[x.p.id])}</span>` : ""}</span></div>`).join("")}</div>`;
 }
 function podium(map) {
   const list = H.pl.filter(p => p.phone !== false).map(p => ({ p, s: map[p.id] || 0 })).sort((a, b) => b.s - a.s).slice(0, 3);
@@ -674,24 +828,27 @@ function renderTV() {
   if (!g) {
     stage = `<div class="lobby">
       <div class="join">
-        <div class="small">Ga op je telefoon naar</div>
-        <div class="url">${esc(joinUrl().replace(/^https?:\/\//, "").replace(/\?.*/, ""))}</div>
-        <div class="small">en vul deze code in</div>
-        <div class="bigcode">${esc(H.code)}</div>
+        <div class="step">1. Scan met de camera van je telefoon</div>
         <div id="qr"></div>
-        <div class="small">of scan de QR-code met de camera</div>
+        <div class="small">Lukt scannen niet? Ga naar <b>${esc(joinUrl().replace(/^https?:\/\//, "").replace(/\?.*/, ""))}</b> en typ de code:</div>
+        <div class="bigcode">${esc(H.code)}</div>
         <h3 style="font-size:24px;margin-top:8px">Spelers (${phonePl().length})</h3>
-        ${H.pl.length ? chips(H.pl) + `<p class="small">Klik op een naam om die persoon spelleider (★) te maken.</p>` : `<p class="small">Nog niemand. Scan de code om mee te doen!</p>`}
+        ${H.pl.length ? chips(H.pl) + `<p class="small">Klik op een naam om die persoon spelleider (★) te maken.</p>` : `<p class="small">Nog niemand. Scan de QR-code om mee te doen!</p>`}
+        <div class="setup" style="width:100%"><input id="meName" placeholder="Zelf meespelen op dit scherm? Naam" maxlength="16" value="${esc(meNameDraft)}"><button id="meGo" class="ghost">Speel zelf mee op dit scherm</button></div>
       </div>
       <div style="display:grid;gap:18px">
-        <div><h2 style="font-size:34px">Kies een spel</h2><p class="small">Klik hier, of laat de spelleider (★) kiezen op de telefoon. De spelleider speelt gewoon mee.</p></div>
-        <div class="gl">${Object.entries(GAMES).map(([k, x]) => `<button class="gc" data-g="${k}"><span class="ic">${x.ic}</span><h3>${x.n}</h3><p>${x.d}</p></button>`).join("")}</div>
+        <div><h2 style="font-size:34px">2. Kies een spel</h2><p class="small">Tik op een spel. De spelleider (★) kan ook op zijn telefoon kiezen en speelt gewoon mee.</p></div>
+        ${CATS.map(([cid, cname]) => `<div><h3 class="cath">${cname}</h3>${cid === "drink" ? `<p class="small">Alleen voor 18+. Drink met mate. Een slok is nooit verplicht en water mag altijd.</p>` : ""}
+          <div class="gl">${Object.entries(GAMES).filter(([, x]) => x.cat === cid).map(([k, x]) => `<button class="gc" data-g="${k}"><span class="ic">${x.ic}</span><h3>${x.n}</h3><p>${x.d}</p></button>`).join("")}</div></div>`).join("")}
         ${H.pl.some(p => p.s) ? `<details><summary class="small" style="cursor:pointer">Totaalstand</summary>${scoreRows()}<p><button id="bReset" class="ghost">Scores op nul</button></p></details>` : ""}
       </div></div>`;
   } else if (g.type === "dice") {
     stage = renderDice(g);
+  } else if (g.st === "intro") {
+    stage = timerHtml() + `<h2 class="q">${esc(GAMES[g.type].n)}</h2><div class="intro">${esc(g.how)}</div>` + (DRINK.has(g.type) ? `<p class="sub" style="color:var(--co)">Alleen voor 18+. Drink met mate. Een slok is nooit verplicht en water mag altijd.</p>` : "");
+    foot = `<span style="flex:1"></span>` + nextBtn("Begin nu");
   } else if (g.st === "end") {
-    stage = `<h2 class="q">${esc(GAMES[g.type].n)}: eindstand</h2>${podium(g.pts)}${scoreRows(g.pts)}`;
+    stage = DRINK.has(g.type) ? `<h2 class="q">${esc(GAMES[g.type].n)}: wie dronk het meest?</h2>${podium(g.pts)}${scoreRows(g.pts, null, "slokken")}` : `<h2 class="q">${esc(GAMES[g.type].n)}: eindstand</h2>${podium(g.pts)}${scoreRows(g.pts)}`;
     foot = `<button id="bNext" class="co">Terug naar de spellen ▶</button>`;
   } else if (g.type === "fill" && g.st === "pick") {
     stage = `<h2 class="q">Zinnen aanvullen: kies een stand</h2><p class="sub">Elke ronde een zin met een lege plek. Kies de grappigste kaart uit je hand, of schrijf zelf iets.</p>
@@ -706,7 +863,7 @@ function renderTV() {
       <div class="gl">${g.cats.map(c => `<button class="gc" data-cat="${esc(c.id)}"><h3>${esc(c.name)}</h3><p>${c.k} nummers</p></button>`).join("")}</div>`;
   } else {
     const head = `<p class="sub">${esc(GAMES[g.type].n)} · ronde ${g.i + 1} van ${g.n}${g.cat ? " · " + esc(g.cat) : ""}</p>`;
-    const answering = ["q", "w", "v", "d"].includes(g.st);
+    const answering = ["q", "w", "v", "d", "c", "tell"].includes(g.st);
     const doneChips = chips(activePl(), p => (g.done.includes(p.id) || (g.ok && Array.isArray(g.ok) && g.ok.includes(p.id))) ? "done" : "");
     if (g.type === "quiz" || g.type === "pic") {
       stage = head + `<h2 class="q">${esc(g.q)}</h2>${g.type === "pic" ? picVisual(g) : ""}
@@ -714,11 +871,11 @@ function renderTV() {
     } else if (g.type === "est") {
       stage = head + `<h2 class="q">${esc(g.q)}</h2>` + (g.st === "rev" ? `<div class="bigans">${fmt(g.a)} ${esc(g.unit)}</div>
         <div class="reslist">${Object.entries(g.picks).sort((a, b) => Math.abs(a[1] - g.a) - Math.abs(b[1] - g.a)).map(([id, v]) => `<div class="res"><span>${esc(nm(id))}</span><span>${fmt(v)}${g.gain[id] ? ` <span class="gain">+${fmt(g.gain[id])}</span>` : ""}</span></div>`).join("")}</div>` : `<p class="sub">Vul je schatting in op je telefoon${g.unit ? " (in " + esc(g.unit) + ")" : ""}.</p>`);
-    } else if (g.type === "who") {
+    } else if (g.type === "who" || g.type === "wmd") {
       stage = head + `<h2 class="q">${esc(g.q)}</h2>`;
       if (g.st === "rev") {
         const max = Math.max(1, ...Object.values(g.counts));
-        stage += `<div class="bars">${H.pl.filter(p => g.counts[p.id]).sort((a, b) => g.counts[b.id] - g.counts[a.id]).map(p => `<div class="bar"><span>${esc(p.n)}</span><div><div class="fill" style="width:${g.counts[p.id] / max * 100}%;background:${esc(p.c)}"></div></div><span>${g.counts[p.id]}</span></div>`).join("") || `<p class="sub">Niemand heeft gestemd.</p>`}</div><p class="sub">Wie met de meerderheid meestemde, krijgt 300 punten.</p>`;
+        stage += `<div class="bars">${H.pl.filter(p => g.counts[p.id]).sort((a, b) => g.counts[b.id] - g.counts[a.id]).map(p => `<div class="bar"><span>${esc(p.n)}</span><div><div class="fill" style="width:${g.counts[p.id] / max * 100}%;background:${esc(p.c)}"></div></div><span>${g.counts[p.id]}</span></div>`).join("") || `<p class="sub">Niemand heeft gestemd.</p>`}</div>${g.type === "wmd" ? `<p class="sub">${g.drinkers.length ? "Slok voor: " + esc(g.drinkers.join(", ")) : "Niemand neemt een slok."}</p>` : `<p class="sub">Wie met de meerderheid meestemde, krijgt 300 punten.</p>`}`;
       } else stage += `<p class="sub">Stem op je telefoon. Jezelf kiezen mag ook!</p>`;
     } else if (g.type === "hits") {
       stage = head + `<div class="song"><h2>${esc(g.song.t)}</h2><p>${esc(g.song.a)}</p>${g.st === "rev" ? `<div class="big" style="color:var(--co)">${g.y}</div>` : `<p class="small" style="color:#2a1240"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(g.song.t + " " + g.song.a)}" target="_blank" rel="noopener">Even luisteren? Zoek op YouTube</a></p>`}</div>`;
@@ -757,6 +914,44 @@ function renderTV() {
       const gu = P(g.guesser);
       if (g.st === "q") stage = head + `<h2 class="q">${esc(gu ? gu.n : "?")} raadt wie hij of zij is</h2>${sub(`Iedereen behalve ${esc(gu ? gu.n : "?")} ziet het personage op de telefoon. Stel ja/nee-vragen en kijk niet op je telefoon, ${esc(gu ? gu.n : "")}!`)}`;
       else stage = head + `<h2 class="q">${esc(gu ? gu.n : "?")} was…</h2>${g.aimg ? `<img class="pic" src="${esc(g.aimg)}" alt="">` : ""}<div class="bigans">${esc(g.answer)}</div>${g.gain[g.guesser] ? sub(`Geraden! +${fmt(g.gain[g.guesser])} punten`) : sub("Helaas niet geraden.")}`;
+    }
+    const card = t => `<div class="bcard">${esc(t)}</div>`;
+    const who2 = id => { const p = P(id); return p ? p.n : "?"; };
+    const picList = (pk, ok) => `<div class="reslist">${Object.entries(pk || {}).map(([id, v]) => `<div class="res ${ok(v) ? "truth" : ""}"><span>${esc(nm(id))}</span><span>${ok(v) ? "goed" : "fout"}${g.gain[id] ? ` <span class="gain">+${fmt(g.gain[id])}</span>` : ""}</span></div>`).join("")}</div>`;
+    if (g.type === "cap") {
+      const vis = g.kind === "p" ? `<img class="pic" style="max-height:34vh" src="${esc(okImg(g.vis))}" alt="">` : `<div class="picemo" style="font-size:min(26vh,200px)">${esc(g.vis)}</div>`;
+      const tag = `<p class="sub">Ondertitel de foto · ronde ${g.i + 1} van ${g.n}</p>`;
+      if (g.st === "w") stage = tag + vis + sub("Schrijf op je telefoon een grappig onderschrift.");
+      else if (g.st === "v") stage = tag + vis + `<div class="wcards">${g.subs.map(t => `<div class="wcard">${esc(t)}</div>`).join("")}</div>` + sub("Stem op je telefoon op het leukste onderschrift.");
+      else stage = tag + vis + (g.res.length ? `<div class="reslist">${g.res.map(r => `<div class="res ${r.win ? "truth" : ""}"><span>${esc(r.t)} <small>${esc(r.by)}</small></span><span>${r.votes} stem${r.votes === 1 ? "" : "men"}</span></div>`).join("")}</div>` : sub("Geen onderschriften ingestuurd."));
+    } else if (g.type === "pin") {
+      const t = who2(g.teller);
+      if (g.st === "c") stage = head + `<h2 class="q">${esc(t)} krijgt een vraag</h2>` + sub("In het geheim kiest die persoon: de waarheid vertellen of liegen.");
+      else if (g.st === "tell") stage = head + `<h2 class="q">${esc(t)} vertelt…</h2>${card(g.q)}` + sub("Luister goed. Straks stem je: waar of gelogen?");
+      else if (g.st === "v") stage = head + `<h2 class="q">Waar of gelogen?</h2>${card(g.q)}` + sub("Stem op je telefoon.");
+      else stage = head + `<h2 class="q">${esc(t)} ${g.truth === "waar" ? "vertelde de waarheid" : "loog!"}</h2>` + picList(g.picks, v => (v === 1) === (g.truth === "gelogen"));
+    } else if (g.type === "taboo") {
+      const d = who2(g.describer);
+      stage = head + (g.st === "q" ? `<h2 class="q">${esc(d)} omschrijft een woord</h2>` + sub("Raad het woord! Heb je het goed? Tik dan op je telefoon op 'Goed geraden'.") : `<h2 class="q">Het woord was</h2><div class="bigans">${esc(g.answer)}</div>${Object.keys(g.gain).length ? sub("Geraden!") : sub("Helaas, niet geraden.")}`);
+    } else if (g.type === "gossip") {
+      if (g.st === "w") stage = `<p class="sub">Roddelronde</p><h2 class="q">${esc(g.prompt)}</h2>` + sub("Schrijf op je telefoon. Niemand ziet je naam.");
+      else if (g.st === "q") stage = head + card(g.fact) + sub("Van wie is dit? Tik een naam aan op je telefoon.");
+      else stage = head + card(g.fact) + `<h2 class="q">Dit schreef ${esc(g.authName)}</h2>` + picList(g.picks, v => v === g.authId);
+    } else if (g.type === "nev") {
+      stage = head + card(g.q) + (g.st === "q" ? sub("Heb je het gedaan? Tik 'Ik wel' op je telefoon en neem een slok.") : `<div class="bigans" style="font-size:clamp(28px,4vw,56px)">${g.drinkers.length ? "Slok voor: " + esc(g.drinkers.join(", ")) : "Niemand neemt een slok."}</div>`);
+    } else if (g.type === "maj") {
+      stage = head + `<h2 class="q">Wat kies je?</h2><div class="opts">${g.opts.map((o, i) => `<div class="opt o${i} ${g.st === "rev" && g.side !== -1 && g.side !== i ? "dim" : ""}"><span class="sh">${SH[i]}</span>${esc(o)}${g.st === "rev" ? `<span class="who">${g.cnt[i]} stem${g.cnt[i] === 1 ? "" : "men"}</span>` : ""}</div>`).join("")}</div>` +
+        (g.st === "q" ? sub("Stem op je telefoon. De grootste groep neemt een slok.") : `<div class="bigans" style="font-size:clamp(28px,4vw,56px)">${g.drinkers.length ? (g.side === -1 ? "Gelijkspel: iedereen drinkt! " : "") + "Slok voor: " + esc(g.drinkers.join(", ")) : "Niemand stemde."}</div>`);
+    } else if (g.type === "kings") {
+      const cur = P(g.order[g.turn]);
+      if (g.st === "over") stage = `<h2 class="q">Alle kaarten zijn op!</h2>` + sub("Proost, goed gespeeld.");
+      else stage = `<p class="sub">Koningskaarten · nog ${g.left} kaarten</p>` + (g.card ? `<div class="king ${g.card.s === "♥" || g.card.s === "♦" ? "red" : ""}"><b>${esc(g.card.r)}</b><span>${esc(g.card.s)}</span></div><h2 class="q" style="font-size:clamp(26px,3.4vw,46px)">${esc(g.last)}: ${esc(g.rule)}</h2>` : `<h2 class="q">Trek de eerste kaart!</h2>`) + sub(`Aan de beurt: ${esc(cur ? cur.n : "?")}`) + `<div class="ctrl"><button id="kDraw" class="co" style="font-size:22px;padding:14px 30px">Trek een kaart</button></div>`;
+    } else if (g.type === "cats") {
+      const cur = who2(g.cur);
+      stage = head + `<h2 class="q">${esc(g.cat)}</h2>` + (g.st === "q" ? `<div class="bigans">${esc(cur)}</div>` + sub(`Noem iets uit deze categorie! Al ${g.cnt} genoemd.`) : `<div class="bigans" style="font-size:clamp(34px,5vw,72px)">${esc(g.failed)} neemt een slok</div>` + sub(`Dat waren ${g.cnt} goede antwoorden.`));
+    } else if (g.type === "tod") {
+      const cur = who2(g.cur);
+      stage = head + `<h2 class="q">${esc(cur)} is aan de beurt</h2>${card(g.q)}` + (g.st === "q" ? sub("Eerlijk antwoorden, of een slok nemen.") : `<div class="bigans" style="font-size:clamp(30px,4.4vw,64px)">${g.choice === 0 ? esc(cur) + " antwoordt eerlijk" : esc(cur) + " neemt een slok"}</div>`);
     }
     if (answering) foot = doneChips + `<span style="flex:1"></span>` + nextBtn("Klaar, verder");
     else foot = `<span style="flex:1"></span>` + nextBtn();
@@ -818,8 +1013,21 @@ function drawQR() {
   const el = $("#qr"); if (!el || !window.qrcode) return;
   const q = qrcode(0, "M"); q.addData(joinUrl()); q.make();
   el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
-  const s = el.querySelector("svg"); if (s) { s.setAttribute("width", "180"); s.setAttribute("height", "180"); }
+  const s = el.querySelector("svg"); if (s) { s.removeAttribute("width"); s.removeAttribute("height"); }
 }
+
+function openMine(name) {
+  if (!H) return;
+  let m = $("#mine");
+  if (!m) { m = document.createElement("div"); m.id = "mine"; document.body.appendChild(m); }
+  m.innerHTML = `<div class="mhead"><b>Mijn telefoon</b><button id="mineClose" class="ghost">Verberg</button></div><iframe title="Mijn telefoon" src="${esc(joinUrl() + "&pid=host-" + H.code + "&name=" + encodeURIComponent(name || "Host"))}"></iframe>`;
+  m.hidden = false; const o = $("#mineOpen"); if (o) o.hidden = true;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "mineClose") { $("#mine").hidden = true; let o = $("#mineOpen"); if (!o) { o = document.createElement("button"); o.id = "mineOpen"; o.textContent = "Mijn telefoon ▲"; document.body.appendChild(o); } o.hidden = false; }
+  if (b.id === "mineOpen") { $("#mine").hidden = false; b.hidden = true; }
+});
 
 // TV klikken
 app.addEventListener("click", e => {
@@ -832,6 +1040,8 @@ app.addEventListener("click", e => {
   if (b.dataset.cat) return hitsStart(b.dataset.cat);
   if (b.dataset.mode) return fillStart(b.dataset.mode);
   if (b.id === "goSetup") return setupGo();
+  if (b.id === "kDraw") { const g2 = H.g; if (g2 && g2.type === "kings") kingsDraw(); return; }
+  if (b.id === "meGo") { openMine($("#meName").value.trim().slice(0, 16)); return; }
   if (b.id === "picPlay") { const g2 = H.g; if (g2 && SND[g2.vis]) SND[g2.vis](); return; }
   if (b.dataset.chdel != null) { CH.splice(+b.dataset.chdel, 1); saveCH(); return renderTV(); }
   if (b.id === "chAdd") {
@@ -860,6 +1070,7 @@ app.addEventListener("input", e => {
   if (t.dataset.r) { H.dice[t.dataset.r][+t.dataset.i] = t.value; save("lb_dice", H.dice); }
   if (t.id === "dmins") H.mins = +t.value;
   if (t.id === "chName") chDraft = t.value;
+  if (t.id === "meName") meNameDraft = t.value;
 });
 app.addEventListener("keydown", e => { if (H && e.target.id === "dAdd" && e.key === "Enter") $("#dAddB").click(); });
 
@@ -871,7 +1082,7 @@ function pid() { const f = qs.get("pid"); if (f) return f; let id = load("lb_pid
 
 async function startPlayer(code, name) {
   ME = { id: pid(), code, n: name };
-  if (!DEMO) { save("lb_me", { code, n: name, t: now() }); history.replaceState(null, "", location.pathname + "?c=" + code + (LOCAL ? "&local" : "")); }
+  if (!DEMO && !qs.get("pid")) { save("lb_me", { code, n: name, t: now() }); history.replaceState(null, "", location.pathname + "?c=" + code + (LOCAL ? "&local" : "")); }
   if (BOT) botLoop();
   app.innerHTML = `<div class="ph"><div class="bar1"><span class="nm">${esc(name)}</span></div><div class="main"><p class="msg">Verbinden met kamer ${esc(code)}…</p></div></div>`;
   pnet = await connect(code, onPlayerMsg, s => { if (s === "ok") hello(true); });
@@ -895,7 +1106,7 @@ function renderPhone() {
   const vip = S.vip === ME.id;
   const done = g && g.done && g.done.includes(ME.id);
   const sec = S.sec[ME.id], fb = S.fb[ME.id];
-  const key = JSON.stringify([g && g.type, g && g.st, g && g.i, done, vip, sec, fb, g && g.type === "who" && g.st === "q" ? S.pl.length : 0, g && g.type === "dice" ? [g.turn, g.rolls, g.order && g.order.length] : 0, g && g.type === "draw" ? g.ok : 0, !g && vip ? 0 : 1, g && [g.writer, g.mode, g.len, g.guesser]]);
+  const key = JSON.stringify([g && g.type, g && g.st, g && g.i, done, vip, sec, fb, g && g.type === "who" && g.st === "q" ? S.pl.length : 0, g && g.type === "dice" ? [g.turn, g.rolls, g.order && g.order.length] : 0, g && g.type === "draw" ? g.ok : 0, !g && vip ? 0 : 1, g && [g.writer, g.mode, g.len, g.guesser, g.cur, g.teller, g.describer, g.left, g.cnt, g.turn]]);
   const bar = $(".bar1");
   if (bar) bar.innerHTML = `${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>`;
   if (key === lastKey) return;
@@ -906,7 +1117,9 @@ function renderPhone() {
   const vipNext = vip ? `<div class="vip"><span class="small">Jij bent de spelleider ★</span><button id="pNext" class="co">Verder ▶</button></div>` : "";
   if (!g) {
     h = wait(`Je doet mee! Kijk op het grote scherm.`);
-    if (vip) h += `<div class="vip"><b>Jij mag het spel kiezen ★</b><div class="gl">${Object.entries(GAMES).map(([k, x]) => `<button class="gc" data-start="${k}"><h3>${x.n}</h3></button>`).join("")}</div></div>`;
+    if (vip) h += `<div class="vip"><b>Jij mag het spel kiezen ★</b>${CATS.map(([cid, cname]) => `<h3 class="cath">${cname}</h3><div class="gl">${Object.entries(GAMES).filter(([, x]) => x.cat === cid).map(([k, x]) => `<button class="gc" data-start="${k}"><h3>${x.n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
+  } else if (g.st === "intro") {
+    h = `<h2>${esc(GAMES[g.type].n)}</h2><p class="msg" style="color:var(--ink)">${esc(g.how)}</p>${DRINK.has(g.type) ? `<p class="small" style="text-align:center">Alleen voor 18+. Drink met mate.</p>` : ""}` + (vip ? `<button id="pNext" class="co">Begin nu ▶</button>` : wait("Het spel begint zo…"));
   } else if (g.type === "dice") {
     const ord = g.order || [];
     const curId = ord[g.turn];
@@ -928,7 +1141,7 @@ function renderPhone() {
     h = wait(g.type === "me" ? "Zet eventueel eigen personages klaar op het grote scherm." : "Zet eventueel eigen foto's klaar op het grote scherm.") + (vip ? `<button id="pGo" class="co">Start het spel ▶</button>` : "");
   } else if (g.st === "rev") {
     const gain = g.gain[ME.id] || 0;
-    h = `<h2>${gain ? "+" + fmt(gain) + " punten!" : "Geen punten deze ronde"}</h2>` + wait("Kijk op het scherm.") + vipNext;
+    h = (DRINK.has(g.type) ? `<h2>${gain ? "Jij neemt een slok!" : "Jij bent veilig"}</h2>` : `<h2>${gain ? "+" + fmt(gain) + " punten!" : "Geen punten deze ronde"}</h2>`) + wait("Kijk op het scherm.") + vipNext;
   } else if (done) {
     h = timer + wait("Antwoord binnen! Even wachten op de rest…") + vipNext.replace("Verder ▶", "Niet wachten, verder ▶");
   } else if (g.type === "mem") {
@@ -954,6 +1167,36 @@ function renderPhone() {
   } else if (g.type === "me") {
     if (g.guesser === ME.id) h = timer + `<h2>Jij raadt!</h2>` + wait("Stel de anderen ja/nee-vragen om te ontdekken wie je bent. Kijk niet op hun telefoon!") + `<button id="pGive" class="ghost">Ik geef op</button>`;
     else { const c = S.sec["*"] || {}; h = timer + `<h2>Dit is het personage</h2>${c.img ? `<img class="pic" style="max-height:30vh" src="${esc(okImg(c.img))}" alt="">` : ""}<div class="word">${esc(c.c || "…")}</div><p class="msg" style="padding:0">Antwoord alleen met ja of nee. Raadt de speler het goed? Tik dan hieronder.</p><button id="pHit" class="co">Goed geraden! ✔</button>`; }
+  } else if (g.type === "cap") {
+    const vis = g.kind === "p" ? `<img class="pic" style="max-height:26vh" src="${esc(okImg(g.vis))}" alt="">` : `<div class="picemo" style="font-size:90px">${esc(g.vis)}</div>`;
+    if (g.st === "w") h = timer + vis + `<p class="msg" style="padding:0">Schrijf een grappig onderschrift.</p><input id="pFake" maxlength="80" placeholder="Jouw onderschrift" autocomplete="off"><button id="pBluff" class="co">Verstuur</button>`;
+    else { const own = sec && sec.own; h = timer + vis + `<h2>Welk onderschrift is het leukst?</h2><div class="pbtns">${g.subs.map((t, i) => i === own ? "" : `<button class="wc" data-ans="${i}">${esc(t)}</button>`).join("")}</div>`; }
+  } else if (g.type === "pin") {
+    const t = S.pl.find(p => p.id === g.teller), tn = esc(t ? t.n : "Iemand"), q = `<div class="bcard" style="font-size:20px;padding:14px">${esc(g.q)}</div>`;
+    if (g.st === "c") h = g.teller === ME.id ? timer + `<h2>Jouw vraag</h2>${q}<p class="msg" style="padding:0">Kies in het geheim wat je gaat doen:</p><div class="pbtns"><button class="o2" data-ans="0">Ik vertel de waarheid</button><button class="o0" data-ans="1">Ik ga liegen</button></div>` : timer + wait(`${tn} kiest in het geheim: waarheid of leugen…`);
+    else if (g.st === "tell") h = g.teller === ME.id ? timer + `<h2>Vertel je verhaal!</h2>${q}<p class="msg" style="padding:0">Vertel het hardop. Probeer niet te lachen. Klaar? Tik hieronder.</p><button id="pFin" class="co">Ik ben klaar met vertellen</button>` : timer + wait(`${tn} vertelt… Luister goed!`);
+    else h = g.teller === ME.id ? wait("De anderen stemmen nu: waar of gelogen?") : timer + `<h2>Is het waar?</h2>${q}<div class="pbtns"><button class="o2" data-ans="0">Waar</button><button class="o0" data-ans="1">Gelogen</button></div>`;
+  } else if (g.type === "taboo") {
+    if (g.describer === ME.id) { const c = sec || {}; h = timer + `<h2>Omschrijf dit woord</h2><div class="word">${esc(c.w || "…")}</div><p class="msg" style="padding:0">Zeg deze woorden niet:</p><div class="word" style="background:var(--co);color:#fff;font-size:22px">${(c.f || []).map(esc).join(" · ")}</div>${g.skips < 3 ? `<button id="pSkipW" class="ghost">Ander woord (${3 - g.skips} over)</button>` : ""}`; }
+    else { const d = S.pl.find(p => p.id === g.describer); h = timer + wait(`${esc(d ? d.n : "Iemand")} omschrijft een woord. Raad het!`) + `<button id="pHit" class="co">Goed geraden! ✔</button>`; }
+  } else if (g.type === "gossip") {
+    if (g.st === "w") h = timer + `<h2>${esc(g.prompt)}</h2><p class="msg" style="padding:0">Niemand ziet je naam.</p><textarea id="pGossip" rows="3" maxlength="120" placeholder="Jouw feitje"></textarea><button id="pGossipB" class="co">Verstuur</button>`;
+    else if (sec && sec.mine) h = wait("Dit feitje is van jou! Kijk maar onschuldig.");
+    else h = timer + `<h2>Van wie is dit?</h2><div class="bcard" style="font-size:20px;padding:14px">${esc(g.fact)}</div><div class="pbtns">${S.pl.filter(p => p.ph).map(p => `<button data-who="${esc(p.id)}" style="background:${esc(p.c)}">${av(p)}${esc(p.n)}</button>`).join("")}</div>`;
+  } else if (g.type === "nev") {
+    h = timer + `<div class="bcard" style="font-size:22px">${esc(g.q)}</div><div class="pbtns"><button class="o0" data-ans="1">Ik wel (slok)</button><button class="o2" data-ans="0">Ik niet</button></div>`;
+  } else if (g.type === "maj") {
+    h = timer + `<h2>Wat kies je?</h2><div class="pbtns">${g.opts.map((o, i) => `<button class="o${i}" data-ans="${i}">${esc(o)}</button>`).join("")}</div><p class="small" style="text-align:center">De grootste groep neemt een slok.</p>`;
+  } else if (g.type === "kings") {
+    const cur = S.pl.find(p => p.id === g.order[g.turn]);
+    h = (g.card ? `<div class="bcard" style="font-size:18px;padding:12px"><b>${esc(g.card.r)}${esc(g.card.s)}</b> ${esc(g.last)}: ${esc(g.rule)}</div>` : "") +
+      (g.st === "over" ? wait("Alle kaarten zijn op!") : g.order[g.turn] === ME.id ? `<button id="pDraw" class="co" style="min-height:120px;font-size:28px">Trek een kaart</button>` : wait(`${esc(cur ? cur.n : "Iemand")} is aan de beurt.`) + (vip ? `<button id="pDraw" class="ghost">Trek voor ${esc(cur ? cur.n : "?")}</button>` : ""));
+  } else if (g.type === "cats") {
+    const cur = S.pl.find(p => p.id === g.cur);
+    h = timer + `<h2>${esc(g.cat)}</h2>` + (g.cur === ME.id ? `<p class="msg" style="padding:0">Jij bent aan de beurt! Noem iets uit deze categorie.</p><button id="pCatOk" class="co" style="min-height:96px;font-size:24px">Gedaan ✔</button><button id="pCatPass" class="ghost">Weet ik niet</button>` : wait(`${esc(cur ? cur.n : "Iemand")} is aan de beurt…`));
+  } else if (g.type === "tod") {
+    const cur = S.pl.find(p => p.id === g.cur);
+    h = g.cur === ME.id ? timer + `<h2>Jij bent aan de beurt</h2><div class="bcard" style="font-size:20px;padding:14px">${esc(g.q)}</div><div class="pbtns"><button class="o2" data-ans="0">Ik antwoord eerlijk</button><button class="o0" data-ans="1">Ik neem een slok</button></div>` : wait(`${esc(cur ? cur.n : "Iemand")} is aan de beurt…`);
   } else if (g.type === "quiz" || g.type === "pic") {
     h = timer + `<h2>${esc(g.q)}</h2><div class="pbtns">${g.opts.map((o, i) => `<button class="o${i}" data-ans="${i}"><span class="big" style="font-size:28px">${SH[i]}</span>${esc(o)}</button>`).join("")}</div>`;
   } else if (g.type === "hits") {
@@ -963,7 +1206,7 @@ function renderPhone() {
       <button id="pYear" class="co">Dit jaar!</button>`;
   } else if (g.type === "est") {
     h = timer + `<h2>${esc(g.q)}</h2><input id="pNum" inputmode="decimal" placeholder="Jouw schatting${g.unit ? " in " + esc(g.unit) : ""}" autocomplete="off"><button id="pEst" class="co">Verstuur</button>`;
-  } else if (g.type === "who") {
+  } else if (g.type === "who" || g.type === "wmd") {
     h = timer + `<h2>${esc(g.q)}</h2><div class="pbtns">${S.pl.filter(p => p.ph).map(p => `<button data-who="${esc(p.id)}" style="background:${esc(p.c)}">${av(p)}${esc(p.n)}</button>`).join("")}</div>`;
   } else if (g.type === "bluff" && g.st === "w") {
     h = timer + `<h2>${esc(g.q)}</h2>${fb ? `<p class="err">${esc(fb)}</p>` : ""}<input id="pFake" maxlength="50" placeholder="Jouw nep-antwoord" autocomplete="off"><button id="pBluff" class="co">Verstuur</button>`;
@@ -1022,6 +1265,12 @@ app.addEventListener("click", e => {
   if (b.dataset.cat) return send("cat", b.dataset.cat);
   if (b.dataset.mode) return send("mode", b.dataset.mode);
   if (b.id === "pGo") return send("go");
+  if (b.id === "pFin") { b.disabled = true; return send("fin"); }
+  if (b.id === "pSkipW") return send("skip");
+  if (b.id === "pDraw") return send("draw");
+  if (b.id === "pCatOk") return send("ok");
+  if (b.id === "pCatPass") { b.disabled = true; return send("pass"); }
+  if (b.id === "pGossipB") { const v = $("#pGossip").value.trim(); if (!v) return toast("Schrijf eerst iets!"); b.disabled = true; return send("ans", v); }
   if (b.id === "pHit") { b.disabled = true; return send("hit"); }
   if (b.id === "pGive") { b.disabled = true; return send("giveup"); }
   if (b.id === "pStoryB") { const v = $("#pStory").value.trim(); if (!v) return toast("Schrijf eerst iets!"); b.disabled = true; return send("ans", v); }
@@ -1115,6 +1364,7 @@ function home() {
     return demoHome();
   }
   const code = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+  if (code && qs.get("pid") && qs.get("name")) return startPlayer(code, qs.get("name").slice(0, 16));
   const me = load("lb_me");
   const old = load("lb_host");
   const canResume = old && now() - old.saved < 12 * 3600e3;
@@ -1124,6 +1374,21 @@ function home() {
       <button class="co" type="submit">Meedoen ▶</button><p class="err" id="jerr"></p></form>`;
   const hostCard = `<div class="card"><h2>Op de tv of laptop</h2><p class="small">Open Lolbank op het grote scherm. Iedereen doet mee met de telefoon via de code of QR-code.</p>
       <button id="hNew">Nieuw spel starten</button>${canResume ? `<button id="hRes" class="ghost">Doorgaan met kamer ${esc(old.code)}</button>` : ""}</div>`;
+  const NAMES = ["Slimme Uil", "Gekke Gans", "Vrolijke Vos", "Dappere Das", "Lieve Lama", "Stoere Stier", "Snelle Slak", "Koele Kikker", "Grappige Giraf", "Blije Beer", "Wilde Wolf", "Zachte Zebra"];
+  if (code) {
+    const sugg = me && me.n ? me.n : rnd(NAMES);
+    app.innerHTML = `<section class="home"><h1 class="logo">Lolbank</h1>
+      <form class="card bigjoin" id="fJoin"><h2>Doe mee!</h2><p class="small">Je doet mee aan het spel op het grote scherm (code ${esc(code)}).</p>
+      <label for="jn" class="step">Hoe heet je? Pas de naam aan of laat hem staan.</label>
+      <input id="jn" maxlength="16" autocomplete="nickname" value="${esc(sugg)}">
+      <input id="jc" type="hidden" value="${esc(code)}">
+      <button class="co bigbtn" type="submit">Meedoen ▶</button><p class="err" id="jerr"></p>
+      <p class="small"><a href="${location.pathname}" style="color:var(--mut)">Verkeerde code? Terug</a></p></form></section>`;
+    const jn = $("#jn"); jn.onfocus = () => jn.select();
+    $("#fJoin").onsubmit = e => { e.preventDefault(); const n = jn.value.trim(); if (!n) return $("#jerr").textContent = "Vul een naam in."; startPlayer(code, n.slice(0, 16)); };
+    if (me && me.code === code && me.n && now() - me.t < 12 * 3600e3) startPlayer(code, me.n);
+    return;
+  }
   app.innerHTML = `<section class="home"><h1 class="logo">Lolbank</h1>
     <p class="tag">Partyspellen voor op de bank. Eén scherm, iedereen speelt mee met de telefoon.</p>
     <div class="choice">${code ? joinCard + hostCard : hostCard + joinCard}</div>

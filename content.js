@@ -360,3 +360,82 @@ LB.fill = {
     ]
   }
 };
+
+// Ondertitel de foto: plaatjes van emoji [plaatje]
+LB.scenes = ["🐱🍕","👵🚀","🐘🛁","🐶🎤","👻🍝","🦆👑","🐸☕","🤖🎂","🐧🏄","🦁💅","🐢🏁","🐙🎸","🎅🏖️","🐮🛰️","🐻🛒","🦒🚿","🐷🎻","🐔🕶️","🦉📚","🐭🧀🕵️"];
+
+// Pinokkio: verhaalvragen voor de verteller
+LB.pin = [
+  "Vertel over je eerste (bij)baantje.","Vertel over de gekste plek waar je ooit hebt geslapen.","Vertel over een keer dat je werd betrapt.","Vertel over je slechtste vakantie.",
+  "Vertel over het stomste cadeau dat je ooit gaf of kreeg.","Vertel over een beroemd persoon die je ooit ontmoette.","Vertel over je eerste verliefdheid.","Vertel over een keer dat je bijna gewond raakte.",
+  "Vertel over een talent waar niemand van weet.","Vertel over je gênantste moment op school of werk.","Vertel over iets dat je kapotmaakte en niet durfde te zeggen.","Vertel over een keer dat je verdwaalde.",
+  "Vertel over het vreemdste wat je ooit at.","Vertel over een droom die je nooit vergeet.","Vertel over een kinderstreek waar je mee wegkwam.","Vertel over een ruzie die nergens over ging.",
+  "Vertel over een kleine leugen die uit de hand liep.","Vertel over je engste moment.","Vertel over een keer dat je uitgelachen werd.","Vertel over het mooiste compliment dat je ooit kreeg."
+];
+
+// Verboden woord: [woord, [drie verboden woorden]]
+LB.taboo = [
+  ["Verjaardag",["taart","cadeau","feest"]],["Fiets",["wiel","trappen","rijden"]],["Sneeuwpop",["winter","wortel","sneeuw"]],["Pannenkoek",["bakken","stroop","deeg"]],
+  ["Tandarts",["tanden","boren","mond"]],["Strand",["zand","zee","zon"]],["Brandweer",["vuur","blussen","slang"]],["Kerstboom",["kerst","versiering","dennen"]],
+  ["Paraplu",["regen","nat","open"]],["Kapper",["haar","knippen","schaar"]],["Voetbal",["bal","doelpunt","spelen"]],["Vakantie",["reizen","zon","koffer"]],
+  ["Koffie",["kop","drinken","bonen"]],["Boterham",["brood","beleg","kaas"]],["Slaapkamer",["bed","slapen","kussen"]],["Bioscoop",["film","popcorn","scherm"]],
+  ["Trein",["spoor","station","rails"]],["Ziekenhuis",["dokter","patiënt","bed"]],["Piano",["toets","muziek","spelen"]],["Wekker",["wakker","ochtend","alarm"]],
+  ["Supermarkt",["boodschappen","kar","winkel"]],["Zwembad",["zwemmen","water","badpak"]],["Ijsje",["koud","smelten","bolletje"]],["Verkeerslicht",["rood","groen","stoplicht"]],
+  ["Spiegel",["kijken","glas","reflectie"]],["Kamperen",["tent","slaapzak","natuur"]],["Bakker",["brood","oven","winkel"]],["Computer",["toetsenbord","muis","scherm"]],
+  ["Olifant",["slurf","grijs","groot"]],["Sinterklaas",["pakjes","baard","mijter"]],["Regenboog",["kleuren","regen","zon"]],["Gitaar",["snaren","muziek","spelen"]]
+];
+
+// Roddelronde: opdrachten om anoniem te schrijven
+LB.gossipP = [
+  "Schrijf iets geks wat je ooit hebt gedaan. Zonder je naam.",
+  "Schrijf iets wat bijna niemand van je weet.",
+  "Schrijf je geheime talent of een rare gewoonte.",
+  "Schrijf je gênantste herinnering in één zin.",
+  "Schrijf iets waar je stiekem bang voor bent."
+];
+
+// ===== Drankspellen (18+) =====
+LB.never = [
+  "Ik heb nog nooit gehuild bij een film.","Ik heb nog nooit een appje naar de verkeerde persoon gestuurd.","Ik heb nog nooit stiekem in iemands telefoon gekeken.","Ik heb nog nooit op een feestje in slaap gevallen.",
+  "Ik heb nog nooit een boete gekregen.","Ik heb nog nooit gelogen over mijn leeftijd.","Ik heb nog nooit een date afgezegd met een smoes.","Ik heb nog nooit iemand genegeerd op straat omdat ik hem niet wilde zien.",
+  "Ik heb nog nooit een tattoo laten zetten.","Ik heb nog nooit zingend onder de douche gestaan.","Ik heb nog nooit mijn huissleutels verloren.","Ik heb nog nooit een kater gehad van meer dan één dag.",
+  "Ik heb nog nooit een bruiloft gehad of bijgewoond waar ik moest huilen.","Ik heb nog nooit een cadeau doorgegeven aan iemand anders.","Ik heb nog nooit een film gekeken zonder het einde te weten.","Ik heb nog nooit mijn telefoon in het water laten vallen.",
+  "Ik heb nog nooit stiekem geld geleend zonder het te zeggen.","Ik heb nog nooit op mijn werk gedaan alsof ik ziek was.","Ik heb nog nooit mijn ex gestalkt op social media.","Ik heb nog nooit naakt gezwommen.",
+  "Ik heb nog nooit een ruzie gehad over de afstandsbediening.","Ik heb nog nooit een dikke leugen verteld om uit een situatie te komen.","Ik heb nog nooit iets gestolen, ook al was het klein.","Ik heb nog nooit in een andere taal gedroomd.",
+  "Ik heb nog nooit een foto van mezelf verwijderd omdat ik er niet goed op stond.","Ik heb nog nooit een hele dag in pyjama doorgebracht.","Ik heb nog nooit een foute verjaardagsmelding gestuurd.","Ik heb nog nooit in een kerk gelachen.",
+  "Ik heb nog nooit een karaokenummer gezongen.","Ik heb nog nooit mijn pasfoto aan iemand laten zien en gelogen over wie dat was.","Ik heb nog nooit met opzet de verkeerde kant op gefietst.","Ik heb nog nooit de bus gemist door te laat te zijn.",
+  "Ik heb nog nooit een kus gegeven op de eerste date.","Ik heb nog nooit de politie gebeld.","Ik heb nog nooit een dagboek bijgehouden.","Ik heb nog nooit een foute grap gemaakt op een begrafenis.",
+  "Ik heb nog nooit een andere naam opgegeven in een café.","Ik heb nog nooit een SMS gestuurd terwijl ik dronken was en er spijt van had.","Ik heb nog nooit een hele pizza in mijn eentje opgegeten.","Ik heb nog nooit een bord kapotgegooid."
+];
+LB.maj = [
+  ["Pizza","Pasta"],["Strand","Bergen"],["Koffie","Thee"],["Zomer","Winter"],["Katten","Honden"],["Ochtendmens","Avondmens"],["Bier","Wijn"],["Netflix","Een boek"],
+  ["Altijd te vroeg","Altijd te laat"],["Pannenkoeken","Poffertjes"],["Stad","Platteland"],["Zoet","Hartig"],["Camping","Hotel"],["Bellen","Appen"],["Kerst","Oud en nieuw"],["Frietjes met mayo","Frietjes met ketchup"],
+  ["Douchen","Een bad nemen"],["Taart","IJs"],["Voetbal","Tennis"],["Sparen","Uitgeven"],["Thuis blijven","Uitgaan"],["Dansen","Zingen"],["Schaatsen","Skiën"],["Eerlijk antwoord","Een grapje"],
+  ["Spoilers","Verrassing"],["Vakantie in het buitenland","Vakantie in Nederland"],["Zelf koken","Bestellen"],["Vroeg naar bed","Laat naar bed"],["Een dikke trui","Een dun jasje"],["Taart bakken","Taart eten"]
+];
+LB.wmd = [
+  "Wie is het meest geneigd om als eerste dronken te worden?","Wie is het meest geneigd om te laat te komen?","Wie is het meest geneigd om op een feestje te gaan dansen op tafel?","Wie is het meest geneigd om stiekem de laatste chips op te eten?",
+  "Wie is het meest geneigd om zijn telefoon kwijt te raken?","Wie is het meest geneigd om midden in een gesprek in slaap te vallen?","Wie is het meest geneigd om een rare tattoo te nemen?","Wie is het meest geneigd om een hele dag op de bank te hangen?",
+  "Wie is het meest geneigd om hard te huilen bij een film?","Wie is het meest geneigd om te verdwalen met navigatie aan?","Wie is het meest geneigd om een geheim door te vertellen?","Wie is het meest geneigd om een dure aankoop te doen waar hij spijt van krijgt?",
+  "Wie is het meest geneigd om als eerste naar huis te gaan?","Wie is het meest geneigd om alle kamers te inspecteren bij een bezoek?","Wie is het meest geneigd om te zingen zonder dat iemand het vraagt?","Wie is het meest geneigd om een ruzie te beginnen over niks?",
+  "Wie is het meest geneigd om de aanwezigen te trakteren op een verhaal dat niemand wil horen?","Wie is het meest geneigd om op vakantie alles te plannen?","Wie is het meest geneigd om zijn koffer niet dicht te krijgen?","Wie is het meest geneigd om een volledige dag niet te praten?",
+  "Wie is het meest geneigd om in een restaurant te klagen?","Wie is het meest geneigd om stiekem te kletsen over anderen?","Wie is het meest geneigd om te veel te flirten?","Wie is het meest geneigd om rijk te worden?",
+  "Wie is het meest geneigd om zijn leeftijd te verbergen?","Wie is het meest geneigd om de grootste mond te hebben als hij gelijk heeft?","Wie is het meest geneigd om slecht te verliezen?","Wie is het meest geneigd om een nacht door te halen?"
+];
+LB.cats = ["Dieren","Auto-merken","Steden in Europa","Dingen in de keuken","Kleuren","Films","Muziekinstrumenten","Voetbalclubs","Groente en fruit","Landen in Afrika","Sporten","Merken kleding","Dingen die je in een badkamer vindt","Beroepen","Snoep en snacks","Bekende zangers","Pizzatoppings","Dingen met wielen","Talen","Kledingstukken","Dingen op een boerderij","Spelletjes","Superhelden","Nederlandse rivieren"];
+LB.tod = [
+  "Wat is het gênantste wat je ooit in het openbaar hebt gedaan?","Wie in dit gezelschap vind je het knapst, en waarom?","Wat is je grootste angst?","Welke leugen vertel je het vaakst?",
+  "Wat is het stomste wat je ooit hebt gekocht?","Wie van ons zou je het eerst meenemen naar een onbewoond eiland?","Wat is het ergste cadeau dat je ooit hebt gekregen?","Wat is je geheime pleziertje?",
+  "Wat is je grootste spijt?","Wie in dit gezelschap kun je het slechtst uitstaan, en waarom (zacht uitgedrukt)?","Welke bekende Nederlander zou je ooit willen daten?","Wat is het langste dat je een geheim hebt bewaard?",
+  "Wat was je eerste baan?","Welke gewoonte van jezelf vind je het raarst?","Wat is het ergste wat je kind-zijn hebt gedaan?","Welke film kijk je stiekem steeds opnieuw?",
+  "Wat is het gekste wat je op je bucketlist hebt staan?","Wanneer heb je voor het laatst gehuild, en waarom?","Welk liedje zing je stiekem mee op de radio?","Wat is je grootste ergernis bij anderen?",
+  "Wat zou je doen met een miljoen euro op je rekening vandaag?","Wat is de domste smoes die je ooit hebt gebruikt?","Welk talent zou je willen hebben?","Wat is het stomste dat je ooit uit liefde deed?",
+  "Wat is je vreemdste eigenschap?","Hoe vaak kijk je per dag op je telefoon, eerlijk geschat?","Heb je ooit iets gestolen? Wat?","Welk compliment kreeg je het laatst?",
+  "Wat is het vreemdste dat je ooit hebt gegeten?","Wat doe je als niemand kijkt?"
+];
+// Koningskaarten: eigen regels per kaartwaarde
+LB.kings = {
+  "A":"Alle spelers nemen een slok.","2":"Jij deelt twee slokken uit.","3":"Jij neemt drie slokken.","4":"Iedereen die iets groens draagt, neemt een slok.",
+  "5":"Je linkerbuur neemt een slok.","6":"Je rechterbuur neemt een slok.","7":"Wijs allemaal naar de grond. De laatste neemt een slok.","8":"Vertel een geheim, of neem twee slokken.",
+  "9":"Rijmronde: jij noemt een woord, de rest rijmt om de beurt. Wie hapert, drinkt.","10":"De jongste speler neemt twee slokken.","J":"Verzin een regel voor de rest van het spel. Wie hem overtreedt, drinkt.","Q":"Alle anderen nemen een slok en jij kiest wie nog een extra slok krijgt.","K":"Koning! Iedereen drinkt twee slokken, behalve jij."
+};
