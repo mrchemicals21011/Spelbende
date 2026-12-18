@@ -1,4 +1,4 @@
-// Alle vragen en opdrachten van Lolbank. Pas gerust aan of vul aan.
+// Alle vragen en opdrachten van Spelbende. Pas gerust aan of vul aan.
 var LB = window.LB = {};
 
 // Weetjesrace: [vraag, [antwoorden], index van het goede antwoord]

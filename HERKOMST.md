@@ -1,6 +1,6 @@
 # Herkomst van de inhoud
 
-Dit overzicht hoort bij de inhoud van Lolbank. Per onderdeel staat waar het vandaan komt, en of het eigen werk is of van derden. Vul de kolom "Bevestigd door Sven" in. Het is de basis voor de auteursrechtcheck.
+Dit overzicht hoort bij de inhoud van Spelbende. Per onderdeel staat waar het vandaan komt, en of het eigen werk is of van derden. Vul de kolom "Bevestigd door Sven" in. Het is de basis voor de auteursrechtcheck.
 
 Legenda:
 - **Eigen tekst**: door Sven geschreven (of met AI geholpen, zie de opmerking onderaan).

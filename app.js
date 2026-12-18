@@ -1,4 +1,4 @@
-// Lolbank – één tv-scherm, telefoons als controller. Realtime via Supabase Broadcast.
+// Spelbende – één tv-scherm, telefoons als controller. Realtime via Supabase Broadcast.
 {
 const SB_URL = "https://uzcgzxbojidnntktkcqo.supabase.co";
 const SB_KEY = "sb_publishable_xxTjwOzmP_ln5noprMhNvQ_1h3r5wMG";
@@ -27,13 +27,13 @@ const av = p => `<span class="av" style="background:${esc(p.c)}">${esc((p.n || "
 // ---------- Verbinding ----------
 async function connect(code, onMsg, onStatus) {
   if (LOCAL || !window.supabase) {
-    const bc = new BroadcastChannel("lolbank-" + code);
+    const bc = new BroadcastChannel("spelbende-" + code);
     bc.onmessage = e => onMsg(e.data);
     setTimeout(() => onStatus("ok"), 50);
     return { send: m => bc.postMessage(m) };
   }
   const sb = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 40 } } });
-  const ch = sb.channel("lolbank-" + code, { config: { broadcast: { self: false } } });
+  const ch = sb.channel("spelbende-" + code, { config: { broadcast: { self: false } } });
   ch.on("broadcast", { event: "m" }, ({ payload }) => onMsg(payload));
   ch.subscribe(s => onStatus(s === "SUBSCRIBED" ? "ok" : s));
   return { send: m => ch.send({ type: "broadcast", event: "m", payload: m }).catch(() => {}) };
@@ -166,7 +166,7 @@ async function startHost(resume) {
   }
   H.pl.forEach(p => { p.seen = 0; });
   if (!DEMO) history.replaceState(null, "", location.pathname + (LOCAL ? "?local" : ""));
-  app.innerHTML = `<div class="home"><h1 class="logo">Lolbank</h1><p>Kamer openen…</p></div>`;
+  app.innerHTML = `<div class="home"><h1 class="logo">Spelbende</h1><p>Kamer openen…</p></div>`;
   net = await connect(H.code, onHostMsg, s => { if (s === "ok") { change(); } else if (s !== "SUBSCRIBED") toast("Verbinding: " + s); });
   setInterval(hostTick, 250);
 }
@@ -1051,7 +1051,7 @@ function renderTV() {
     if (g.st === "rev" && g.type !== "draw") stage += `<details><summary class="small" style="cursor:pointer">Tussenstand</summary>${scoreRows(g.pts, g.gain)}</details>`;
     if (g.end) stage = timerHtml() + stage;
   }
-  app.innerHTML = `<div class="tv"><div class="top"><span class="logo">Lolbank</span><span class="code">Code <b>${esc(H.code)}</b></span>
+  app.innerHTML = `<div class="tv"><div class="top"><span class="logo">Spelbende</span><span class="code">Code <b>${esc(H.code)}</b></span>
     <span class="ctrl">${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">${icon("trophy")}Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
     <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>`;
   if (!g) drawQR();
@@ -1477,12 +1477,12 @@ function home() {
       <label class="small" for="jc">Code van het scherm</label><input id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(code || (me && now() - me.t < 12 * 3600e3 ? me.code : ""))}" style="text-transform:uppercase;letter-spacing:6px;font-size:26px">
       <label class="small" for="jn">Jouw naam</label><input id="jn" maxlength="16" autocomplete="nickname" value="${esc(me ? me.n : "")}">
       <button class="co" type="submit">Meedoen ▶</button><p class="err" id="jerr"></p></form>`;
-  const hostCard = `<div class="card"><h2>Op de tv of laptop</h2><p class="small">Open Lolbank op het grote scherm. Iedereen doet mee met de telefoon via de code of QR-code.</p>
+  const hostCard = `<div class="card"><h2>Op de tv of laptop</h2><p class="small">Open Spelbende op het grote scherm. Iedereen doet mee met de telefoon via de code of QR-code.</p>
       <button id="hNew">Nieuw spel starten</button>${canResume ? `<button id="hRes" class="ghost">Doorgaan met kamer ${esc(old.code)}</button>` : ""}</div>`;
   const NAMES = ["Slimme Uil", "Gekke Gans", "Vrolijke Vos", "Dappere Das", "Lieve Lama", "Stoere Stier", "Snelle Slak", "Koele Kikker", "Grappige Giraf", "Blije Beer", "Wilde Wolf", "Zachte Zebra"];
   if (code) {
     const sugg = me && me.n ? me.n : rnd(NAMES);
-    app.innerHTML = `<section class="home"><h1 class="logo">Lolbank</h1>
+    app.innerHTML = `<section class="home"><h1 class="logo">Spelbende</h1>
       <form class="card bigjoin" id="fJoin"><h2>Doe mee!</h2><p class="small">Je doet mee aan het spel op het grote scherm (code ${esc(code)}).</p>
       <label for="jn" class="step">Hoe heet je? Pas de naam aan of laat hem staan.</label>
       <input id="jn" maxlength="16" autocomplete="nickname" value="${esc(sugg)}">
@@ -1494,7 +1494,7 @@ function home() {
     if (me && me.code === code && me.n && now() - me.t < 12 * 3600e3) startPlayer(code, me.n);
     return;
   }
-  app.innerHTML = `<section class="home"><h1 class="logo">Lolbank</h1>
+  app.innerHTML = `<section class="home"><h1 class="logo">Spelbende</h1>
     <p class="tag">Partyspellen voor op de bank. Eén scherm, iedereen speelt mee met de telefoon.</p>
     <div class="choice">${code ? joinCard + hostCard : hostCard + joinCard}</div>
     <p><button id="hDemo" class="ghost">Proefmodus: alles alleen uitproberen op deze telefoon</button></p>

@@ -2,7 +2,7 @@
 
 Copyright © 2026 Sven [volledige naam invullen]. Alle rechten voorbehouden.
 
-Lolbank (de code, de vormgeving, de teksten, de spelopzet, de namen van de spellen en de overige eigen inhoud in deze repository) is het eigen werk van de auteur.
+Spelbende (de code, de vormgeving, de teksten, de spelopzet, de namen van de spellen en de overige eigen inhoud in deze repository) is het eigen werk van de auteur.
 
 ## Wat je mag doen
 

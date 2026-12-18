@@ -1,4 +1,4 @@
-# Lolbank
+# Spelbende
 
 Gratis partyspellen voor de hele familie. Eén scherm (tv of laptop) toont het spel, iedereen speelt mee met de telefoon via een code of QR-code. Geen account of app nodig.
 
