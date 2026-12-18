@@ -20,8 +20,8 @@ Opmerking over het merk: de kop van `lib/qrcode.js` vermeldt dat "QR Code" een g
 
 | Lettertype | Licentie | Commercieel gebruik |
 |---|---|---|
-| Baloo 2 | SIL Open Font License 1.1 | Toegestaan |
-| Nunito | SIL Open Font License 1.1 | Toegestaan |
+| Outfit | SIL Open Font License 1.1 | Toegestaan |
+| DM Sans | SIL Open Font License 1.1 | Toegestaan |
 
 ## Externe diensten en streams (geen bestanden in de repository)
 
