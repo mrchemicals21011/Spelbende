@@ -1184,7 +1184,7 @@ function renderTV() {
   if (g && g.type === "pic") picAfter();
   if (g && g.type === "draw") {
     if (!tvCanvas) { tvCanvas = document.createElement("canvas"); tvCanvas.width = 1200; tvCanvas.height = 900; tvCanvas.className = "board"; }
-    $("#slot").replaceWith(tvCanvas); redrawBoard();
+    const slot = $("#slot"); if (slot) { slot.replaceWith(tvCanvas); redrawBoard(); }
   }
   if (foc && document.getElementById(foc)) document.getElementById(foc).focus();
   hostTick();
@@ -1302,7 +1302,7 @@ app.addEventListener("keydown", e => { if (H && e.target.id === "dAdd" && e.key 
 // =====================================================================
 // TELEFOON / SPELER
 // =====================================================================
-let ME, S = null, pnet, lastKey = "", localEnd = 0, pTimer, sentAns = null;
+let ME, S = null, pnet, lastKey = "", lastPhase = "", localEnd = 0, pTimer, sentAns = null;
 function pid() { const f = qs.get("pid"); if (f) return f; let id = load("lb_pid"); if (!id) { id = Math.random().toString(36).slice(2, 10); save("lb_pid", id); } return id; }
 
 async function startPlayer(code, name) {
@@ -1334,8 +1334,12 @@ function renderPhone0() {
   const sec = S.sec[ME.id], fb = S.fb[ME.id];
   const key = JSON.stringify([g && g.type, g && g.st, g && g.i, done, vip, sec, fb, g && g.type === "who" && g.st === "q" ? S.pl.length : 0, g && g.type === "dice" ? [g.turn, g.rolls, g.order && g.order.length] : 0, g && g.type === "draw" ? g.ok : 0, !g && vip ? 0 : 1, g && [g.writer, g.mode, g.len, g.guesser, g.cur, g.teller, g.describer, g.left, g.cnt, g.turn, g.singer], S.tour, !g ? S.pl.map(p => p.s).join() : 0]);
   const bar = $(".bar1");
-  if (bar) bar.innerHTML = `${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>`;
+  if (bar) bar.innerHTML = `${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>${THEME_BTN()}`;
   if (key === lastKey) return;
+  // Typ je net iets? Dan niet opnieuw tekenen zolang je in dezelfde ronde zit (anders verdwijnt je tekst of je toetsenbord)
+  const ae = document.activeElement, phase = g ? g.type + "|" + g.st + "|" + g.i : "";
+  if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.closest(".main") && phase && phase === lastPhase && !done) { lastKey = key; return; }
+  lastPhase = phase;
   lastKey = key;
   let h = "";
   const wait = t => `<p class="msg">${t}</p>`;
