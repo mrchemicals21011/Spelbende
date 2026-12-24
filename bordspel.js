@@ -3,6 +3,7 @@
 const SB_URL = "https://uzcgzxbojidnntktkcqo.supabase.co";
 const SB_KEY = "sb_publishable_xxTjwOzmP_ln5noprMhNvQ_1h3r5wMG";
 const TVCODE = (new URLSearchParams(location.search).get("tv") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+const PREFCODE = (new URLSearchParams(location.search).get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 const app = document.getElementById("app");
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -248,5 +249,5 @@ function tvStart() {
 }
 
 if (TVCODE) tvStart();
-else { if (D.tv) connectTv(D.tv); renderPhone(); }
+else { connectTv(PREFCODE || D.tv || ""); renderPhone(); }
 }
