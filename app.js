@@ -244,7 +244,7 @@ const nm = id => P(id)?.n || "?";
 function pub() {
   const g = H.g ? Object.fromEntries(Object.entries(H.g).filter(([k]) => k[0] !== "_")) : null;
   return {
-    t: "st", code: H.code, vip: H.vip, tour: H.t ? { final: !!H.t.final, idx: H.t.idx, total: H.t.list.length } : null,
+    t: "st", code: H.code, vip: H.vip, off: H.off || {}, tf: H.tf || 1, kick: H.kick || {}, tl: H.t ? { list: H.t.list, idx: H.t.idx } : null, tour: H.t ? { final: !!H.t.final, idx: H.t.idx, total: H.t.list.length } : null,
     pl: H.pl.map(p => ({ id: p.id, n: p.n, c: p.c, s: p.s, on: online(p), ph: p.phone !== false })),
     g, rem: H.g && H.g.end ? Math.max(0, H.g.end - now()) : null,
     sec: H.g && H.g._sec || {}, fb: H.fb || {}
@@ -256,6 +256,7 @@ function change() { if (H.g && Sfeer.isOpen()) Sfeer.close(); beheerTrack(); ren
 function onHostMsg(m) {
   if (!m || !H) return;
   if (m.t === "hi") {
+    if (H.kick && H.kick[m.pid]) return;
     let p = P(m.pid);
     const name = String(m.n || "Speler").slice(0, 16);
     let changed = false;
@@ -412,9 +413,34 @@ function drawR() {
   clearBoard();
 }
 
+// Host-acties: spellen aan/uit, namen, scores, toevoegen, verwijderen, tijd en toernooivolgorde
+function hostOp(v) {
+  const op = v && v.op;
+  if (op === "off") { H.off = H.off || {}; if (v.on) delete H.off[v.k]; else H.off[v.k] = true; }
+  else if (op === "tf") H.tf = +v.f || 1;
+  else if (op === "rename") {
+    const q = P(v.id); if (!q) return; const t = String(v.n || "").trim().slice(0, 16);
+    if (q.phone === false) { if (t) q.n = t; } else { q.nick = t || null; q.n = q.nick || q.ln || q.n; }
+  }
+  else if (op === "score") { const q = P(v.id); if (q) q.s = Math.max(0, Math.round(+v.s || 0)); }
+  else if (op === "add") { const t = String(v.n || "").trim().slice(0, 16); if (t) H.pl.push({ id: "x" + now(), n: t, c: COLORS[H.pl.length % COLORS.length], s: 0, phone: false }); }
+  else if (op === "kick") {
+    const q = P(v.id); if (!q || q.id === H.vip) return;
+    if (q.phone !== false) { if (H.g) return toast("Verwijder spelers met telefoon pas als het spel klaar is"); H.kick = H.kick || {}; H.kick[q.id] = q.n; }
+    H.pl = H.pl.filter(x => x.id !== q.id);
+  }
+  else if (op === "unkick") { if (H.kick) delete H.kick[v.id]; }
+  else if (op === "tu") {
+    if (!H.t) return; const first = H.t.idx + 1, i = +v.i; if (i < first) return;
+    if (v.x === "x") H.t.list.splice(i, 1);
+    else { const k = i + (+v.d || 0); if (k >= first && k < H.t.list.length) [H.t.list[i], H.t.list[k]] = [H.t.list[k], H.t.list[i]]; }
+  }
+  else if (op === "skip") { if (H.t && H.g) { H.g = null; tourNext(); } }
+}
 function act(p, k, v) {
   const g = H.g;
   const isVip = p.id === H.vip;
+  if (k === "hset" && isVip) { hostOp(v); return change(); }
   if (k === "start" && isVip && !g) return startGame(v);
   if (k === "next" && isVip) return next();
   if (k === "stop" && isVip) return stopAll();
@@ -1589,6 +1615,7 @@ app.addEventListener("keydown", e => { if (H && e.target.id === "dAdd" && e.key 
 // TELEFOON / SPELER
 // =====================================================================
 let ME, S = null, pnet, lastKey = "", lastPhase = "", localEnd = 0, pTimer, sentAns = null;
+let pHost = false, pDraft = {};
 function pid() { const f = qs.get("pid"); if (f) return f; let id = load("lb_pid"); if (!id) { id = Math.random().toString(36).slice(2, 10); save("lb_pid", id); } return id; }
 
 async function startPlayer(code, name) {
@@ -1616,9 +1643,10 @@ function renderPhone() { renderPhone0(); phoneHooks(); }
 function renderPhone0() {
   const g = S.g, me = S.pl.find(p => p.id === ME.id) || { n: ME.n, s: 0, c: "#fff" };
   const vip = S.vip === ME.id;
+  if (S.kick && S.kick[ME.id]) { app.innerHTML = `<div class="ph"><div class="main"><h2>Je bent uit deze kamer gezet</h2><p class="msg">De spelleider heeft je verwijderd. Vraag of je weer mag meedoen.</p></div></div>`; return; }
   const done = g && g.done && g.done.includes(ME.id);
   const sec = S.sec[ME.id], fb = S.fb[ME.id];
-  const key = JSON.stringify([g && g.type, g && g.st, g && g.i, done, vip, sec, fb, g && g.type === "who" && g.st === "q" ? S.pl.length : 0, g && g.type === "dice" ? [g.turn, g.rolls, g.order && g.order.length] : 0, g && g.type === "draw" ? g.ok : 0, !g && vip ? 0 : 1, g && [g.writer, g.mode, g.len, g.guesser, g.cur, g.teller, g.describer, g.left, g.cnt, g.turn, g.singer], S.tour, !g ? S.pl.map(p => p.s).join() : 0]);
+  const key = JSON.stringify([g && g.type, g && g.st, g && g.i, done, vip, sec, fb, g && g.type === "who" && g.st === "q" ? S.pl.length : 0, g && g.type === "dice" ? [g.turn, g.rolls, g.order && g.order.length] : 0, g && g.type === "draw" ? g.ok : 0, !g && vip ? 0 : 1, g && [g.writer, g.mode, g.len, g.guesser, g.cur, g.teller, g.describer, g.left, g.cnt, g.turn, g.singer], S.tour, !g ? S.pl.map(p => p.s).join() : 0, pHost, S.off, S.kick, S.tl, S.tf, S.pl.map(p => p.n + "|" + p.s + "|" + p.ph).join()]);
   const bar = $(".bar1");
   if (bar) bar.innerHTML = `${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>${THEME_BTN()}`;
   if (key === lastKey) return;
@@ -1765,6 +1793,7 @@ function renderPhone0() {
     }
   } else h = wait("Kijk op het scherm.");
   if (vip && g) h += `<button id="pStop" class="ghost" style="margin-top:20px">Spel stoppen (terug naar menu)</button>`;
+  if (vip) h += hostPhone();
   const main = $(".main");
   const prevInput = main && main.querySelector("input:not([type=range])");
   const keep = prevInput && document.activeElement === prevInput ? prevInput.value : null;
@@ -1840,6 +1869,47 @@ app.addEventListener("change", e => {
   const f = e.target.files[0]; if (f.size > 200000) return toast("Dat bestand is te groot.");
   const r = new FileReader(); r.onload = () => { $("#pKlyr").value = String(r.result).replace(/\[\d+:\d+(?:[.:]\d+)?\]/g, "").replace(/\[[a-z]+:[^\]]*\]/gi, "").trim().slice(0, 3000); }; r.readAsText(f);
 });
+// Spelleider-telefoon: host-instellingen (dezelfde acties als op de tv, via hostOp)
+function hostPhone() {
+  if (!pHost) return `<div class="vip" style="margin-top:14px"><button id="pHostOpen" class="ghost">Host-instellingen ★</button></div>`;
+  const kick = S.kick || {}, off = S.off || {}, lobby = !S.g;
+  return `<div class="vip hostp" style="margin-top:14px;text-align:left">
+    <div class="hph"><b>Host-instellingen ★</b><button id="pHostClose" class="ghost sm">Sluiten</button></div>
+    <h3 class="small" style="margin:12px 0 4px">Welke spellen</h3>
+    ${GROUPS.map(x => `<p class="small" style="margin:8px 0 2px"><b>${x.n}</b></p>${x.g.map(k => `<label class="hchk"><input type="checkbox" data-hoff="${k}" ${off[k] ? "" : "checked"}> ${esc(GAMES[k].n)}</label>`).join("")}`).join("")}
+    <h3 class="small" style="margin:12px 0 4px">Spelers</h3>
+    ${S.pl.map(p => `<div class="hrow"><span class="hnm">${esc(p.n)}${p.ph ? "" : " <span class='small'>(zonder telefoon)</span>"}</span>
+      <input data-prn="${esc(p.id)}" value="${esc(pDraft[p.id] !== undefined ? pDraft[p.id] : p.n)}" maxlength="16" aria-label="Naam of bijnaam">
+      <button class="ghost sm" data-hop="rename" data-id="${esc(p.id)}">Bewaar</button>
+      <input type="number" min="0" data-psc="${esc(p.id)}" value="${p.s || 0}" aria-label="Score"><button class="ghost sm" data-hop="score" data-id="${esc(p.id)}">Zet score</button>
+      ${p.id !== S.vip && (p.ph ? lobby : true) ? `<button class="ghost sm" data-hop="kick" data-id="${esc(p.id)}">Verwijder</button>` : ""}</div>`).join("")}
+    <div class="hrow"><input id="pAdd" placeholder="Naam zonder telefoon" maxlength="16"><button class="ghost sm" data-hop="add">Voeg toe</button></div>
+    ${Object.keys(kick).length ? `<h3 class="small" style="margin:12px 0 4px">Uit de kamer gezet</h3>${Object.entries(kick).map(([id, n]) => `<div class="hrow"><span class="hnm">${esc(n)}</span><button class="ghost sm" data-hop="unkick" data-id="${esc(id)}">Terugzetten</button></div>`).join("")}` : ""}
+    <h3 class="small" style="margin:12px 0 4px">Tijd per ronde</h3>
+    <div class="hrow">${[["Kort", 0.6], ["Normaal", 1], ["Lang", 1.6]].map(([n, f]) => `<button class="${(S.tf || 1) === f ? "co" : "ghost"} sm" data-hop="tf" data-f="${f}">${n}</button>`).join("")}</div>
+    ${S.g && S.tl ? `<div class="hrow"><button class="ghost sm" data-hop="skip">Sla dit spel over</button></div>` : ""}
+    ${S.tl ? tourPhone() : ""}
+  </div>`;
+}
+function tourPhone() {
+  const t = S.tl, up = t.list.map((k, j) => j).filter(j => j > t.idx);
+  if (!up.length) return "";
+  return `<h3 class="small" style="margin:12px 0 4px">Volgende spellen in het toernooi</h3>${up.map(j => `<div class="hrow"><span class="hnm">${j - t.idx}. ${esc(GAMES[t.list[j]].n)}</span><button class="ghost sm" data-hop="tu" data-i="${j}" data-d="-1" ${j > t.idx + 1 ? "" : "disabled"} aria-label="Omhoog">↑</button><button class="ghost sm" data-hop="tu" data-i="${j}" data-d="1" ${j < t.list.length - 1 ? "" : "disabled"} aria-label="Omlaag">↓</button><button class="ghost sm" data-hop="tu" data-i="${j}" data-x="x" aria-label="Schrap">✕</button></div>`).join("")}`;
+}
+function hostPhoneClick(b) {
+  const d = b.dataset, id = d.id;
+  if (d.hop === "rename") { if (!(id in pDraft)) return; const v = pDraft[id].trim(); delete pDraft[id]; return send("hset", { op: "rename", id, n: v }); }
+  if (d.hop === "score") { const inp = [...document.querySelectorAll("input[data-psc]")].find(i => i.dataset.psc === id); return send("hset", { op: "score", id, s: inp ? inp.value : 0 }); }
+  if (d.hop === "add") { const v = (($("#pAdd") || {}).value || "").trim(); if (v) send("hset", { op: "add", n: v }); return; }
+  if (d.hop === "kick") return send("hset", { op: "kick", id });
+  if (d.hop === "unkick") return send("hset", { op: "unkick", id });
+  if (d.hop === "tf") return send("hset", { op: "tf", f: +d.f });
+  if (d.hop === "tu") return send("hset", { op: "tu", i: +d.i, d: +d.d || 0, x: d.x || "" });
+  if (d.hop === "skip") return send("hset", { op: "skip" });
+}
+app.addEventListener("input", e => { const t = e.target; if (!H && t.dataset && t.dataset.prn) pDraft[t.dataset.prn] = t.value; });
+app.addEventListener("change", e => { const t = e.target; if (H || !S || !t.dataset || !t.dataset.hoff) return; send("hset", { op: "off", k: t.dataset.hoff, on: t.checked }); });
+
 // telefoon klikken
 app.addEventListener("click", e => {
   if (H || !ME) return;
@@ -1850,6 +1920,8 @@ app.addEventListener("click", e => {
   if (b.dataset.cat) return send("cat", b.dataset.cat);
   if (b.dataset.mode) return send("mode", b.dataset.mode);
   if (b.id === "pGo") return send("go");
+  if (b.id === "pHostOpen" || b.id === "pHostClose") { pHost = b.id === "pHostOpen"; return renderPhone(); }
+  if (b.dataset.hop) return hostPhoneClick(b);
   if (b.id === "pTour") return send("tour");
   if (b.id === "pTourEnd") return send("tourend");
   if (b.id === "pFin") { b.disabled = true; return send("fin"); }
