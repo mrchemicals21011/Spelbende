@@ -190,6 +190,45 @@ const SND = {
 };
 const SNDN = { phone: "Een rinkelende telefoon", doorbell: "Een deurbel", siren: "Een sirene", rain: "Regen", thunder: "Onweer", alarm: "Een wekker", birds: "Vogeltjes", laser: "Een laserpistool", cat: "Een miauwende poes", applause: "Applaus", cash: "Een kassa", bell: "Een kerkklok", horn: "Een autotoeter", microwave: "Een magnetron", dog: "Een blaffende hond" };
 const MEMF = [262, 330, 392, 523];
+// Geluidseffecten, zelf gemaakt met WebAudio (geen opgenomen geluid)
+const SFX = {
+  ok: () => { tone(660, 0, .12, "triangle", .25); tone(990, .1, .25, "triangle", .25); },
+  fout: () => { tone(220, 0, .35, "sawtooth", .12, 140); tone(160, .3, .45, "sawtooth", .12, 100); },
+  win: () => { [[0, 523], [.15, 659], [.3, 784], [.45, 1047]].forEach(([t, f]) => tone(f, t, .35, "triangle", .22)); }
+};
+let sfxKeyT = "", sfxKeyP = "";
+// Tv: goed/fout bij het antwoord en een fanfare als een spel is afgelopen (één keer per ronde)
+function sfxTv(g) {
+  if (!g) return;
+  if ((g.type === "quiz" || g.type === "pic") && g.st === "rev") {
+    const key = "r" + g.gid + g.i; if (sfxKeyT === key) return; sfxKeyT = key;
+    (g.picks && Object.values(g.picks).some(v => v === g.ok) ? SFX.ok : SFX.fout)();
+  } else if (g.st === "end") {
+    const key = "e" + g.gid; if (sfxKeyT === key) return; sfxKeyT = key; SFX.win();
+  }
+}
+// Telefoon: goed of fout, afhankelijk van je eigen antwoord
+function sfxPhone() {
+  const g = S && S.g; if (!g || !ME || !(g.type === "quiz" || g.type === "pic") || g.st !== "rev") return;
+  const key = "p" + g.gid + g.i; if (sfxKeyP === key) return; sfxKeyP = key;
+  (g.picks && g.picks[ME.id] === g.ok ? SFX.ok : SFX.fout)();
+}
+// Live emoji-reacties: spelers sturen een emoji, die zweeft over het tv-scherm
+const REACTS = ["👏", "😂", "🔥", "😱", "❤️", "🎉"];
+const reLast = {};
+function floatEmoji(p, e) {
+  if (!REACTS.includes(e) || now() - (reLast[p.id] || 0) < 350) return;
+  reLast[p.id] = now();
+  let wrap = document.getElementById("reacts");
+  if (!wrap) { wrap = document.createElement("div"); wrap.id = "reacts"; wrap.setAttribute("aria-hidden", "true"); document.body.appendChild(wrap); }
+  while (wrap.childElementCount > 60) wrap.firstElementChild.remove();
+  const el = document.createElement("div"); el.className = "rf";
+  el.style.left = (5 + Math.random() * 85) + "%"; el.style.setProperty("--dx", ((Math.random() - .5) * 120) + "px");
+  el.innerHTML = `${esc(e)}<small style="background:${esc(p.c)}">${esc(p.n)}</small>`;
+  wrap.appendChild(el); setTimeout(() => el.remove(), 3500);
+}
+// Spelers tikken als eerste iets aan: maak het geluid vrij (sommige browsers vragen daarom)
+document.addEventListener("pointerdown", () => { try { ac(); } catch (e) {} }, { once: true });
 
 // ---------- Eigen personages en foto's ----------
 let CH = (load("lb_chars") || []).filter(c => c && typeof c.n === "string");
@@ -441,6 +480,7 @@ function hostOp(v) {
 function act(p, k, v) {
   const g = H.g;
   const isVip = p.id === H.vip;
+  if (k === "re") return floatEmoji(p, v);
   if (k === "hset" && isVip) { hostOp(v); return change(); }
   if (k === "start" && isVip && !g) return startGame(v);
   if (k === "next" && isVip) return next();
@@ -1277,6 +1317,7 @@ function confetti() {
 function renderTV() {
   if (!H) return;
   const g = H.g;
+  sfxTv(H.g);
   const foc = document.activeElement && document.activeElement.id;
   let stage = "", foot = "";
   const nextBtn = (t = "Verder") => `<button id="bNext" class="co">${t} ▶</button>`;
@@ -1660,7 +1701,7 @@ function onPlayerMsg(m) {
   renderPhone();
 }
 
-function renderPhone() { renderPhone0(); phoneHooks(); }
+function renderPhone() { renderPhone0(); phoneHooks(); sfxPhone(); }
 function renderPhone0() {
   const g = S.g, me = S.pl.find(p => p.id === ME.id) || { n: ME.n, s: 0, c: "#fff" };
   const vip = S.vip === ME.id;
@@ -1818,7 +1859,7 @@ function renderPhone0() {
   const main = $(".main");
   const prevInput = main && main.querySelector("input:not([type=range])");
   const keep = prevInput && document.activeElement === prevInput ? prevInput.value : null;
-  app.innerHTML = `<div class="ph"><div class="bar1">${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>${THEME_BTN()}</div><div class="main">${h}</div></div>`;
+  app.innerHTML = `<div class="ph"><div class="bar1">${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>${THEME_BTN()}</div><div class="main">${h}</div><div class="reabar" aria-label="Reageer met een emoji">${REACTS.map(e => `<button class="rebtn" data-re="${e}" aria-label="Stuur ${e}">${e}</button>`).join("")}</div></div>`;
   if (g && g.type === "draw" && g.st === "d" && g.drawer === ME.id) setupPad();
   const inp = $(".main input:not([type=range])");
   if (inp) { if (keep != null) inp.value = keep; if (fb || keep != null) { inp.focus(); inp.select(); } }
@@ -1936,6 +1977,7 @@ app.addEventListener("change", e => { const t = e.target; if (H || !S || !t.data
 app.addEventListener("click", e => {
   if (H || !ME) return;
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.re) { if (S) { ac(); send("re", b.dataset.re); } return; }
   if (b.id === "pBack") { st("lb_me").removeItem("lb_me"); location.href = location.pathname + (LOCAL ? "?local" : ""); return; }
   if (!S) return;
   if (b.dataset.start) return send("start", b.dataset.start);
