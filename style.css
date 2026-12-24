@@ -337,3 +337,8 @@ html[data-theme=light] .gtabs button.sel{background:linear-gradient(180deg,#ffdf
 .cath .cnt{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;background:rgba(255,255,255,.12);font-size:12px;letter-spacing:0;margin-left:6px;color:var(--ink)}
 .warn{margin:-4px 0 12px;padding:10px 14px;border-radius:14px;background:rgba(255,92,122,.14);border:1px solid rgba(255,92,122,.4);font-size:14px;font-weight:500}
 html[data-theme=light] .cath .cnt{background:rgba(29,23,64,.1)}
+
+/* Waar op aarde? (kaart) */
+.geomap{height:min(52vh,460px);width:100%;max-width:900px;margin:8px auto;border-radius:var(--r);overflow:hidden;position:relative;z-index:0}
+.geopin{background:none;border:0}
+.geopin span{display:block;transform:translate(-50%,-100%);padding:3px 9px;border-radius:999px;color:#120d26;font:700 13px/1.2 "DM Sans",sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35)}
