@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Logo-voorbeelden – Spelbende</title>
+<style>
+:root{--bg:#120d26;--ink:#f6f3ff;--mut:#b4acd6;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;padding:32px 24px}
+h1{font-family:Outfit,system-ui,sans-serif;margin:0 0 6px;font-size:30px}
+p.sub{color:var(--mut);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:22px;padding:22px;display:grid;gap:16px;justify-items:center;text-align:center;background:rgba(255,255,255,.03)}
+.card h2{font-family:Outfit,system-ui,sans-serif;font-size:20px;margin:0}
+.card p{margin:0;color:var(--mut);font-size:14px}
+.big{width:200px;height:200px}
+.row{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap}
+.wm{width:min(620px,100%)}
+.light{background:#f4f1ff;color:#1d1740;border-radius:22px;padding:22px;display:grid;justify-items:center;gap:14px}
+.light small{color:#5d5688}
+.label{font-size:13px;color:var(--mut)}
+.round{border-radius:50%}
+.s32{width:32px;height:32px}.s48{width:48px;height:48px}
+.tvbar{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px 20px;width:100%}
+.tvbar .lg{display:flex;align-items:center;gap:12px}
+.tvbar .lg img{width:44px;height:44px}
+.tvbar span.name{font-family:Outfit,system-ui,sans-serif;font-weight:800;font-size:34px;background:linear-gradient(120deg,#ffd23f,#ff5c7a 55%,#8b6cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style>
+</head>
+<body>
+<h1>Spelbende: logo-voorbeelden</h1>
+<p class="sub">Drie richtingen voor het icoon, plus het woordmerk. Alles is een eigen ontwerp in de kleuren van de site.</p>
+
+<div class="grid">
+  <div class="card">
+    <img class="big" src="../icons/icon.svg" alt="Dobbelsteen-icoon">
+    <h2>A. Dobbelsteen</h2>
+    <p>Het spel zelf: vijf ogen op een dobbelsteen. Duidelijk en speels. <strong>Aanbevolen.</strong></p>
+  </div>
+  <div class="card">
+    <img class="big" src="../icons/icon-b-praatbel.svg" alt="Praatbel-icoon">
+    <h2>B. Praatbel</h2>
+    <p>Een bericht met drie stipjes: iedereen praat mee vanaf de telefoon.</p>
+  </div>
+  <div class="card">
+    <img class="big" src="../icons/icon-c-s.svg" alt="S-icoon met confetti">
+    <h2>C. S met confetti</h2>
+    <p>Een grote S met feestelijke confetti rondom. Mooi, maar minder herkenbaar als spel.</p>
+  </div>
+</div>
+
+<div class="grid" style="margin-top:18px">
+  <div class="card">
+    <img class="big round" src="../icons/icon-round.svg" alt="Rond icoon">
+    <h2>Rond (voor cirkel-iconen)</h2>
+    <p>Dezelfde dobbelsteen in een cirkel, bijvoorbeeld voor een avatar of app-lijst.</p>
+  </div>
+  <div class="card">
+    <img class="big" src="../icons/icon-maskable.svg" alt="Maskable icoon" style="border-radius:0">
+    <h2>Vol vierkant (PWA)</h2>
+    <p>Voor Android-iconen die de vorm zelf bijsnijden. Het ogen-deel blijft binnen de veilige zone.</p>
+  </div>
+  <div class="card">
+    <h2>Gebruik in kleine maten</h2>
+    <div class="row">
+      <img class="s48" src="../icons/icon.svg" alt="">
+      <img class="s32" src="../icons/icon.svg" alt="">
+      <img class="s48 round" src="../icons/icon-round.svg" alt="">
+      <img class="s32 round" src="../icons/icon-round.svg" alt="">
+    </div>
+    <p>Zo ziet het eruit als favicon en app-icoon, in groot en klein.</p>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h2>Woordmerk</h2>
+  <img class="wm" src="../icons/wordmerk.svg" alt="Spelbende woordmerk">
+  <div class="light" style="width:100%">
+    <img class="wm" src="../icons/wordmerk-donker.svg" alt="Spelbende woordmerk donker" style="max-width:520px">
+    <small>Donkere versie voor lichte achtergrond</small>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h2>Op het tv-scherm (kop)</h2>
+  <div class="tvbar">
+    <div class="lg"><img src="../icons/icon.svg" alt=""><span class="name">Spelbende</span></div>
+    <span class="label">Code <b style="color:#ffd23f">ABCD</b></span>
+  </div>
+</div>
+</body>
+</html>

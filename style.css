@@ -362,3 +362,9 @@ html[data-theme=light] .cath .cnt{background:rgba(29,23,64,.1)}
 .trow span{flex:1;min-width:120px}
 .trow button{min-height:40px;padding:6px 12px}
 .tedit{margin:12px auto;max-width:560px;background:rgba(255,255,255,.05);border-radius:16px;padding:12px}
+
+/* Logo-icoon */
+.brand-mark{width:96px;height:96px;display:block;filter:drop-shadow(0 10px 24px rgba(139,108,255,.35))}
+.top .brand-top{display:inline-flex;align-items:center;gap:12px}
+.top .brand-top img{width:44px;height:44px;flex:0 0 auto}
+.adm-h{display:flex;align-items:center}
