@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bordspellen bijhouden – Spelbende</title>
+<meta name="description" content="Houd je bordspellen bij op je telefoon en laat de stand live op de tv zien.">
+<meta name="theme-color" content="#120d26">
+<style>
+:root{--bg:#120d26;--card:#1d1640;--ink:#f5f1ff;--mute:#a79ccc;--acc:#ffd23f;--pink:#ff5c7a;--mint:#4ee6b5;--line:#33295a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100vh}
+button,input,select{font:inherit}
+button{background:var(--acc);color:#1a1433;border:0;border-radius:12px;padding:.7em 1em;font-weight:700;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+input,select{background:#0c0820;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:.6em .7em;width:100%}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.2em 0 .6em}
+h2{font-size:1.1rem;margin:.4em 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+.mute{color:var(--mute);font-size:.9rem}
+.tabs{display:flex;gap:6px;margin:8px 0}
+.tabs button{flex:1;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.tabs button.on{background:var(--acc);color:#1a1433;border-color:var(--acc)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{background:var(--line);border-radius:999px;padding:4px 10px;font-size:.9rem;color:var(--ink);font-weight:500}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.big{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.status{font-size:.85rem;color:var(--mute);margin-top:6px}
+.status a{color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1840;color:#fff;font-weight:600;padding:12px 22px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+/* tv */
+.tv{min-height:100vh;padding:4vw;display:flex;flex-direction:column;gap:2.5vh}
+.tv h1{font-size:6vw;margin:0}
+.tv .pl{font-size:3.4vw;padding:1.2vh 0}
+.tv .big{font-size:5vw}
+.tv .mute{font-size:2vw}
+.tv .card{font-size:2.6vw}
+</style>
+</head>
+<body>
+<div id="app" class="wrap"><p>Laden…</p></div>
+<div id="toast"></div>
+<script src="lib/supabase.js"></script>
+<script src="bordspel.js"></script>
+</body>
+</html>

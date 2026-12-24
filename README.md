@@ -29,6 +29,12 @@ Daarnaast is er een **sfeerscherm** met haardvuur, klok, radio (NPO, Qmusic, 538
 2. Iedereen scant de QR-code of gaat naar dezelfde site en vult de code in.
 3. De eerste speler is spelleider (★): speelt mee en kiest de spellen vanaf de telefoon. Klik op de tv op een naam om de ★ aan iemand anders te geven.
 
+## Bordspellen bijhouden
+
+Open `bordspel.html` op je telefoon (bijv. `https://mrchemicals21011.github.io/lolbank/bordspel.html`) om je bordspellen bij te houden: kies een spel, voer de spelers in en noteer de score per ronde. Na afronden komt de partij in de geschiedenis, met een ranglijst per speler. Er zijn 15 voorbeeldspellen; eigen spellen voeg je toe op het tabblad Spellen. Alles blijft in deze browser; met **Exporteer** sla je een bestand op.
+
+Wil je de stand op de tv: vul de tv-code in op je telefoon en open op de tv `bordspel.html?tv=CODE` (de code is dezelfde als de code die je invult).
+
 ## Toernooi
 
 Kies op de tv de knop **Toernooi** (of op de telefoon van de spelleider "5 spellen achter elkaar"). Je speelt meerdere spellen achter elkaar, de punten tellen op, na elk spel komt een tussenstand met bewegende balken en pijltjes, en aan het eind een uitslag met podium, geluid en confetti.
