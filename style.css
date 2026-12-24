@@ -66,6 +66,7 @@ h2.q{font-size:clamp(30px,4.2vw,58px);text-align:center;max-width:24ch;margin:0 
 .timer{height:10px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
 .timer i{display:block;height:100%;background:linear-gradient(90deg,var(--mi),var(--le),var(--co));background-size:100vw 100%;border-radius:99px;transition:width .25s linear}
 .tnum{font-family:Outfit;font-size:28px;color:var(--le);text-align:center}
+.tnum.warn10{color:var(--co);font-weight:700}
 .score{display:grid;gap:10px;max-width:760px;margin:0 auto;width:100%}
 .row{display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:center;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:16px;padding:10px 18px;font-weight:700;font-size:22px}
 .row .pos{font-family:Outfit;color:var(--le);width:1.6em}
