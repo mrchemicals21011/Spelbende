@@ -233,6 +233,7 @@ async function startHost(resume) {
   setInterval(hostTick, 250);
 }
 
+function bordUrl(code) { return new URL("bordspel.html" + (code ? "?code=" + encodeURIComponent(code) : ""), location.href).href; }
 function joinUrl() { return location.origin + location.pathname + "?c=" + H.code + (LOCAL ? "&local" : ""); }
 // Telefoons sturen elke 6 seconden een hartslag. Minder verkeer per kamer, dus ook bij meerdere tv's en veel telefoons.
 const online = p => p.phone !== false && now() - (p.seen || 0) < 20000;
@@ -1418,7 +1419,7 @@ function renderTV() {
   }
   if (g && g.st === "end" && H.t) stage += tourEdit();
   app.innerHTML = `<div class="tv"><div class="top"><span class="logo">Spelbende</span><span class="code">Code <b>${esc(H.code)}</b></span>
-    <span class="ctrl">${THEME_BTN()}<button id="bSet" class="ghost">Instellingen</button>${g && H.t ? `<button id="bSkipT" class="ghost">Sla dit spel over</button>` : ""}${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">${icon("trophy")}Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
+    <span class="ctrl">${THEME_BTN()}<button id="bSet" class="ghost">Instellingen</button><button id="bBord" class="ghost">Bordspellen bijhouden</button>${g && H.t ? `<button id="bSkipT" class="ghost">Sla dit spel over</button>` : ""}${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">${icon("trophy")}Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
     <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>${hostOpen ? hostPanel() : ""}`;
   if (!g) drawQR();
   if (g && g.type === "mem" && g.st === "show") memAnimate();
@@ -1583,6 +1584,7 @@ app.addEventListener("click", e => {
   }
   if (b.id === "bNext") return next();
   if (b.id === "bSfeer") return Sfeer.open();
+  if (b.id === "bBord") return window.open(bordUrl(H.code), "_blank");
   if (b.id === "bMute") { Sfeer.stop(); return renderTV(); }
   if (b.id === "bHome") return stopAll();
   if (b.id === "bTour") { H.tsel = true; H.tlist = []; return renderTV(); }
@@ -1871,10 +1873,11 @@ app.addEventListener("change", e => {
 });
 // Spelleider-telefoon: host-instellingen (dezelfde acties als op de tv, via hostOp)
 function hostPhone() {
-  if (!pHost) return `<div class="vip" style="margin-top:14px"><button id="pHostOpen" class="ghost">Host-instellingen ★</button></div>`;
+  if (!pHost) return `<div class="vip" style="margin-top:14px"><button id="pHostOpen" class="ghost">Host-instellingen ★</button> <button id="pBord" class="ghost">Bordspellen bijhouden</button></div>`;
   const kick = S.kick || {}, off = S.off || {}, lobby = !S.g;
   return `<div class="vip hostp" style="margin-top:14px;text-align:left">
     <div class="hph"><b>Host-instellingen ★</b><button id="pHostClose" class="ghost sm">Sluiten</button></div>
+    <p class="small" style="margin:8px 0"><button id="pBord" class="ghost">Bordspellen bijhouden</button></p>
     <h3 class="small" style="margin:12px 0 4px">Welke spellen</h3>
     ${GROUPS.map(x => `<p class="small" style="margin:8px 0 2px"><b>${x.n}</b></p>${x.g.map(k => `<label class="hchk"><input type="checkbox" data-hoff="${k}" ${off[k] ? "" : "checked"}> ${esc(GAMES[k].n)}</label>`).join("")}`).join("")}
     <h3 class="small" style="margin:12px 0 4px">Spelers</h3>
@@ -1920,6 +1923,7 @@ app.addEventListener("click", e => {
   if (b.dataset.cat) return send("cat", b.dataset.cat);
   if (b.dataset.mode) return send("mode", b.dataset.mode);
   if (b.id === "pGo") return send("go");
+  if (b.id === "pBord") return window.open(bordUrl(ME.code), "_blank");
   if (b.id === "pHostOpen" || b.id === "pHostClose") { pHost = b.id === "pHostOpen"; return renderPhone(); }
   if (b.dataset.hop) return hostPhoneClick(b);
   if (b.id === "pTour") return send("tour");
@@ -2048,7 +2052,7 @@ function home() {
       <label class="small" for="jn">Jouw naam</label><input id="jn" maxlength="16" autocomplete="nickname" value="${esc(me ? me.n : "")}">
       <button class="co" type="submit">Meedoen ▶</button><p class="err" id="jerr"></p></form>`;
   const hostCard = `<div class="card"><h2>Op de tv of laptop</h2><p class="small">Open Spelbende op het grote scherm. Iedereen doet mee met de telefoon via de code of QR-code.</p>
-      <button id="hNew">Nieuw spel starten</button>${canResume ? `<button id="hRes" class="ghost">Doorgaan met kamer ${esc(old.code)}</button>` : ""}</div>`;
+      <button id="hNew">Nieuw spel starten</button><button id="hBord" class="ghost">Bordspellen bijhouden</button>${canResume ? `<button id="hRes" class="ghost">Doorgaan met kamer ${esc(old.code)}</button>` : ""}</div>`;
   const NAMES = ["Slimme Uil", "Gekke Gans", "Vrolijke Vos", "Dappere Das", "Lieve Lama", "Stoere Stier", "Snelle Slak", "Koele Kikker", "Grappige Giraf", "Blije Beer", "Wilde Wolf", "Zachte Zebra"];
   if (code) {
     const sugg = me && me.n ? me.n : rnd(NAMES);
@@ -2071,6 +2075,7 @@ function home() {
     <div class="games">${Object.values(GAMES).map(g => `<span>${g.n}</span>`).join("")}</div>
     <p class="small">Gratis, zonder account. Werkt het best met 2 tot 10 spelers.</p></section>`;
   $("#hNew").onclick = () => startHost(false);
+  $("#hBord").onclick = () => { location.href = new URL("bordspel.html", location.href).href; };
   $("#hDemo").onclick = () => { location.href = location.pathname + "?demo&local"; };
   if ($("#hRes")) $("#hRes").onclick = () => startHost(true);
   $("#fJoin").onsubmit = e => {
