@@ -1,6 +1,17 @@
 // Alle vragen en opdrachten van Spelbende. Pas gerust aan of vul aan.
 var LB = window.LB = {};
 
+// Kinderfilter: exacte tekst van vragen en kaarten die alleen voor volwassenen zijn. Voeg er gerust regels aan toe.
+LB.volw = [
+  "seks in een tent",
+  "naakt zwemmen in de sloot",
+  "een open relatie",
+  "een stuk of zes Jägerbommen",
+  "stiekem rondjes lopen in mijn ondergoed",
+  "Na vijf biertjes begon ik opeens ___.",
+  "Ik heb nog nooit een SMS gestuurd terwijl ik dronken was en er spijt van had."
+];
+
 // Weetjesrace: [vraag, [antwoorden], index van het goede antwoord]
 LB.quiz = [
   ["Wat is de hoofdstad van Australië?", ["Sydney", "Melbourne", "Canberra", "Perth"], 2],
