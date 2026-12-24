@@ -245,7 +245,7 @@ const nm = id => P(id)?.n || "?";
 function pub() {
   const g = H.g ? Object.fromEntries(Object.entries(H.g).filter(([k]) => k[0] !== "_")) : null;
   return {
-    t: "st", code: H.code, vip: H.vip, off: H.off || {}, tf: H.tf || 1, pz: !!(H.g && H.g._pz), hc: H.hc || {}, kick: H.kick || {}, tl: H.t ? { list: H.t.list, idx: H.t.idx } : null, tour: H.t ? { final: !!H.t.final, idx: H.t.idx, total: H.t.list.length } : null,
+    t: "st", code: H.code, vip: H.vip, off: H.off || {}, tf: H.tf || 1, pz: !!(H.g && H.g._pz), hc: H.hc || {}, tm: H.tm || {}, kick: H.kick || {}, tl: H.t ? { list: H.t.list, idx: H.t.idx } : null, tour: H.t ? { final: !!H.t.final, idx: H.t.idx, total: H.t.list.length } : null,
     pl: H.pl.map(p => ({ id: p.id, n: p.n, c: p.c, s: p.s, on: online(p), ph: p.phone !== false })),
     g, rem: H.g && H.g.end ? Math.max(0, H.g.end - now()) : null,
     sec: H.g && H.g._sec || {}, fb: H.fb || {}
@@ -314,6 +314,23 @@ function pick(key, arr, n) {
 // Handicap: per speler een vermenigvuldiger op de punten (1 = gewoon, 1.5 of 2 = extra punten)
 const hcf = id => (H && H.hc && H.hc[id]) || 1;
 const HC_LBL = { 1: "uit", 1.5: "1,5× punten", 2: "2× punten" };
+// Teams: alleen om samen te tellen op het scherm; de spelregels van de spellen blijven per speler
+const TEAMS = [["Rood", "#ff5d73"], ["Blauw", "#5cc8ff"], ["Groen", "#4ee6b5"]];
+const teamOf = id => (H && H.tm && H.tm[id] !== undefined) ? H.tm[id] : -1;
+function randomTeams(n = 2) {
+  const ids = shuffle(H.pl.map(p => p.id));
+  H.tm = {}; ids.forEach((id, i) => { H.tm[id] = i % n; });
+}
+function teamHtml() {
+  if (!H.tm || !Object.keys(H.tm).length) return "";
+  const rows = TEAMS.map(([n, c], i) => {
+    const mem = H.pl.filter(p => teamOf(p.id) === i);
+    if (!mem.length) return "";
+    const tot = mem.reduce((a, p) => a + (p.s || 0), 0);
+    return `<div class="trow2"><b style="color:${c}">${n}</b> <span>${fmt(tot)} punten</span> <span class="small">${esc(mem.map(p => p.n).join(", "))}</span></div>`;
+  }).join("");
+  return `<div class="teams" style="margin:10px 0">${rows}</div>`;
+}
 function addPts(id, n) { const p = P(id); if (!p) return; n = Math.round(n * hcf(id)); p.s += n; H.g.pts[id] = (H.g.pts[id] || 0) + n; H.g.gain[id] = (H.g.gain[id] || 0) + n; }
 function timed(ms) { const f = (H && H.tf) || 1; H.g.end = now() + ms * f; H.g.dur = ms * f; H.g._w10 = false; }
 // Pauze: de deadlines van het spel schuiven mee met de pauze, zodat de resterende tijd gelijk blijft
@@ -1319,6 +1336,7 @@ function renderTV() {
         <div class="small">Lukt scannen niet? Ga naar <b>${esc(joinUrl().replace(/^https?:\/\//, "").replace(/\?.*/, ""))}</b> en typ de code:</div>
         <div class="bigcode">${esc(H.code)}</div>
         <h3 style="font-size:24px;margin-top:8px">Spelers (${phonePl().length})</h3>
+        ${teamHtml()}
         ${H.pl.length ? chips(H.pl) + `<p class="small">Klik op een naam om die persoon spelleider (★) te maken.</p>` : `<p class="small">Nog niemand. Scan de QR-code om mee te doen!</p>`}
         <div class="setup" style="width:100%"><input id="meName" placeholder="Zelf meespelen op dit scherm? Naam" maxlength="16" value="${esc(meNameDraft)}"><button id="meGo" class="ghost">Speel zelf mee op dit scherm</button></div>
       </div>
@@ -1544,7 +1562,9 @@ function hostPanel() {
       <section class="card"><h3>Spelers, namen en scores</h3>
         ${H.pl.map(p => `<div class="hrow">${av(p)}<input data-rn="${esc(p.id)}" value="${esc(rnDraft[p.id] !== undefined ? rnDraft[p.id] : (p.nick || p.n))}" maxlength="16" aria-label="Naam of bijnaam voor ${esc(p.n)}">
           <button class="ghost sm" data-rnsave="${esc(p.id)}">Bewaar naam</button>${p.nick ? `<button class="ghost sm" data-rnreset="${esc(p.id)}">Eigen naam</button>` : ""}
-          <input type="number" min="0" data-sc="${esc(p.id)}" value="${p.s || 0}" aria-label="Score van ${esc(p.n)}"><button class="ghost sm" data-scset="${esc(p.id)}">Zet score</button> <button class="ghost sm" data-hc="${esc(p.id)}" title="Handicap: extra punten voor deze speler">Handicap: ${HC_LBL[(H.hc || {})[p.id] || 1]}</button></div>`).join("") || `<p class="small">Nog niemand.</p>`}
+          <input type="number" min="0" data-sc="${esc(p.id)}" value="${p.s || 0}" aria-label="Score van ${esc(p.n)}"><button class="ghost sm" data-scset="${esc(p.id)}">Zet score</button> <button class="ghost sm" data-hc="${esc(p.id)}" title="Handicap: extra punten voor deze speler">Handicap: ${HC_LBL[(H.hc || {})[p.id] || 1]}</button> <button class="ghost sm" data-tm="${esc(p.id)}">Team: ${teamOf(p.id) < 0 ? "geen" : TEAMS[teamOf(p.id)][0]}</button></div>`).join("") || `<p class="small">Nog niemand.</p>`}
+        <div class="hrow"><button id="bTeamRnd" class="ghost sm">Willekeurige teams (2)</button><button id="bTeamOff" class="ghost sm">Teams uit</button></div>
+        <p class="small">Teams tellen de punten van hun spelers bij elkaar op. Tik op een speler om het team te wisselen.</p>
         <div class="hrow"><input id="hAdd" placeholder="Naam zonder telefoon" maxlength="16"><button class="ghost sm" id="hAddB">Voeg toe</button></div>
         <p class="small">Een bijnaam verandert alleen wat op het scherm staat. De telefoon van de speler houdt zijn eigen naam.</p>
       </section>
@@ -1572,6 +1592,9 @@ function hostClick(b) {
   if (b.id === "bSetClose") { hostOpen = false; renderTV(); return true; }
   if (b.id === "bSkipT") { if (H.t) { H.g = null; tourNext(); } return true; }
   if (b.id === "bPause") { pauseToggle(); return true; }
+  if (b.id === "bTeamRnd") { randomTeams(); change(); return true; }
+  if (b.id === "bTeamOff") { H.tm = {}; change(); return true; }
+  if (d.tm) { H.tm = H.tm || {}; const cur = H.tm[d.tm]; const nx = cur === undefined ? 0 : cur + 1; if (nx >= TEAMS.length) delete H.tm[d.tm]; else H.tm[d.tm] = nx; change(); return true; }
   if (d.hc) { H.hc = H.hc || {}; const steps = [1, 1.5, 2], cur = H.hc[d.hc] || 1; const nx = steps[(steps.indexOf(cur) + 1) % steps.length]; if (nx === 1) delete H.hc[d.hc]; else H.hc[d.hc] = nx; change(); return true; }
   if (b.id === "hAddB") { const v = (($("#hAdd") || {}).value || "").trim().slice(0, 16); if (v) { H.pl.push({ id: "x" + now(), n: v, c: COLORS[H.pl.length % COLORS.length], s: 0, phone: false }); change(); } return true; }
   if (d.tf) { H.tf = +d.tf; change(); return true; }
