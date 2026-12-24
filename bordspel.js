@@ -1,0 +1,252 @@
+// Spelbende – bordspel-tracker. Scores bijhouden op de telefoon, de stand live op de tv (?tv=CODE).
+{
+const SB_URL = "https://uzcgzxbojidnntktkcqo.supabase.co";
+const SB_KEY = "sb_publishable_xxTjwOzmP_ln5noprMhNvQ_1h3r5wMG";
+const TVCODE = (new URLSearchParams(location.search).get("tv") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+const app = document.getElementById("app");
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const TYPES = { punten: "Hoogste score wint", laagste: "Laagste score wint", samen: "Samen winnen of verliezen", winnaar: "Alleen de winnaar" };
+const isScore = t => t === "punten" || t === "laagste";
+// Voorbeeldlijst; eigen spellen voeg je toe op het tabblad Spellen.
+const PRESETS = [
+  ["Catan", "punten"], ["Ticket to Ride", "punten"], ["Carcassonne", "punten"], ["Rummikub", "punten"],
+  ["Uno", "laagste"], ["Monopoly", "punten"], ["Azul", "punten"], ["Wingspan", "punten"],
+  ["Pandemic", "samen"], ["Scrabble", "punten"], ["Qwirkle", "punten"], ["Dixit", "punten"],
+  ["7 Wonders", "punten"], ["Stratego", "winnaar"], ["Mens-erger-je-niet", "winnaar"]
+];
+
+// Alles staat in deze browser (localStorage). Tv-weergave krijgt de stand via Supabase Broadcast.
+let D = { games: [], matches: [], names: [], active: null, tv: "", seeded: false };
+try { Object.assign(D, JSON.parse(localStorage.getItem("sb_bord")) || {}); } catch (e) {}
+if (!D.seeded) { D.games = PRESETS.map(([name, type]) => ({ id: uid(), name, type })); D.seeded = true; }
+
+let TAB = "partij", FILTER = "alle", chan = null, toastT;
+let R = { active: null, last: null, got: false };
+
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2400); }
+function save() { try { localStorage.setItem("sb_bord", JSON.stringify(D)); } catch (e) {} sendState(); }
+const game = id => D.games.find(g => g.id === id);
+const total = (m, pid) => m.rounds.reduce((s, r) => s + (Number(r[pid]) || 0), 0);
+function standing(m) {
+  if (isScore(m.gtype)) return m.players.map(p => ({ n: p.n, id: p.id, v: total(m, p.id) })).sort((a, b) => m.gtype === "laagste" ? a.v - b.v : b.v - a.v);
+  return m.players.map(p => ({ n: p.n, id: p.id, v: "" }));
+}
+function winnersOf(m) {
+  if (m.gtype === "winnaar") return m.win ? [m.win] : [];
+  if (m.gtype === "samen") return m.res === "gewonnen" ? m.players.map(p => p.id) : [];
+  if (!m.rounds.length) return [];
+  const s = standing(m);
+  const best = s[0].v;
+  return s.filter(r => r.v === best).map(r => r.id);
+}
+const canFinish = m => isScore(m.gtype) ? m.rounds.length > 0 : m.gtype === "winnaar" ? !!m.win : !!m.res;
+function rememberNames(list) { D.names = [...new Set([...list, ...D.names])].slice(0, 30); }
+
+// ---------- Verbinding met de tv ----------
+// Supabase Broadcast (zoals de spelbende-app); zonder internet valt het terug op BroadcastChannel in dezelfde browser.
+let SB = null;
+function openChan(code, onMsg) {
+  const name = "spelbende-bord-" + code;
+  if (!window.supabase) {
+    const bc = new BroadcastChannel(name);
+    bc.onmessage = e => onMsg(e.data);
+    return { send: m => bc.postMessage(m) };
+  }
+  SB = SB || supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 20 } } });
+  const ch = SB.channel(name, { config: { broadcast: { self: false } } });
+  let ready = false; const queue = [];
+  ch.on("broadcast", { event: "m" }, ({ payload }) => onMsg(payload));
+  ch.subscribe(s => { if (s === "SUBSCRIBED") { ready = true; queue.splice(0).forEach(p => ch.send(p).catch(() => {})); } });
+  const send = m => { const p = { type: "broadcast", event: "m", payload: m }; if (ready) ch.send(p).catch(() => {}); else queue.push(p); };
+  return { send };
+}
+function snapshot() {
+  const l = D.matches[0];
+  return { t: "state", active: D.active, last: l ? { gname: l.gname, outcome: l.outcome } : null };
+}
+function sendState() { if (chan) chan.send(snapshot()); }
+function connectTv(code) {
+  chan = code ? openChan(code, m => { if (m && m.t === "hi") sendState(); }) : null;
+  D.tv = code;
+  save();
+}
+
+// ---------- Telefoon ----------
+function tab(id, label) { return `<button class="${TAB === id ? "on" : ""}" data-act="tab" data-t="${id}">${label}</button>`; }
+
+function renderPhone() {
+  app.className = "wrap";
+  app.innerHTML = `<h1>Bordspellen</h1>
+    <div class="row"><input id="tvcode" placeholder="Tv-code, bijv. KDMT" value="${esc(D.tv)}" maxlength="8" autocapitalize="characters"><button class="ghost" data-act="tvcode">Verbind</button></div>
+    <div class="status">${D.tv ? `Tv-stand: <a href="?tv=${esc(D.tv)}">open de tv-weergave</a>` : "Vul de code van de tv in om de stand daar live te tonen."}</div>
+    <div class="tabs">${tab("partij", "Partij")}${tab("spellen", "Spellen")}${tab("hist", "Geschiedenis")}</div>
+    ${TAB === "partij" ? viewPartij() : TAB === "spellen" ? viewSpellen() : viewHist()}`;
+}
+
+function viewPartij() {
+  const m = D.active;
+  if (!m) {
+    const opts = D.games.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
+    const chips = D.names.map(n => `<button class="chip" data-act="chip" data-n="${esc(n)}">${esc(n)}</button>`).join("");
+    return `<div class="card"><h2>Nieuwe partij</h2>
+      ${D.games.length ? "" : `<p class="mute">Voeg eerst een spel toe op het tabblad Spellen.</p>`}
+      <label class="mute">Spel</label><select id="gsel">${opts}</select>
+      <label class="mute" style="display:block;margin-top:10px">Spelers (komma-gescheiden)</label>
+      <input id="pnames" placeholder="Sven, Anna, Opa">
+      <div class="chips">${chips}</div>
+      <button data-act="start" style="width:100%;margin-top:6px">Start partij</button></div>`;
+  }
+  const head = `<div class="card"><div class="row"><div><div class="mute">${esc(TYPES[m.gtype])}</div><h2>${esc(m.gname)}</h2></div><button class="ghost" data-act="cancel">Weggooien</button></div>`;
+  let body;
+  if (isScore(m.gtype)) {
+    const head1 = `<tr><th>Ronde</th>${m.players.map(p => `<th class="num">${esc(p.n)}</th>`).join("")}</tr>`;
+    const rows = m.rounds.map((r, i) => `<tr><td>${i + 1}</td>${m.players.map(p => `<td class="num">${Number(r[p.id]) || 0}</td>`).join("")}</tr>`).join("");
+    const tot = `<tr><th>Totaal</th>${m.players.map(p => `<th class="num">${total(m, p.id)}</th>`).join("")}</tr>`;
+    body = `<div style="overflow-x:auto"><table>${head1}${rows}${tot}</table></div>
+      <h2 style="margin-top:14px">Ronde ${m.rounds.length + 1}</h2>
+      ${m.players.map(p => `<div class="pl"><span>${esc(p.n)}</span><input type="number" inputmode="numeric" data-pid="${p.id}" placeholder="0" style="width:40%"></div>`).join("")}
+      <div class="row" style="margin-top:10px"><button data-act="round">Ronde opslaan</button>${m.rounds.length ? `<button class="ghost" data-act="undo">Ronde ongedaan</button>` : ""}</div>`;
+  } else if (m.gtype === "winnaar") {
+    body = `<h2>Wie wint?</h2>` + m.players.map(p => `<button class="${m.win === p.id ? "" : "ghost"}" style="width:100%;margin:4px 0" data-act="win" data-pid="${p.id}">${esc(p.n)}</button>`).join("");
+  } else {
+    body = `<h2>Hoe ging het?</h2><div class="row"><button class="${m.res === "gewonnen" ? "" : "ghost"}" data-act="res" data-v="gewonnen">Gewonnen</button><button class="${m.res === "verloren" ? "" : "ghost"}" data-act="res" data-v="verloren">Verloren</button></div>`;
+  }
+  return head + body + `</div><button ${canFinish(m) ? "" : "disabled"} data-act="finish" style="width:100%">Partij afronden</button>`;
+}
+
+function viewSpellen() {
+  const list = D.games.slice().sort((a, b) => a.name.localeCompare(b.name, "nl")).map(g => {
+    const n = D.matches.filter(m => m.gid === g.id).length;
+    return `<div class="pl"><div><b>${esc(g.name)}</b><div class="mute">${esc(TYPES[g.type])} · ${n} partij${n === 1 ? "" : "en"}</div></div><button class="ghost" data-act="delgame" data-id="${g.id}">Verwijder</button></div>`;
+  }).join("");
+  const types = Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  return `<div class="card"><h2>Nieuw spel toevoegen</h2>
+      <input id="gname" placeholder="Naam van het spel" maxlength="40">
+      <select id="gtype" style="margin-top:8px">${types}</select>
+      <button data-act="addgame" style="width:100%;margin-top:10px">Toevoegen</button></div>
+    <div class="card"><h2>Mijn spellen</h2>${list || `<p class="mute">Nog geen spellen.</p>`}</div>`;
+}
+
+function viewHist() {
+  const fin = D.matches.filter(m => FILTER === "alle" || m.gid === FILTER);
+  const opts = `<option value="alle">Alle spellen</option>` + D.games.map(g => `<option value="${g.id}" ${FILTER === g.id ? "selected" : ""}>${esc(g.name)}</option>`).join("");
+  const S = {};
+  fin.forEach(m => m.players.forEach(p => {
+    const k = p.n.trim().toLowerCase();
+    S[k] = S[k] || { n: p.n, p: 0, w: 0 };
+    S[k].p++;
+    if ((m.winners || []).includes(p.id)) S[k].w++;
+  }));
+  const rank = Object.values(S).sort((a, b) => b.w - a.w || a.p - b.p).map(s => `<tr><td>${esc(s.n)}</td><td class="num">${s.p}</td><td class="num">${s.w}</td><td class="num">${Math.round(100 * s.w / s.p)}%</td></tr>`).join("");
+  const hist = fin.slice(0, 30).map(m => `<div class="pl"><div><b>${esc(m.gname)}</b><div class="mute">${new Date(m.endAt).toLocaleDateString("nl-NL")} · ${esc(m.players.map(p => p.n).join(", "))}</div></div><div style="text-align:right">🏆 ${esc(m.outcome)}${isScore(m.gtype) ? `<div class="mute">${standing(m).map(r => `${esc(r.n)} ${r.v}`).join(" · ")}</div>` : ""}</div></div>`).join("");
+  return `<div class="card"><label class="mute">Spel</label><select id="hfilter">${opts}</select></div>
+    <div class="card"><h2>Ranglijst</h2>${rank ? `<table><tr><th>Speler</th><th class="num">Partijen</th><th class="num">Winst</th><th class="num">%</th></tr>${rank}</table>` : `<p class="mute">Nog geen afgeronde partijen.</p>`}</div>
+    <div class="card"><h2>Partijen</h2>${hist || `<p class="mute">Nog geen partijen.</p>`}</div>
+    <div class="row"><button class="ghost" data-act="export">Exporteer alle gegevens</button></div>`;
+}
+
+function finishMatch() {
+  const m = D.active;
+  if (!m || !canFinish(m)) return;
+  const w = winnersOf(m);
+  const names = w.map(id => m.players.find(p => p.id === id).n);
+  let outcome;
+  if (m.gtype === "samen") outcome = m.res === "gewonnen" ? "Samen gewonnen" : "Samen verloren";
+  else if (!names.length) outcome = "Gelijkspel";
+  else outcome = (w.length > 1 ? "Gelijk: " : "") + names.join(" & ");
+  rememberNames(m.players.map(p => p.n));
+  D.matches.unshift({ ...m, done: true, winners: w, winNames: names, outcome, endAt: Date.now() });
+  D.active = null;
+  save();
+  toast("Partij opgeslagen");
+  renderPhone();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({ games: D.games, matches: D.matches }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "spelbende-bordspellen.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === "tab") { TAB = b.dataset.t; return renderPhone(); }
+  if (act === "tvcode") {
+    const code = ($("#tvcode").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    connectTv(code); toast(code ? "Verbonden met tv-code " + code : "Tv-verbinding uit");
+    return renderPhone();
+  }
+  if (act === "chip") {
+    const i = $("#pnames"); const n = b.dataset.n;
+    i.value = i.value.trim() ? i.value.trim() + ", " + n : n;
+    return;
+  }
+  if (act === "start") {
+    const g = game($("#gsel")?.value);
+    if (!g) return toast("Voeg eerst een spel toe");
+    const names = [...new Set($("#pnames").value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean))];
+    if (!names.length) return toast("Vul minstens één speler in");
+    D.active = { id: uid(), gid: g.id, gname: g.name, gtype: g.type, players: names.map(n => ({ id: uid(), n })), rounds: [], win: null, res: null, at: Date.now() };
+    save(); return renderPhone();
+  }
+  if (act === "round") {
+    const vals = {};
+    document.querySelectorAll("input[data-pid]").forEach(i => { vals[i.dataset.pid] = Number(i.value) || 0; });
+    D.active.rounds.push(vals); save(); return renderPhone();
+  }
+  if (act === "undo") { D.active.rounds.pop(); save(); return renderPhone(); }
+  if (act === "win") { D.active.win = b.dataset.pid; save(); return renderPhone(); }
+  if (act === "res") { D.active.res = b.dataset.v; save(); return renderPhone(); }
+  if (act === "cancel") { if (confirm("Deze partij weggooien?")) { D.active = null; save(); renderPhone(); } return; }
+  if (act === "finish") return finishMatch();
+  if (act === "addgame") {
+    const name = $("#gname").value.trim();
+    if (!name) return toast("Geef het spel een naam");
+    D.games.push({ id: uid(), name, type: $("#gtype").value }); save(); toast("Spel toegevoegd"); return renderPhone();
+  }
+  if (act === "delgame") {
+    if (!confirm("Dit spel verwijderen? Eerdere partijen blijven staan.")) return;
+    D.games = D.games.filter(g => g.id !== b.dataset.id); save(); return renderPhone();
+  }
+  if (act === "export") return exportData();
+});
+app.addEventListener("change", e => { if (e.target.id === "hfilter") { FILTER = e.target.value; renderPhone(); } });
+
+// ---------- Tv-weergave (?tv=CODE) ----------
+function renderTv() {
+  const a = R.active, l = R.last;
+  let h = `<div class="tv">`;
+  if (a) {
+    h += `<div class="mute">Nu aan het spelen · ${esc(TYPES[a.gtype])}</div><h1>${esc(a.gname)}</h1>`;
+    if (isScore(a.gtype)) {
+      h += `<div class="mute">Ronde ${a.rounds.length + 1}</div>` + standing(a).map(r => `<div class="pl"><span>${esc(r.n)}</span><span class="big">${r.v}</span></div>`).join("");
+    } else {
+      const who = a.gtype === "winnaar"
+        ? (a.win ? "Winnaar: " + esc((a.players.find(p => p.id === a.win) || {}).n) : "Wie wint er?")
+        : (a.res ? (a.res === "gewonnen" ? "Gewonnen!" : "Verloren") : "Hoe gaat het?");
+      h += `<div class="big">${who}</div>` + a.players.map(p => `<div class="pl"><span>${esc(p.n)}</span></div>`).join("");
+    }
+  } else if (!R.got) h += `<h1>Spelbende</h1><p class="mute">Wacht op de telefoon…</p>`;
+  else h += `<h1>Geen partij bezig</h1>`;
+  if (l) h += `<div class="card"><div class="mute">Laatste partij: ${esc(l.gname)}</div><div class="big">${esc(l.outcome)}</div></div>`;
+  app.className = "";
+  app.innerHTML = h + `</div>`;
+}
+function tvStart() {
+  chan = openChan(TVCODE, m => { if (m && m.t === "state") { R = { active: m.active, last: m.last, got: true }; renderTv(); } });
+  const hi = () => chan.send({ t: "hi" });
+  hi();
+  setInterval(hi, 15000);
+  renderTv();
+}
+
+if (TVCODE) tvStart();
+else { if (D.tv) connectTv(D.tv); renderPhone(); }
+}
