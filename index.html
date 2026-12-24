@@ -17,6 +17,8 @@ addEventListener("storage",apply);
 document.addEventListener("DOMContentLoaded",apply);apply();})();
 </script>
 <meta name="theme-color" content="#120d26">
+<link rel="manifest" href="manifest.webmanifest">
+<script>(function(){try{var d=document.documentElement,g=function(k){return localStorage.getItem(k)};if(g("lb_size")==="large")d.classList.add("big");if(g("lb_contrast")==="on")d.classList.add("hc");}catch(e){}})();</script>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -24,6 +26,7 @@ document.addEventListener("DOMContentLoaded",apply);apply();})();
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="style.css?v=bord2">
+<link rel="stylesheet" href="access.css">
 </head>
 <body>
 <div id="app">
@@ -31,13 +34,16 @@ document.addEventListener("DOMContentLoaded",apply);apply();})();
     <img class="brand-mark" src="icons/icon.svg" alt="" width="96" height="96">
     <h1 class="logo">Spelbende</h1>
     <p class="tag">Partyspellen voor op de bank. Eén scherm, iedereen speelt mee met de telefoon.</p>
-    <p>Laden…</p>
+    <p data-i18n="loading">Laden…</p>
   </section>
 </div>
 <div id="toast"></div>
 <script src="lib/supabase.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="content.js"></script>
+<script src="i18n.js"></script>
+<script src="tv.js"></script>
 <script src="app.js?v=bord2"></script>
+<script>if("serviceWorker"in navigator&&location.protocol.indexOf("http")===0){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
 </html>
