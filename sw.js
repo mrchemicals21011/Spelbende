@@ -6,7 +6,7 @@ const CACHE = "spelbende-" + VERSION;
 const SHELL = [
   "./", "index.html", "style.css", "access.css", "content.js", "app.js", "i18n.js", "tv.js",
   "lib/supabase.js", "lib/qrcode.js", "manifest.webmanifest",
-  "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"
+  "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/icon.svg"
 ];
 
 self.addEventListener("install", e => {
