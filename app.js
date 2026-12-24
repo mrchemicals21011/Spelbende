@@ -151,7 +151,7 @@ const ICONS = {
   trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/>'
 };
 const icon = k => `<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ""}</svg>`;
-const THEME_BTN = () => `<button class="themebtn ghost" data-theme-toggle aria-label="Licht of donker thema" title="Licht of donker thema"><svg class="svg tsun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><svg class="svg tmoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>`;
+const THEME_BTN = () => `<button class="themebtn ghost" data-theme-toggle aria-label="${LB.t('theme')}" title="${LB.t('theme')}"><svg class="svg tsun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><svg class="svg tmoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>`;
 document.addEventListener("click", e => { if (e.target.closest("[data-theme-toggle]")) window.lbTheme(); });
 const ROUNDS = { dance: 3, quiz: 10, hits: 10, est: 8, who: 8, bluff: 5, me: 6, mem: 6, fill: 6, pic: 8 };
 
@@ -191,6 +191,45 @@ const SND = {
 };
 const SNDN = { phone: "Een rinkelende telefoon", doorbell: "Een deurbel", siren: "Een sirene", rain: "Regen", thunder: "Onweer", alarm: "Een wekker", birds: "Vogeltjes", laser: "Een laserpistool", cat: "Een miauwende poes", applause: "Applaus", cash: "Een kassa", bell: "Een kerkklok", horn: "Een autotoeter", microwave: "Een magnetron", dog: "Een blaffende hond" };
 const MEMF = [262, 330, 392, 523];
+// Geluidseffecten, zelf gemaakt met WebAudio (geen opgenomen geluid)
+const SFX = {
+  ok: () => { tone(660, 0, .12, "triangle", .25); tone(990, .1, .25, "triangle", .25); },
+  fout: () => { tone(220, 0, .35, "sawtooth", .12, 140); tone(160, .3, .45, "sawtooth", .12, 100); },
+  win: () => { [[0, 523], [.15, 659], [.3, 784], [.45, 1047]].forEach(([t, f]) => tone(f, t, .35, "triangle", .22)); }
+};
+let sfxKeyT = "", sfxKeyP = "";
+// Tv: goed/fout bij het antwoord en een fanfare als een spel is afgelopen (één keer per ronde)
+function sfxTv(g) {
+  if (!g) return;
+  if ((g.type === "quiz" || g.type === "pic") && g.st === "rev") {
+    const key = "r" + g.gid + g.i; if (sfxKeyT === key) return; sfxKeyT = key;
+    (g.picks && Object.values(g.picks).some(v => v === g.ok) ? SFX.ok : SFX.fout)();
+  } else if (g.st === "end") {
+    const key = "e" + g.gid; if (sfxKeyT === key) return; sfxKeyT = key; SFX.win();
+  }
+}
+// Telefoon: goed of fout, afhankelijk van je eigen antwoord
+function sfxPhone() {
+  const g = S && S.g; if (!g || !ME || !(g.type === "quiz" || g.type === "pic") || g.st !== "rev") return;
+  const key = "p" + g.gid + g.i; if (sfxKeyP === key) return; sfxKeyP = key;
+  (g.picks && g.picks[ME.id] === g.ok ? SFX.ok : SFX.fout)();
+}
+// Live emoji-reacties: spelers sturen een emoji, die zweeft over het tv-scherm
+const REACTS = ["👏", "😂", "🔥", "😱", "❤️", "🎉"];
+const reLast = {};
+function floatEmoji(p, e) {
+  if (!REACTS.includes(e) || now() - (reLast[p.id] || 0) < 350) return;
+  reLast[p.id] = now();
+  let wrap = document.getElementById("reacts");
+  if (!wrap) { wrap = document.createElement("div"); wrap.id = "reacts"; wrap.setAttribute("aria-hidden", "true"); document.body.appendChild(wrap); }
+  while (wrap.childElementCount > 60) wrap.firstElementChild.remove();
+  const el = document.createElement("div"); el.className = "rf";
+  el.style.left = (5 + Math.random() * 85) + "%"; el.style.setProperty("--dx", ((Math.random() - .5) * 120) + "px");
+  el.innerHTML = `${esc(e)}<small style="background:${esc(p.c)}">${esc(p.n)}</small>`;
+  wrap.appendChild(el); setTimeout(() => el.remove(), 3500);
+}
+// Spelers tikken als eerste iets aan: maak het geluid vrij (sommige browsers vragen daarom)
+document.addEventListener("pointerdown", () => { try { ac(); } catch (e) {} }, { once: true });
 
 // ---------- Eigen personages en foto's ----------
 let CH = (load("lb_chars") || []).filter(c => c && typeof c.n === "string");
@@ -227,7 +266,7 @@ async function startHost(resume) {
   H.since = H.since || now();
   H.avond = H.avond || { start: now(), games: [] }; H.rec = H.rec || { s: "gezellig", a: "kind" };
   if (!DEMO) history.replaceState(null, "", location.pathname + (LOCAL ? "?local" : ""));
-  app.innerHTML = `<div class="home"><h1 class="logo">Spelbende</h1><p>Kamer openen…</p></div>`;
+  app.innerHTML = `<div class="home"><img class="brand-mark" src="icons/icon.svg" alt="" width="96" height="96"><h1 class="logo">Spelbende</h1><p>Kamer openen…</p></div>`;
   if (!BEH.on) { BEH.on = true; beheerConnect(); setInterval(beheerHb, 5000); }
   net = await connect(H.code, onHostMsg, s => { if (s === "ok") { change(); } else if (s !== "SUBSCRIBED") { toast("Verbinding: " + s); logEv("verbinding", "Verbindingsfout: " + s); } });
   logEv("kamer", "Kamer " + H.code + " geopend");
@@ -416,6 +455,29 @@ const gOn = k => !(H && H.off && H.off[k]);
 const TOUR_OK = () => Object.keys(GAMES).filter(k => !DRINK.has(k) && k !== "dice" && k !== "karaoke" && gOn(k));
 const tourRank = () => H.pl.filter(p => p.phone !== false).map(p => ({ p, s: p.s })).sort((a, b) => b.s - a.s);
 const rankMap = () => Object.fromEntries(tourRank().map((x, i) => [x.p.id, i]));
+// Thema-avonden: voorgeprogrammeerde toernooien. De spelleider kan de volgorde daarna nog aanpassen.
+const THEMES = {
+  kerst: { n: "Kerstavond", d: "Kerstquiz, kersthits en gezellige raadjes", g: ["quiz", "hits", "pic", "est", "fill"] },
+  verjaardag: { n: "Verjaardag", d: "Feestelijke spellen over de jarige en de gasten", g: ["cap", "fill", "who", "draw", "me"] },
+  spelletjes: { n: "Spelletjesmiddag", d: "Een brede mix van spellen", g: ["quiz", "mem", "bluff", "who", "est", "taboo"] }
+};
+const themeList = k => THEMES[k].g.filter(x => TOUR_OK().includes(x) && GAMES[x].min <= phonePl().length);
+// Serie en bonussen: het snelste goede antwoord krijgt +200, en elke 3 goede antwoorden op rij +300
+function streakBonus(g) {
+  g.streak = g.streak || {}; g.bon = {};
+  const goed = Object.entries(g._ans).filter(([, a]) => a.v === g.ok).sort((a, b) => a[1].ms - b[1].ms);
+  H.pl.forEach(p => { const a = g._ans[p.id]; g.streak[p.id] = a && a.v === g.ok ? (g.streak[p.id] || 0) + 1 : 0; });
+  if (goed.length) { addPts(goed[0][0], 200); g.bon[goed[0][0]] = "snelste antwoord +200"; }
+  goed.forEach(([id]) => { const s = g.streak[id]; if (s >= 3 && s % 3 === 0) { addPts(id, 300); g.bon[id] = (g.bon[id] ? g.bon[id] + ", " : "") + "serie van " + s + " +300"; } });
+}
+function bonHtml(g) {
+  const items = Object.entries(g.bon || {}).map(([id, l]) => `<span class="bonchip">${esc(nm(id))}: ${esc(l)}</span>`);
+  return items.length ? `<div class="bonlist">${items.join("")}</div>` : "";
+}
+function bonPhone(g) {
+  const mine = g.bon && g.bon[ME.id], s = (g.streak && g.streak[ME.id]) || 0;
+  return (mine ? `<p class="msg" style="padding:6px">Bonus: ${esc(mine)}</p>` : "") + (s >= 2 ? `<p class="msg" style="padding:6px">Serie van ${s} goede antwoorden op rij!</p>` : "");
+}
 function tourRandom(n = 5) { const n0 = phonePl().length; return shuffle(TOUR_OK().filter(k => GAMES[k].min <= n0)).slice(0, n); }
 function tourStart(list) {
   list = (list || []).filter(k => GAMES[k]);
@@ -541,6 +603,7 @@ function hostOp(v) {
 function act(p, k, v) {
   const g = H.g;
   const isVip = p.id === H.vip;
+  if (k === "re") return floatEmoji(p, v);
   if (k === "hset" && isVip) { hostOp(v); return change(); }
   if (k === "start" && isVip && !g) return startGame(v);
   if (k === "next" && isVip) return next();
@@ -651,6 +714,7 @@ function timeUp() {
   if ((g.type === "quiz" || g.type === "pic") && g.st === "q") {
     g.ok = g.type === "quiz" ? g._items[g.i][2] : g._ok; g.picks = {};
     Object.entries(g._ans).forEach(([id, a]) => { g.picks[id] = a.v; if (a.v === g.ok) addPts(id, 500 + Math.round(500 * Math.max(0, 1 - a.ms / T.quiz))); });
+    streakBonus(g);
     g.st = "rev";
   } else if (g.type === "hits" && g.st === "q") {
     const s = g._items[g.i]; g.y = s[2]; g.picks = { ...g._ans };
@@ -1397,17 +1461,19 @@ function confetti() {
 function renderTV() {
   if (!H) return;
   const g = H.g;
+  sfxTv(H.g);
   const foc = document.activeElement && document.activeElement.id;
   let stage = "", foot = "";
   const nextBtn = (t = "Verder") => `<button id="bNext" class="co">${t} ▶</button>`;
   if (!g && H.t && H.t.final) {
     const r = tourRank(), top = r.slice(0, 3);
     const pc = (i, cls) => top[i] ? `<div class="pc ${cls}" style="--d:${cls === "p1" ? 3.2 : cls === "p2" ? 1.8 : 0.5}s"><div class="pcn">${av(top[i].p)}<b>${esc(top[i].p.n)}</b><span>${fmt(top[i].s)}</span></div><div class="pcb" style="background:${esc(top[i].p.c)}"><em>${i + 1}</em></div></div>` : "";
-    stage = `<canvas id="conf"></canvas><h2 class="q ceremony">Toernooi afgelopen!</h2><div class="pod3">${pc(1, "p2")}${pc(0, "p1")}${pc(2, "p3")}</div>${r.length > 3 ? boardHtml(r.slice(3), null, 4) : ""}`;
+    stage = `<canvas id="conf"></canvas><h2 class="q ceremony">Toernooi afgelopen!</h2>${r[0] ? `<p class="mvp">Man van de avond: <b>${esc(r[0].p.n)}</b> 🏆</p>` : ""}<div class="pod3">${pc(1, "p2")}${pc(0, "p1")}${pc(2, "p3")}</div>${r.length > 3 ? boardHtml(r.slice(3), null, 4) : ""}`;
     foot = `<span style="flex:1"></span><button id="tDone" class="co">Terug naar de spellen ▶</button>`;
   } else if (!g && H.tsel) {
     stage = `<h2 class="q">Toernooi: kies de spellen</h2><p class="sub">Tik de spellen aan in de volgorde waarin je ze wilt spelen. De punten tellen op.</p>
       <div class="gl">${TOUR_OK().map(k => { const i = H.tlist.indexOf(k), x = GAMES[k], bad = x.min > phonePl().length; return `<button class="gc ${i >= 0 ? "picked" : ""}" data-tg="${k}" ${bad ? "disabled" : ""}><span class="ic">${i >= 0 ? i + 1 : icon(k)}</span><h3>${x.n}</h3><p>${bad ? `Minstens ${x.min} spelers nodig` : x.d}</p></button>`; }).join("")}</div>
+      <div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button class="ghost" data-theme="${k}" title="${esc(t.d)}">Thema: ${esc(t.n)}</button>`).join("")}</div>
       ${tordHtml()}<div class="ctrl"><button id="tRand" class="mi">Verras me (5 spellen)</button><button id="tStart" class="co" ${H.tlist.length ? "" : "disabled"}>Start toernooi (${H.tlist.length}) ▶</button><button id="tCancel" class="ghost">Annuleren</button></div>`;
   } else if (!g) {
     stage = `<div class="lobby">
@@ -1458,6 +1524,7 @@ function renderTV() {
     if (g.type === "quiz" || g.type === "pic") {
       stage = head + `<h2 class="q">${esc(g.q)}</h2>${g.type === "pic" ? picVisual(g) : ""}
         <div class="opts">${g.opts.map((o, i) => `<div class="opt o${i} ${g.st === "rev" && i !== g.ok ? "dim" : ""}"><span class="sh">${SH[i]}</span>${esc(o)}${g.st === "rev" ? `<span class="who">${Object.entries(g.picks).filter(([, v]) => v === i).map(([id]) => esc(nm(id))).join(", ")}</span>` : ""}</div>`).join("")}</div>`;
+      if (g.st === "rev") stage += bonHtml(g);
     } else if (g.type === "est") {
       stage = head + `<h2 class="q">${esc(g.q)}</h2>` + (g.st === "rev" ? `<div class="bigans">${fmt(g.a)} ${esc(g.unit)}</div>
         <div class="reslist">${Object.entries(g.picks).sort((a, b) => Math.abs(a[1] - g.a) - Math.abs(b[1] - g.a)).map(([id, v]) => `<div class="res"><span>${esc(nm(id))}</span><span>${fmt(v)}${g.gain[id] ? ` <span class="gain">+${fmt(g.gain[id])}</span>` : ""}</span></div>`).join("")}</div>` : `<p class="sub">Vul je schatting in op je telefoon${g.unit ? " (in " + esc(g.unit) + ")" : ""}.</p>`);
@@ -1563,7 +1630,7 @@ function renderTV() {
     if (g.end) stage = timerHtml() + stage;
   }
   if (g && g.st === "end" && H.t) stage += tourEdit();
-  app.innerHTML = `<div class="tv"><div class="top"><span class="logo">Spelbende</span><span class="code">Code <b>${esc(H.code)}</b></span>
+  app.innerHTML = `<div class="tv"><div class="top"><span class="logo brand-top"><img src="icons/icon.svg" alt="" width="44" height="44">Spelbende</span><span class="code">Code <b>${esc(H.code)}</b></span>
     <span class="ctrl">${THEME_BTN()}<button id="bSet" class="ghost">Instellingen</button><button id="bBord" class="ghost">Bordspellen bijhouden</button>${g && H.t ? `<button id="bSkipT" class="ghost">Sla dit spel over</button>` : ""}${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bAvond" class="ghost">Avond &amp; ranglijst</button><button id="bTour" class="co">${icon("trophy")}Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
     <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>${hostOpen ? hostPanel() : ""}${avondOpen ? avondPanel() : ""}`;
   if (!g) drawQR();
@@ -1774,6 +1841,7 @@ app.addEventListener("click", e => {
   if (b.id === "bTour") { H.tsel = true; H.tlist = []; return renderTV(); }
   if (b.dataset.tg) { const k = b.dataset.tg, i = H.tlist.indexOf(k); if (i >= 0) H.tlist.splice(i, 1); else H.tlist.push(k); return renderTV(); }
   if (b.id === "tRand") { H.tlist = tourRandom(5); return renderTV(); }
+  if (b.dataset.theme) { H.tlist = themeList(b.dataset.theme); toast(THEMES[b.dataset.theme].n + ": " + H.tlist.length + " spellen gekozen"); return renderTV(); }
   if (b.id === "tCancel") { H.tsel = false; return renderTV(); }
   if (b.id === "tStart") return tourStart(H.tlist);
   if (b.id === "tDone") { H.t = null; return change(); }
@@ -1825,7 +1893,7 @@ function onPlayerMsg(m) {
   renderPhone();
 }
 
-function renderPhone() { renderPhone0(); phoneHooks(); }
+function renderPhone() { renderPhone0(); phoneHooks(); sfxPhone(); }
 function renderPhone0() {
   const g = S.g, me = S.pl.find(p => p.id === ME.id) || { n: ME.n, s: 0, c: "#fff" };
   const vip = S.vip === ME.id;
@@ -1847,7 +1915,7 @@ function renderPhone0() {
   const vipNext = vip ? `<div class="vip"><span class="small">Jij bent de spelleider ★</span><button id="pNext" class="co">Verder ▶</button></div>` : "";
   if (!g) {
     h = wait(`Je doet mee! Kijk op het grote scherm.`) + uitdagingHtml() + `<div class="vip"><button id="pBordSp" class="co">Bordspellen bijhouden</button></div>`;
-    if (S.tour && S.tour.final) { const r = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = r.findIndex(p => p.id === ME.id) + 1; h = `<h2>Toernooi afgelopen!</h2>` + wait(`Jij werd nummer ${pos} van ${r.length} met ${fmt(me.s)} punten.`) + (vip ? `<button id="pTourEnd" class="co">Terug naar de spellen ▶</button>` : ""); }
+    if (S.tour && S.tour.final) { const r = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = r.findIndex(p => p.id === ME.id) + 1; h = `<h2>Toernooi afgelopen!</h2>` + wait(`Jij werd nummer ${pos} van ${r.length} met ${fmt(me.s)} punten.`) + (r[0] ? wait(r[0].id === ME.id ? "Jij bent de man van de avond!" : `Man van de avond: ${esc(r[0].n)}`) : "") + (vip ? `<button id="pTourEnd" class="co">Terug naar de spellen ▶</button>` : ""); }
     else if (vip) h += `<button id="pTour" class="mi" style="min-height:72px;font-size:20px">Toernooi: 5 spellen achter elkaar</button>`;
     if (vip && !g) h += `<div class="vip"><b>Spotify Jam</b><p class="small" style="margin:4px 0 8px">Start de Jam in de Spotify-app, kopieer de link en zet hem op de tv. Gasten scannen dan de QR-code.</p><div style="display:flex;gap:8px"><input id="pJam" placeholder="Plak de Jam-link" style="flex:1"><button id="pJamB" class="ghost">Zet op tv</button></div></div>`;
     if (vip && !(S.tour && S.tour.final)) h += `<div class="vip"><b>Of kies één spel ★</b>${GROUPS.map(x => `<h3 class="cath">${x.n}</h3>${x.warn ? `<p class="warn">${x.warn}</p>` : ""}<div class="gl">${x.g.filter(gOn).map(k => `<button class="gc" data-start="${k}"><h3>${GAMES[k].n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
@@ -1987,8 +2055,9 @@ function renderPhone0() {
   if (vip) h += hostPhone();
   const main = $(".main");
   const prevInput = main && main.querySelector("input:not([type=range])");
+  if (g && (g.type === "quiz" || g.type === "pic") && g.st === "rev") h += bonPhone(g);
   const keep = prevInput && document.activeElement === prevInput ? prevInput.value : null;
-  app.innerHTML = `<div class="ph"><div class="bar1">${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>${THEME_BTN()}</div><div class="main">${h}</div></div>`;
+  app.innerHTML = `<div class="ph"><div class="bar1">${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>${THEME_BTN()}</div><div class="main">${h}</div><div class="reabar" aria-label="Reageer met een emoji">${REACTS.map(e => `<button class="rebtn" data-re="${e}" aria-label="Stuur ${e}">${e}</button>`).join("")}</div></div>`;
   if (g && g.type === "draw" && g.st === "d" && g.drawer === ME.id) setupPad();
   const inp = $(".main input:not([type=range])");
   if (inp) { if (keep != null) inp.value = keep; if (fb || keep != null) { inp.focus(); inp.select(); } }
@@ -2111,6 +2180,7 @@ app.addEventListener("change", e => { const t = e.target; if (H || !S || !t.data
 app.addEventListener("click", e => {
   if (H || !ME) return;
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.re) { if (S) { ac(); send("re", b.dataset.re); } return; }
   if (b.id === "pBack") { st("lb_me").removeItem("lb_me"); location.href = location.pathname + (LOCAL ? "?local" : ""); return; }
   if (!S) return;
   if (b.dataset.start) return send("start", b.dataset.start);
@@ -2242,34 +2312,36 @@ function home() {
   const me = load("lb_me");
   const old = load("lb_host");
   const canResume = old && now() - old.saved < 12 * 3600e3;
-  const joinCard = `<form class="card" id="fJoin"><h2>Meedoen met je telefoon</h2>
-      <label class="small" for="jc">Code van het scherm</label><input id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(code || (me && now() - me.t < 12 * 3600e3 ? me.code : ""))}" style="text-transform:uppercase;letter-spacing:6px;font-size:26px">
-      <label class="small" for="jn">Jouw naam</label><input id="jn" maxlength="16" autocomplete="nickname" value="${esc(me ? me.n : "")}">
-      <button class="co" type="submit">Meedoen ▶</button><p class="err" id="jerr"></p></form>`;
-  const hostCard = `<div class="card"><h2>Op de tv of laptop</h2><p class="small">Open Spelbende op het grote scherm. Iedereen doet mee met de telefoon via de code of QR-code.</p>
-      <button id="hNew">Nieuw spel starten</button><button id="hBord" class="ghost">Bordspellen bijhouden</button>${canResume ? `<button id="hRes" class="ghost">Doorgaan met kamer ${esc(old.code)}</button>` : ""}</div>`;
+  const joinCard = `<form class="card" id="fJoin"><h2>${LB.t("joinTitle")}</h2>
+      <label class="small" for="jc">${LB.t("codeLabel")}</label><input id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(code || (me && now() - me.t < 12 * 3600e3 ? me.code : ""))}" style="text-transform:uppercase;letter-spacing:6px;font-size:26px">
+      <label class="small" for="jn">${LB.t("nameLabel")}</label><input id="jn" maxlength="16" autocomplete="nickname" value="${esc(me ? me.n : "")}">
+      <button class="co" type="submit">${LB.t("join")}</button><p class="err" id="jerr"></p></form>`;
+  const hostCard = `<div class="card"><h2>${LB.t("hostTitle")}</h2><p class="small">${LB.t("hostText")}</p>
+      <button id="hNew">${LB.t("newGame")}</button><button id="hBord" class="ghost">${LB.t("boardGames")}</button>${canResume ? `<button id="hRes" class="ghost">${LB.t("resume", { code: esc(old.code) })}</button>` : ""}</div>`;
   const NAMES = ["Slimme Uil", "Gekke Gans", "Vrolijke Vos", "Dappere Das", "Lieve Lama", "Stoere Stier", "Snelle Slak", "Koele Kikker", "Grappige Giraf", "Blije Beer", "Wilde Wolf", "Zachte Zebra"];
   if (code) {
     const sugg = me && me.n ? me.n : rnd(NAMES);
-    app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><h1 class="logo">Spelbende</h1>
-      <form class="card bigjoin" id="fJoin"><h2>Doe mee!</h2><p class="small">Je doet mee aan het spel op het grote scherm (code ${esc(code)}).</p>
-      <label for="jn" class="step">Hoe heet je? Pas de naam aan of laat hem staan.</label>
+    app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><img class="brand-mark" src="icons/icon.svg" alt="" width="96" height="96"><h1 class="logo">Spelbende</h1>
+      <form class="card bigjoin" id="fJoin"><h2>${LB.t("joinHi")}</h2><p class="small">${LB.t("joinFor", { code: esc(code) })}</p>
+      <label for="jn" class="step">${LB.t("askName")}</label>
       <input id="jn" maxlength="16" autocomplete="nickname" value="${esc(sugg)}">
       <input id="jc" type="hidden" value="${esc(code)}">
-      <button class="co bigbtn" type="submit">Meedoen ▶</button><p class="err" id="jerr"></p>
-      <p class="small"><a href="${location.pathname}" style="color:var(--mut)">Verkeerde code? Terug</a></p></form></section>`;
+      <button class="co bigbtn" type="submit">${LB.t("join")}</button><p class="err" id="jerr"></p>
+      <p class="small"><a href="${location.pathname}" style="color:var(--mut)">${LB.t("wrongCode")}</a></p></form></section>`;
     const jn = $("#jn"); jn.onfocus = () => jn.select();
-    $("#fJoin").onsubmit = e => { e.preventDefault(); const n = jn.value.trim(); if (!n) return $("#jerr").textContent = "Vul een naam in."; startPlayer(code, n.slice(0, 16)); };
+    $("#fJoin").onsubmit = e => { e.preventDefault(); const n = jn.value.trim(); if (!n) return $("#jerr").textContent = LB.t("enterName"); startPlayer(code, n.slice(0, 16)); };
     if (me && me.code === code && me.n && now() - me.t < 12 * 3600e3) startPlayer(code, me.n);
     return;
   }
-  app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><h1 class="logo">Spelbende</h1>
-    <p class="tag">Partyspellen voor op de bank. Eén scherm, iedereen speelt mee met de telefoon.</p>
+  app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><img class="brand-mark" src="icons/icon.svg" alt="" width="96" height="96"><h1 class="logo">Spelbende</h1>
+    <p class="tag">${LB.t("tag")}</p>
     <div class="choice">${code ? joinCard + hostCard : hostCard + joinCard}</div>
-    <a class="card" href="bordspel.html" style="display:block;text-decoration:none;color:inherit;margin:16px auto;max-width:520px;text-align:center;border:2px solid #ffd23f"><h2 style="margin:4px 0">🎲 Bordspellen bijhouden</h2><p class="small" style="margin:4px 0">Scores van je bordspellen op je telefoon, de stand op de tv. Tik hier.</p></a>
-    <p><button id="hDemo" class="ghost">Proefmodus: alles alleen uitproberen op deze telefoon</button></p>
+    <a class="card" href="bordspel.html" style="display:block;text-decoration:none;color:inherit;margin:16px auto;max-width:520px;text-align:center;border:2px solid #ffd23f"><h2 style="margin:4px 0">🎲 ${LB.t("boardGames")}</h2><p class="small" style="margin:4px 0">${LB.t("bordDesc")}</p></a>
+    <p><button id="hDemo" class="ghost">${LB.t("demo")}</button></p>
     <div class="games">${Object.values(GAMES).map(g => `<span>${g.n}</span>`).join("")}</div>
-    <p class="small">Gratis, zonder account. Werkt het best met 2 tot 10 spelers.</p></section>`;
+    <p class="small">${LB.t("footer")}</p>
+    ${LB.prefsHtml()}</section>`;
+  LB.wirePrefs(app, home);
   $("#hNew").onclick = () => startHost(false);
   $("#hBord").onclick = () => { location.href = new URL("bordspel.html", location.href).href; };
   $("#hDemo").onclick = () => { location.href = location.pathname + "?demo&local"; };
