@@ -1012,7 +1012,10 @@ const Sfeer = (() => {
         <form id="sfSpot" class="sf-spot"><input id="sfUrl" placeholder="Plak een Spotify-link (playlist, album of nummer)"><button>Afspelen</button></form>
         <p class="small" style="margin:0">Spotify speelt volledige nummers als je in deze browser bent ingelogd bij Spotify, anders alleen fragmenten.</p>
         <div id="sfEmbed"></div>
-      </div></div>`;
+        <form id="sfJamForm" class="sf-spot"><input id="sfJam" placeholder="Plak de link van je Spotify Jam"><button>Toon QR</button></form>
+        <p class="small" style="margin:0">Start de Jam in de Spotify-app, kopieer de link en plak die hier. Gasten scannen de QR-code op de tv.</p>
+      </div></div>
+    <div id="sfJamQR" class="sf-jam" hidden></div>`;
   document.body.appendChild(lay);
   const audio = new Audio(); audio.preload = "none";
   let raf = 0, open = false, radio = -1, spot = load("lb_spot") || "";
@@ -1116,6 +1119,17 @@ const Sfeer = (() => {
   });
   lay.querySelector("#sfSpot").onsubmit = e => { e.preventDefault(); spot = lay.querySelector("#sfUrl").value.trim(); save("lb_spot", spot); audio.pause(); setEmbed(); if (!lay.querySelector("iframe")) toast("Dat lijkt geen Spotify-link"); };
   lay.querySelector("#sfUrl").value = spot; setEmbed();
+  // Spotify Jam: de host plakt de link, de tv toont een QR-code om mee te doen
+  function setJam(url) {
+    const box = lay.querySelector("#sfJamQR");
+    if (!url || !/^https:\/\/(open\.spotify\.com|spotify\.link)\//.test(url) || !window.qrcode) { box.hidden = true; box.innerHTML = ""; return false; }
+    const q = qrcode(0, "M"); q.addData(url); q.make();
+    box.innerHTML = `<div>${q.createSvgTag({ cellSize: 6, margin: 0, scalable: true })}</div><div>Scan om mee te doen aan de Spotify Jam</div>`;
+    const sv = box.querySelector("svg"); if (sv) { sv.removeAttribute("width"); sv.removeAttribute("height"); }
+    box.hidden = false; return true;
+  }
+  lay.querySelector("#sfJamForm").onsubmit = e => { e.preventDefault(); const u = lay.querySelector("#sfJam").value.trim(); if (!setJam(u)) return toast("Dat lijkt geen Spotify-link"); save("lb_jam", u); };
+  const jam0 = load("lb_jam") || ""; lay.querySelector("#sfJam").value = jam0; setJam(jam0);
   const api = {
     open() { open = true; lay.hidden = false; size(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); lay.querySelector("#sfCode").textContent = H ? "Zin in een spel? Code " + H.code : ""; try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} },
     close() { open = false; lay.hidden = true; cancelAnimationFrame(raf); if (H) renderTV(); },

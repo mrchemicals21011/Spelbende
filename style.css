@@ -342,3 +342,7 @@ html[data-theme=light] .cath .cnt{background:rgba(29,23,64,.1)}
 .geomap{height:min(52vh,460px);width:100%;max-width:900px;margin:8px auto;border-radius:var(--r);overflow:hidden;position:relative;z-index:0}
 .geopin{background:none;border:0}
 .geopin span{display:block;transform:translate(-50%,-100%);padding:3px 9px;border-radius:999px;color:#120d26;font:700 13px/1.2 "DM Sans",sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+
+/* Spotify Jam: QR-code op het sfeerscherm */
+.sf-jam{position:absolute;right:24px;bottom:96px;background:#fff;color:#120d26;padding:12px;border-radius:16px;text-align:center;font:700 14px/1.3 "DM Sans",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:220px}
+.sf-jam svg{width:190px;height:190px;display:block;margin:0 auto 6px}
