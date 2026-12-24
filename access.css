@@ -1,0 +1,33 @@
+/* Spelbende – toegankelijkheid: grotere letters, hoog contrast, zichtbare focus, geen hover-afhankelijkheid. */
+
+/* Grotere letters: de hele pagina wordt 25% groter (zie html.big, ingesteld in het startscherm). */
+html.big #app, html.big #toast { zoom: 1.25; }
+
+/* Hoog contrast: zwart/wit, duidelijke randen, geen transparante vlakken. */
+html.hc { --bg: #000; --bg2: #000; --ink: #fff; --mut: #fff; --line: #fff; --sh: none; }
+html.hc body { background: #000 !important; color: #fff; }
+html.hc .card { background: #000; border: 2px solid #fff; backdrop-filter: none; }
+html.hc button { box-shadow: none; border: 2px solid #000; background: #ffe600; color: #000; }
+html.hc button.ghost { background: #000; color: #fff; border-color: #fff; }
+html.hc a { color: inherit; text-decoration: underline; }
+html.hc summary { color: inherit; }
+html.hc[data-theme=light] { --bg: #fff; --bg2: #fff; --ink: #000; --mut: #000; --line: #000; }
+html.hc[data-theme=light] body { background: #fff !important; color: #000; }
+html.hc[data-theme=light] .card { background: #fff; border-color: #000; }
+html.hc[data-theme=light] button.ghost { background: #fff; color: #000; border-color: #000; }
+
+/* Zichtbare focus voor toetsenbord en afstandsbediening. */
+:focus-visible { outline: 4px solid #ffd23f; outline-offset: 3px; }
+html[data-theme=light] :focus-visible { outline-color: #5b2bff; }
+
+/* Op apparaten zonder muis (tv, tablet) geen hover-effecten die vastlopen. */
+@media (hover: none) {
+  button:hover, .gc:hover { transform: none; filter: none; }
+}
+
+/* Taalkeuze en toegankelijkheid op het startscherm. */
+.prefs { max-width: 520px; margin: 8px auto; text-align: left; }
+.prefs summary { cursor: pointer; font-weight: 700; font-size: 18px; min-height: 44px; display: flex; align-items: center; }
+.prefs select { width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.08); border: 1px solid var(--line); }
+.prefs .check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 18px; cursor: pointer; }
+.prefs .check input { width: 24px; height: 24px; accent-color: var(--le); }
