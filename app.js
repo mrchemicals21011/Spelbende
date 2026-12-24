@@ -364,6 +364,7 @@ function act(p, k, v) {
   if (k === "start" && isVip && !g) return startGame(v);
   if (k === "next" && isVip) return next();
   if (k === "stop" && isVip) return stopAll();
+  if (k === "jam" && isVip) { const u = typeof v === "string" ? v.trim() : ""; H.jam = /^https:\/\/(open\.spotify\.com|spotify\.link)\//.test(u) ? u : ""; Sfeer.setJam(H.jam); toast(H.jam ? "Spotify Jam staat op de tv" : "Dat lijkt geen Spotify-link"); return change(); }
   if (k === "tour" && isVip && !g) return tourStart(tourRandom(5));
   if (k === "tourend" && isVip && H.t && H.t.final) { H.t = null; return change(); }
   if (k === "cat" && isVip && g && g.type === "hits" && g.st === "pick") return hitsStart(v);
@@ -961,8 +962,6 @@ const Sfeer = (() => {
         <form id="sfSpot" class="sf-spot"><input id="sfUrl" placeholder="Plak een Spotify-link (playlist, album of nummer)"><button>Afspelen</button></form>
         <p class="small" style="margin:0">Spotify speelt volledige nummers als je in deze browser bent ingelogd bij Spotify, anders alleen fragmenten.</p>
         <div id="sfEmbed"></div>
-        <form id="sfJamForm" class="sf-spot"><input id="sfJam" placeholder="Plak de link van je Spotify Jam"><button>Toon QR</button></form>
-        <p class="small" style="margin:0">Start de Jam in de Spotify-app, kopieer de link en plak die hier. Gasten scannen de QR-code op de tv.</p>
       </div></div>
     <div id="sfJamQR" class="sf-jam" hidden></div>`;
   document.body.appendChild(lay);
@@ -1120,10 +1119,9 @@ const Sfeer = (() => {
     const sv = box.querySelector("svg"); if (sv) { sv.removeAttribute("width"); sv.removeAttribute("height"); }
     box.hidden = false; return true;
   }
-  lay.querySelector("#sfJamForm").onsubmit = e => { e.preventDefault(); const u = lay.querySelector("#sfJam").value.trim(); if (!setJam(u)) return toast("Dat lijkt geen Spotify-link"); save("lb_jam", u); };
-  const jam0 = load("lb_jam") || ""; lay.querySelector("#sfJam").value = jam0; setJam(jam0);
   const api = {
-    open() { open = true; lay.hidden = false; size(); cancelAnimationFrame(raf); raf = requestAnimationFrame(useGL ? glFrame : frame); lay.querySelector("#sfCode").textContent = H ? "Zin in een spel? Code " + H.code : ""; try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} },
+    setJam,
+    open() { open = true; lay.hidden = false; size(); setJam(H && H.jam || ""); cancelAnimationFrame(raf); raf = requestAnimationFrame(useGL ? glFrame : frame); lay.querySelector("#sfCode").textContent = H ? "Zin in een spel? Code " + H.code : ""; try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} },
     close() { open = false; lay.hidden = true; cancelAnimationFrame(raf); if (H) renderTV(); },
     isOpen: () => open,
     stop() { audio.pause(); spot = ""; setEmbed(); },
@@ -1513,6 +1511,7 @@ function renderPhone0() {
     h = wait(`Je doet mee! Kijk op het grote scherm.`);
     if (S.tour && S.tour.final) { const r = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = r.findIndex(p => p.id === ME.id) + 1; h = `<h2>Toernooi afgelopen!</h2>` + wait(`Jij werd nummer ${pos} van ${r.length} met ${fmt(me.s)} punten.`) + (vip ? `<button id="pTourEnd" class="co">Terug naar de spellen ▶</button>` : ""); }
     else if (vip) h += `<button id="pTour" class="mi" style="min-height:72px;font-size:20px">Toernooi: 5 spellen achter elkaar</button>`;
+    if (vip && !g) h += `<div class="vip"><b>Spotify Jam</b><p class="small" style="margin:4px 0 8px">Start de Jam in de Spotify-app, kopieer de link en zet hem op de tv. Gasten scannen dan de QR-code.</p><div style="display:flex;gap:8px"><input id="pJam" placeholder="Plak de Jam-link" style="flex:1"><button id="pJamB" class="ghost">Zet op tv</button></div></div>`;
     if (vip && !(S.tour && S.tour.final)) h += `<div class="vip"><b>Of kies één spel ★</b>${GROUPS.map(x => `<h3 class="cath">${x.n}</h3>${x.warn ? `<p class="warn">${x.warn}</p>` : ""}<div class="gl">${x.g.map(k => `<button class="gc" data-start="${k}"><h3>${GAMES[k].n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
   } else if (g.st === "intro") {
     h = `<h2>${esc(GAMES[g.type].n)}</h2><p class="msg" style="color:var(--ink)">${esc(g.how)}</p>${DRINK.has(g.type) ? `<p class="small" style="text-align:center">Alleen voor 18+. Drink met mate.</p>` : ""}` + (g.type === "dance" ? `<button id="pMotion" class="mi">Beweging aanzetten</button>` : "") + (vip ? `<button id="pNext" class="co">Begin nu ▶</button>` : wait("Het spel begint zo…"));
@@ -1752,6 +1751,7 @@ app.addEventListener("click", e => {
   if (b.id === "pMotion") { Dance.enable().then(ok => { b.textContent = ok ? "Beweging staat aan ✔" : "Geen sensor: tik mee op de maat"; b.disabled = true; }); return; }
   if (b.id === "pTap") { Dance.taps.push(now()); return; }
   if (b.id === "pNext") return send("next");
+  if (b.id === "pJamB") return send("jam", ($("#pJam").value || "").trim());
   if (b.id === "pStop") { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Zeker? Tik nog eens"; return; } return send("stop"); }
   if (b.id === "pRoll") { b.disabled = true; return send("roll"); }
   if (b.dataset.ans != null) { b.classList.add("sel"); document.querySelectorAll("[data-ans]").forEach(x => x.disabled = true); return send("ans", +b.dataset.ans); }
