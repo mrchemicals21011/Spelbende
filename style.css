@@ -344,3 +344,21 @@ html[data-theme=light] .cath .cnt{background:rgba(29,23,64,.1)}
 
 /* Sfeerscherm: GPU-vuur op volledig scherm */
 .fire-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* Host-instellingen (tv) */
+.hpanel{position:fixed;inset:0;background:rgba(8,5,18,.78);backdrop-filter:blur(6px);z-index:60;display:grid;place-items:center;padding:20px;overflow:auto}
+.hbox{width:min(1100px,100%);max-height:100%;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:20px;color:var(--ink);box-shadow:var(--sh)}
+.hhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
+.hgrid .card{padding:16px;align-content:start}
+.hrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.hrow>input{flex:1;min-width:120px;padding:9px 12px;font-size:16px}
+.hrow>input[type=number]{flex:0 0 90px;min-width:0}
+.hrow .av{flex:none}
+.hchk{display:grid;gap:6px}
+.hchk label{display:flex;gap:8px;align-items:center;font-size:16px;min-height:34px}
+.hchk input{width:auto;min-height:0;padding:0;box-shadow:none}
+.trow{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.trow span{flex:1;min-width:120px}
+.trow button{min-height:40px;padding:6px 12px}
+.tedit{margin:12px auto;max-width:560px;background:rgba(255,255,255,.05);border-radius:16px;padding:12px}

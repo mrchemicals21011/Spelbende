@@ -118,6 +118,9 @@ const GROUPS = [
   { id: "drink", n: "Drankspellen 18+", d: "Alleen voor volwassenen", g: ["nev", "maj", "wmd", "kings", "cats", "tod"], warn: "Alleen voor 18+. Drink met mate. Een slok is nooit verplicht en water mag altijd." }
 ];
 let tvGroup = "alle";
+// Host-instellingen (TV): paneel open, concept-namen per speler, en de gekozen tijdfactor staat in H.tf
+let hostOpen = false, rnDraft = {};
+const TF_OPTS = [["Kort", 0.6], ["Normaal", 1], ["Lang", 1.6]];
 const T = { quiz: 20000, hits: 30000, est: 30000, who: 20000, bw: 60000, bv: 40000, draw: 80000 };
 const ICONS = {
   karaoke: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>',
@@ -256,8 +259,10 @@ function onHostMsg(m) {
     let p = P(m.pid);
     const name = String(m.n || "Speler").slice(0, 16);
     let changed = false;
-    if (!p) { p = { id: m.pid, n: name, c: COLORS[H.pl.length % COLORS.length], s: 0 }; H.pl.push(p); changed = true; toast(name + " doet mee!"); logEv("speler", name + " doet mee"); }
-    if (p.n !== name) { p.n = name; changed = true; }
+    if (!p) { p = { id: m.pid, n: name, ln: name, c: COLORS[H.pl.length % COLORS.length], s: 0 }; H.pl.push(p); changed = true; toast(name + " doet mee!"); logEv("speler", name + " doet mee"); }
+    // ln is de naam van de telefoon zelf; n is wat op het scherm staat (de host kan er een bijnaam van maken)
+    if (p.ln !== name) { p.ln = name; changed = true; }
+    if (p.n !== (p.nick || name)) { p.n = p.nick || name; changed = true; }
     if (!online(p)) changed = true;
     p.seen = now();
     const v = P(H.vip);
@@ -303,10 +308,11 @@ function pick(key, arr, n) {
   return sel.map(i => arr[i]);
 }
 function addPts(id, n) { const p = P(id); if (!p) return; p.s += n; H.g.pts[id] = (H.g.pts[id] || 0) + n; H.g.gain[id] = (H.g.gain[id] || 0) + n; }
-function timed(ms) { H.g.end = now() + ms; H.g.dur = ms; }
+function timed(ms) { const f = (H && H.tf) || 1; H.g.end = now() + ms * f; H.g.dur = ms * f; }
 
 // ---------- Toernooi ----------
-const TOUR_OK = () => Object.keys(GAMES).filter(k => !DRINK.has(k) && k !== "dice" && k !== "karaoke");
+const gOn = k => !(H && H.off && H.off[k]);
+const TOUR_OK = () => Object.keys(GAMES).filter(k => !DRINK.has(k) && k !== "dice" && k !== "karaoke" && gOn(k));
 const tourRank = () => H.pl.filter(p => p.phone !== false).map(p => ({ p, s: p.s })).sort((a, b) => b.s - a.s);
 const rankMap = () => Object.fromEntries(tourRank().map((x, i) => [x.p.id, i]));
 function tourRandom(n = 5) { const n0 = phonePl().length; return shuffle(TOUR_OK().filter(k => GAMES[k].min <= n0)).slice(0, n); }
@@ -336,6 +342,7 @@ function stopAll() { if (H.t) { H.t = null; toast("Toernooi gestopt"); } H.g = n
 
 function startGame(type) {
   if (!GAMES[type]) return;
+  if (!gOn(type)) { toast(GAMES[type].n + " staat uit in de host-instellingen"); return; }
   const need = GAMES[type].min;
   if (phonePl().length < need) {
     toast(phonePl().length === 0 ? "Er is nog niemand verbonden. Scan de QR-code met je telefoon of tik op 'Speel zelf mee op dit scherm'." : `${GAMES[type].n} heeft minstens ${need} spelers nodig. Er zijn er nu ${phonePl().length}.`);
@@ -1235,7 +1242,7 @@ function renderTV() {
   } else if (!g && H.tsel) {
     stage = `<h2 class="q">Toernooi: kies de spellen</h2><p class="sub">Tik de spellen aan in de volgorde waarin je ze wilt spelen. De punten tellen op.</p>
       <div class="gl">${TOUR_OK().map(k => { const i = H.tlist.indexOf(k), x = GAMES[k], bad = x.min > phonePl().length; return `<button class="gc ${i >= 0 ? "picked" : ""}" data-tg="${k}" ${bad ? "disabled" : ""}><span class="ic">${i >= 0 ? i + 1 : icon(k)}</span><h3>${x.n}</h3><p>${bad ? `Minstens ${x.min} spelers nodig` : x.d}</p></button>`; }).join("")}</div>
-      <div class="ctrl"><button id="tRand" class="mi">Verras me (5 spellen)</button><button id="tStart" class="co" ${H.tlist.length ? "" : "disabled"}>Start toernooi (${H.tlist.length}) ▶</button><button id="tCancel" class="ghost">Annuleren</button></div>`;
+      ${tordHtml()}<div class="ctrl"><button id="tRand" class="mi">Verras me (5 spellen)</button><button id="tStart" class="co" ${H.tlist.length ? "" : "disabled"}>Start toernooi (${H.tlist.length}) ▶</button><button id="tCancel" class="ghost">Annuleren</button></div>`;
   } else if (!g) {
     stage = `<div class="lobby">
       <div class="join">
@@ -1250,8 +1257,8 @@ function renderTV() {
       <div style="display:grid;gap:18px">
         <div><h2 style="font-size:34px">2. Kies een spel</h2><p class="small">Tik op een spel. De spelleider (★) kan ook op zijn telefoon kiezen en speelt gewoon mee.</p></div>
         <div class="gtabs" role="tablist"><button class="${tvGroup === "alle" ? "sel" : ""}" data-gf="alle">Alles</button>${GROUPS.map(x => `<button class="${tvGroup === x.id ? "sel" : ""}" data-gf="${x.id}">${x.n}</button>`).join("")}</div>
-        ${GROUPS.filter(x => tvGroup === "alle" || tvGroup === x.id).map(x => `<div><h3 class="cath">${x.n} <span class="cnt">${x.g.length}</span></h3>${x.warn ? `<p class="warn">${x.warn}</p>` : `<p class="small" style="margin:-6px 0 10px">${x.d}</p>`}
-          <div class="gl">${x.g.map(k => { const y = GAMES[k]; return `<button class="gc" data-g="${k}"><span class="ic">${icon(k)}</span><h3>${y.n}</h3><p>${y.d}</p></button>`; }).join("")}</div></div>`).join("")}
+        ${GROUPS.filter(x => (tvGroup === "alle" || tvGroup === x.id) && x.g.some(gOn)).map(x => `<div><h3 class="cath">${x.n} <span class="cnt">${x.g.filter(gOn).length}</span></h3>${x.warn ? `<p class="warn">${x.warn}</p>` : `<p class="small" style="margin:-6px 0 10px">${x.d}</p>`}
+          <div class="gl">${x.g.filter(gOn).map(k => { const y = GAMES[k]; return `<button class="gc" data-g="${k}"><span class="ic">${icon(k)}</span><h3>${y.n}</h3><p>${y.d}</p></button>`; }).join("")}</div></div>`).join("")}
         ${H.pl.some(p => p.s) ? `<details><summary class="small" style="cursor:pointer">Totaalstand</summary>${scoreRows()}<p><button id="bReset" class="ghost">Scores op nul</button></p></details>` : ""}
       </div></div>`;
   } else if (g.type === "dice") {
@@ -1383,9 +1390,10 @@ function renderTV() {
     if (g.st === "rev" && g.type !== "draw") stage += `<details><summary class="small" style="cursor:pointer">Tussenstand</summary>${scoreRows(g.pts, g.gain)}</details>`;
     if (g.end) stage = timerHtml() + stage;
   }
+  if (g && g.st === "end" && H.t) stage += tourEdit();
   app.innerHTML = `<div class="tv"><div class="top"><span class="logo">Spelbende</span><span class="code">Code <b>${esc(H.code)}</b></span>
-    <span class="ctrl">${THEME_BTN()}${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">${icon("trophy")}Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
-    <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>`;
+    <span class="ctrl">${THEME_BTN()}<button id="bSet" class="ghost">Instellingen</button>${g && H.t ? `<button id="bSkipT" class="ghost">Sla dit spel over</button>` : ""}${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">${icon("trophy")}Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
+    <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>${hostOpen ? hostPanel() : ""}`;
   if (!g) drawQR();
   if (g && g.type === "mem" && g.st === "show") memAnimate();
   tvLoopSync();
@@ -1456,12 +1464,81 @@ document.addEventListener("click", e => {
   if (b.id === "mineOpen") { $("#mine").hidden = false; b.hidden = true; }
 });
 
+// ---------- Host-instellingen: spellen aan/uit, namen en bijnamen, scores, tijd, toernooivolgorde ----------
+function hostPanel() {
+  return `<div class="hpanel" role="dialog" aria-modal="true" aria-label="Host-instellingen"><div class="hbox">
+    <div class="hhead"><h2>Host-instellingen</h2><button id="bSetClose" class="ghost">Sluiten</button></div>
+    <div class="hgrid">
+      <section class="card"><h3>Welke spellen</h3>
+        <p class="small">Uitgezette spellen verschijnen niet op het scherm, op de telefoon en niet in toernooien.</p>
+        ${GROUPS.map(x => `<h4 class="cath">${x.n}</h4><div class="hchk">${x.g.map(k => `<label><input type="checkbox" data-off="${k}" ${gOn(k) ? "checked" : ""}> ${esc(GAMES[k].n)}</label>`).join("")}</div>`).join("")}
+      </section>
+      <section class="card"><h3>Spelers, namen en scores</h3>
+        ${H.pl.map(p => `<div class="hrow">${av(p)}<input data-rn="${esc(p.id)}" value="${esc(rnDraft[p.id] !== undefined ? rnDraft[p.id] : (p.nick || p.n))}" maxlength="16" aria-label="Naam of bijnaam voor ${esc(p.n)}">
+          <button class="ghost sm" data-rnsave="${esc(p.id)}">Bewaar naam</button>${p.nick ? `<button class="ghost sm" data-rnreset="${esc(p.id)}">Eigen naam</button>` : ""}
+          <input type="number" min="0" data-sc="${esc(p.id)}" value="${p.s || 0}" aria-label="Score van ${esc(p.n)}"><button class="ghost sm" data-scset="${esc(p.id)}">Zet score</button></div>`).join("") || `<p class="small">Nog niemand.</p>`}
+        <div class="hrow"><input id="hAdd" placeholder="Naam zonder telefoon" maxlength="16"><button class="ghost sm" id="hAddB">Voeg toe</button></div>
+        <p class="small">Een bijnaam verandert alleen wat op het scherm staat. De telefoon van de speler houdt zijn eigen naam.</p>
+      </section>
+      <section class="card"><h3>Tijd per ronde</h3>
+        <div class="hrow">${TF_OPTS.map(([n, f]) => `<button class="${(H.tf || 1) === f ? "co" : "ghost"} sm" data-tf="${f}">${n}</button>`).join("")}</div>
+        <p class="small">Geldt voor de timers van de ronden. Kort maakt het spel pittiger.</p>
+      </section>
+    </div></div></div>`;
+}
+function tordHtml() {
+  if (!H.tlist || !H.tlist.length) return "";
+  return `<div class="tedit"><p class="small">Volgorde van het toernooi:</p>${H.tlist.map((k, i) => `<div class="trow"><b>${i + 1}</b><span>${esc(GAMES[k].n)}</span><button class="ghost" data-tmv="${i}:-1" ${i ? "" : "disabled"} aria-label="Omhoog">↑</button><button class="ghost" data-tmv="${i}:1" ${i < H.tlist.length - 1 ? "" : "disabled"} aria-label="Omlaag">↓</button></div>`).join("")}</div>`;
+}
+function tourEdit() {
+  const t = H.t, up = t.list.map((k, j) => j).filter(j => j > t.idx);
+  if (!up.length) return "";
+  return `<details class="tedit"><summary class="small" style="cursor:pointer">Volgorde van de volgende spellen aanpassen</summary>
+    ${up.map(j => `<div class="trow"><b>${j - t.idx}</b><span>${esc(GAMES[t.list[j]].n)}</span><button class="ghost" data-tu="${j}:-1" ${j > t.idx + 1 ? "" : "disabled"} aria-label="Omhoog">↑</button><button class="ghost" data-tu="${j}:1" ${j < t.list.length - 1 ? "" : "disabled"} aria-label="Omlaag">↓</button><button class="ghost" data-tu="${j}:x" aria-label="Schrap uit het toernooi">✕</button></div>`).join("")}
+  </details>`;
+}
+// Geeft true terug als de knop hier is afgehandeld
+function hostClick(b) {
+  const d = b.dataset;
+  if (b.id === "bSet") { hostOpen = true; renderTV(); return true; }
+  if (b.id === "bSetClose") { hostOpen = false; renderTV(); return true; }
+  if (b.id === "bSkipT") { if (H.t) { H.g = null; tourNext(); } return true; }
+  if (b.id === "hAddB") { const v = (($("#hAdd") || {}).value || "").trim().slice(0, 16); if (v) { H.pl.push({ id: "x" + now(), n: v, c: COLORS[H.pl.length % COLORS.length], s: 0, phone: false }); change(); } return true; }
+  if (d.tf) { H.tf = +d.tf; change(); return true; }
+  if (d.rnsave) {
+    const p = P(d.rnsave); if (!p || !(p.id in rnDraft)) return true;
+    const v = rnDraft[p.id].trim().slice(0, 16); delete rnDraft[p.id];
+    if (p.phone === false) { if (v) p.n = v; } else { p.nick = v || null; p.n = p.nick || p.ln || p.n; }
+    change(); return true;
+  }
+  if (d.rnreset) { const p = P(d.rnreset); if (p) { p.nick = null; p.n = p.ln || p.n; delete rnDraft[p.id]; change(); } return true; }
+  if (d.scset) { const p = P(d.scset), inp = [...app.querySelectorAll("input[data-sc]")].find(i => i.dataset.sc === d.scset); if (p && inp) { p.s = Math.max(0, Math.round(+inp.value || 0)); change(); } return true; }
+  if (d.tmv) { const [i, dir] = d.tmv.split(":").map(Number), j = i + dir; if (H.tlist[j] !== undefined) { [H.tlist[i], H.tlist[j]] = [H.tlist[j], H.tlist[i]]; renderTV(); } return true; }
+  if (d.tu) {
+    const [j, x] = d.tu.split(":"), i = +j, first = H.t ? H.t.idx + 1 : 0;
+    if (H.t && i >= first) {
+      if (x === "x") H.t.list.splice(i, 1);
+      else { const k = i + Number(x); if (k >= first && k < H.t.list.length) [H.t.list[i], H.t.list[k]] = [H.t.list[k], H.t.list[i]]; }
+      change();
+    }
+    return true;
+  }
+  return false;
+}
+app.addEventListener("input", e => { const t = e.target; if (t.dataset && t.dataset.rn) rnDraft[t.dataset.rn] = t.value; });
+app.addEventListener("change", e => {
+  const t = e.target; if (!H || !t.dataset || !t.dataset.off) return;
+  H.off = H.off || {}; if (t.checked) delete H.off[t.dataset.off]; else H.off[t.dataset.off] = true;
+  change();
+});
+
 // TV klikken
 app.addEventListener("click", e => {
   if (!H) return;
   const ch = e.target.closest(".chip[data-id]");
   if (ch && !H.g) { const p = P(ch.dataset.id); if (p && p.phone !== false) { H.vip = p.id; toast(p.n + " is nu spelleider ★"); change(); } return; }
   const b = e.target.closest("button"); if (!b) return;
+  if (hostClick(b)) return;
   const g = H.g;
   if (b.dataset.gf) { tvGroup = b.dataset.gf; return renderTV(); }
   if (b.dataset.g) return startGame(b.dataset.g);
@@ -1559,7 +1636,7 @@ function renderPhone0() {
     if (S.tour && S.tour.final) { const r = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = r.findIndex(p => p.id === ME.id) + 1; h = `<h2>Toernooi afgelopen!</h2>` + wait(`Jij werd nummer ${pos} van ${r.length} met ${fmt(me.s)} punten.`) + (vip ? `<button id="pTourEnd" class="co">Terug naar de spellen ▶</button>` : ""); }
     else if (vip) h += `<button id="pTour" class="mi" style="min-height:72px;font-size:20px">Toernooi: 5 spellen achter elkaar</button>`;
     if (vip && !g) h += `<div class="vip"><b>Spotify Jam</b><p class="small" style="margin:4px 0 8px">Start de Jam in de Spotify-app, kopieer de link en zet hem op de tv. Gasten scannen dan de QR-code.</p><div style="display:flex;gap:8px"><input id="pJam" placeholder="Plak de Jam-link" style="flex:1"><button id="pJamB" class="ghost">Zet op tv</button></div></div>`;
-    if (vip && !(S.tour && S.tour.final)) h += `<div class="vip"><b>Of kies één spel ★</b>${GROUPS.map(x => `<h3 class="cath">${x.n}</h3>${x.warn ? `<p class="warn">${x.warn}</p>` : ""}<div class="gl">${x.g.map(k => `<button class="gc" data-start="${k}"><h3>${GAMES[k].n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
+    if (vip && !(S.tour && S.tour.final)) h += `<div class="vip"><b>Of kies één spel ★</b>${GROUPS.map(x => `<h3 class="cath">${x.n}</h3>${x.warn ? `<p class="warn">${x.warn}</p>` : ""}<div class="gl">${x.g.filter(gOn).map(k => `<button class="gc" data-start="${k}"><h3>${GAMES[k].n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
   } else if (g.st === "intro") {
     h = `<h2>${esc(GAMES[g.type].n)}</h2><p class="msg" style="color:var(--ink)">${esc(g.how)}</p>${DRINK.has(g.type) ? `<p class="small" style="text-align:center">Alleen voor 18+. Drink met mate.</p>` : ""}` + (g.type === "dance" ? `<button id="pMotion" class="mi">Beweging aanzetten</button>` : "") + (vip ? `<button id="pNext" class="co">Begin nu ▶</button>` : wait("Het spel begint zo…"));
   } else if (g.type === "dice") {
