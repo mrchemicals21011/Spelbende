@@ -966,7 +966,7 @@ function roll() {
 }
 
 // ---------- Sfeerscherm: haardvuur + radio/Spotify ----------
-// Vuur-shader (GLSL): vlammen met ruis, warme kleuren, houtblokken met gloed, vignet
+// Vuur-shader (GLSL): brede haard met meerdere vlamtongen, gloeiende houtblokken en kolen, vonken en vignet
 const FIRE_FS = `precision highp float;
 uniform vec2 uRes;
 uniform float uT;
@@ -978,7 +978,7 @@ float noise(vec2 p){
 }
 float fbm(vec2 p){
   float v = 0.0, a = 0.5;
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
   return v;
 }
 float sdCap(vec2 p, vec2 a, vec2 b, float r){
@@ -999,27 +999,46 @@ void main(){
   vec2 p = vec2(uv.x * asp, uv.y);
   float by = 0.2;
   float bx = 0.5 * asp;
-  vec3 col = mix(vec3(0.035, 0.018, 0.012), vec3(0.09, 0.045, 0.025), uv.y);
+  // achtermuur en ruimte
+  vec3 col = mix(vec3(0.05, 0.025, 0.02), vec3(0.14, 0.07, 0.04), uv.y);
   vec2 q = p - vec2(bx, by);
+  float flick = 0.92 + 0.08 * sin(uT * 11.0) + 0.04 * (noise(vec2(uT * 3.0, 0.0)) - 0.5);
+  // warm licht over de hele wand, flikkerend
+  float wallGlow = exp(-pow(q.x / 0.55, 2.0)) * exp(-max(q.y, 0.0) * 1.6);
+  col += vec3(1.0, 0.45, 0.15) * wallGlow * 0.45 * flick;
+  // brede vlammen met meerdere tongen
   float h = max(q.y, 0.0);
-  float w = 0.05 + 0.13 * h;
-  float core = exp(-pow(q.x / w, 2.0));
-  float flick = fbm(vec2(q.x * 5.0, q.y * 3.0 - uT * 2.2));
-  float heat = core * clamp(flick * 2.0 - h * 1.5 + 0.15, 0.0, 1.0);
-  col += fireRamp(heat) * heat * 1.3;
-  col += vec3(0.9, 0.3, 0.08) * core * (1.0 - smoothstep(0.0, 0.9, h)) * 0.08;
-  float g = exp(-pow(q.x / 0.22, 2.0)) * exp(-abs(q.y) * 8.0);
-  col += vec3(1.0, 0.4, 0.1) * g * 0.35 * (0.85 + 0.15 * sin(uT * 9.0));
-  float d1 = sdCap(p, vec2(bx - 0.12, by + 0.02), vec2(bx + 0.16, by), 0.03);
-  float d2 = sdCap(p, vec2(bx - 0.06, by + 0.05), vec2(bx + 0.14, by + 0.05), 0.028);
-  float dl = min(d1, d2);
-  float logMask = smoothstep(0.002, -0.002, dl);
-  vec3 logCol = mix(vec3(0.27, 0.14, 0.07), vec3(0.09, 0.045, 0.025), smoothstep(-0.03, 0.03, dl));
-  col += vec3(1.0, 0.45, 0.12) * exp(-max(dl, 0.0) * 60.0) * 0.5 * (0.7 + 0.3 * sin(uT * 7.0 + p.x * 30.0));
+  float disp = (fbm(vec2(q.x * 3.0, q.y * 2.0 - uT * 1.6)) - 0.5) * 0.22 * (0.3 + h);
+  float w = 0.14 + 0.22 * h;
+  float xw = (q.x + disp) / w;
+  float core = exp(-xw * xw);
+  float tongue = fbm(vec2(q.x * 7.0 + sin(uT) * 0.3, q.y * 4.0 - uT * 3.0));
+  float heat = core * clamp(tongue * 2.2 - h * 1.25 + 0.1, 0.0, 1.0) * smoothstep(-0.03, 0.02, q.y);
+  col += fireRamp(heat) * heat * 1.25;
+  col += vec3(1.0, 0.35, 0.1) * core * exp(-h * 2.0) * 0.12;
+  // gloeiende kolen op de bodem
+  float coal = noise(vec2(p.x * 40.0, 0.0) + uT * 0.5);
+  float glow = exp(-pow(q.x / 0.32, 2.0)) * exp(-abs(q.y + 0.01) * 14.0);
+  col += vec3(1.0, 0.4, 0.08) * glow * (0.35 + 0.5 * step(0.55, coal)) * 0.9;
+  // drie houtblokken
+  float d1 = sdCap(p, vec2(bx - 0.22, by + 0.005), vec2(bx + 0.2, by), 0.04);
+  float d2 = sdCap(p, vec2(bx - 0.14, by + 0.06), vec2(bx + 0.18, by + 0.07), 0.036);
+  float d3 = sdCap(p, vec2(bx - 0.04, by + 0.1), vec2(bx + 0.08, by + 0.11), 0.032);
+  float dl = min(min(d1, d2), d3);
+  float logMask = smoothstep(0.0015, -0.0015, dl);
+  vec3 logCol = mix(vec3(0.32, 0.17, 0.08), vec3(0.1, 0.05, 0.025), smoothstep(-0.03, 0.02, dl));
+  col += vec3(1.0, 0.5, 0.15) * exp(-max(dl, 0.0) * 70.0) * (0.7 + 0.3 * sin(uT * 6.0 + p.x * 40.0)) * 0.9;
   col = mix(col, logCol, logMask);
+  // vloer met as
   float floorMask = smoothstep(0.003, -0.003, p.y - (by - 0.05));
-  col = mix(col, vec3(0.07, 0.035, 0.02), floorMask);
-  col *= 1.0 - 0.35 * pow(length(uv - 0.5) * 1.2, 2.0);
+  col = mix(col, vec3(0.06, 0.03, 0.02), floorMask);
+  // vonken die omhoog stijgen
+  vec2 sp = vec2(p.x * 60.0, (p.y - uT * 0.25) * 60.0);
+  vec2 sf = fract(sp) - 0.5;
+  float spark = step(0.996, hash(floor(sp))) * smoothstep(0.25, 0.0, length(sf));
+  col += vec3(1.0, 0.7, 0.3) * spark * smoothstep(by, by + 0.02, p.y) * 0.9;
+  // vignet
+  col *= 1.0 - 0.3 * pow(length(uv - 0.5) * 1.25, 2.0);
   gl_FragColor = vec4(col, 1.0);
 }`;
 const RADIO = [
@@ -1104,7 +1123,7 @@ const Sfeer = (() => {
     lastT = t;
     if (fN >= 40) {
       const avg = fAcc / fN; fAcc = 0; fN = 0;
-      if (avg > 21 && gScale > 0.4) gScale *= 0.85; else if (avg < 15 && gScale < gMax) gScale = Math.min(gMax, gScale * 1.08);
+      if (avg > 24 && gScale > 0.6) gScale *= 0.92; else if (avg < 16 && gScale < gMax) gScale = Math.min(gMax, gScale * 1.05);
       setGLSize();
     }
     gl.viewport(0, 0, wcv.width, wcv.height);
