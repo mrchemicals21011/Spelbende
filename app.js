@@ -32,12 +32,52 @@ async function connect(code, onMsg, onStatus) {
     setTimeout(() => onStatus("ok"), 50);
     return { send: m => bc.postMessage(m) };
   }
-  const sb = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 40 } } });
-  const ch = sb.channel("spelbende-" + code, { config: { broadcast: { self: false } } });
+  const ch = sbClient().channel("spelbende-" + code, { config: { broadcast: { self: false } } });
   ch.on("broadcast", { event: "m" }, ({ payload }) => onMsg(payload));
   ch.subscribe(s => onStatus(s === "SUBSCRIBED" ? "ok" : s));
   return { send: m => ch.send({ type: "broadcast", event: "m", payload: m }).catch(() => {}) };
 }
+
+// Één Supabase-verbinding per scherm: alle kanalen (kamer en beheer) lopen daarover.
+let SBC = null;
+const sbClient = () => SBC || (SBC = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 40 } } }));
+
+// ---------- Beheer: overzicht en logboek (zie admin.html) ----------
+// Elke tv stuurt een hartslag (hb), logregels (log) en een afscheid (bye) naar het kanaal "spelbende-beheer".
+// De beheerpagina kan een spel stoppen met een cmd-bericht. Dit gaat alleen om de tv-kamers, niet om de spelers.
+const BEH = { send: () => {}, on: false, gid: 0, gname: "", tid: 0 };
+async function beheerConnect() {
+  const onMsg = m => { if (m && m.t === "cmd" && H && m.code === H.code) { logEv("beheer", "Spel gestopt vanaf de beheerpagina"); stopAll(); } };
+  if (LOCAL || !window.supabase) {
+    const bc = new BroadcastChannel("spelbende-beheer");
+    bc.onmessage = e => onMsg(e.data);
+    BEH.send = m => bc.postMessage(m);
+    return;
+  }
+  const ch = sbClient().channel("spelbende-beheer", { config: { broadcast: { self: false } } });
+  ch.on("broadcast", { event: "m" }, ({ payload }) => onMsg(payload));
+  ch.subscribe();
+  BEH.send = m => ch.send({ type: "broadcast", event: "m", payload: m }).catch(() => {});
+}
+function logEv(k, d) { if (!BEH.on) return; BEH.send({ t: "log", code: H ? H.code : "", k, d: String(d || "").slice(0, 160), at: now() }); }
+function beheerHb() {
+  if (!H || !BEH.on) return;
+  BEH.send({ t: "hb", code: H.code, n: activePl().length, tot: phonePl().length, spel: H.g ? GAMES[H.g.type].n : "", tour: H.t ? (H.t.final ? "klaar" : (H.t.idx + 1) + " van " + H.t.list.length) : "", since: H.since, at: now() });
+}
+// Houdt bij wanneer een spel of toernooi begint en eindigt, op één plek (change() wordt bij elke wijziging aangeroepen)
+function beheerTrack() {
+  if (!BEH.on || !H) return;
+  const gid = H.g ? H.g.gid : 0, tid = H.t ? H.t.id : 0;
+  if (gid !== BEH.gid) {
+    if (BEH.gid) logEv("spel", BEH.gname + " is afgelopen");
+    if (H.g) logEv("spel", "Gestart: " + GAMES[H.g.type].n);
+    BEH.gid = gid; BEH.gname = H.g ? GAMES[H.g.type].n : "";
+  }
+  if (tid !== BEH.tid) { logEv("toernooi", tid ? "Toernooi gestart" : "Toernooi afgelopen"); BEH.tid = tid; }
+}
+addEventListener("pagehide", () => { if (H && BEH.on) BEH.send({ t: "bye", code: H.code, at: now() }); });
+addEventListener("error", e => logEv("fout", e.message || "Onbekende fout"));
+addEventListener("unhandledrejection", e => logEv("fout", (e.reason && e.reason.message) || String(e.reason)));
 
 // ---------- Spellen ----------
 const GAMES = {
@@ -180,14 +220,19 @@ async function startHost(resume) {
     H = { code: (DEMO && qs.get("host")) || genCode(), pl: [], g: null, vip: null, used: {}, dice: load("lb_dice") || JSON.parse(JSON.stringify(LB.dice)), mins: 20 };
   }
   H.pl.forEach(p => { p.seen = 0; });
+  H.since = H.since || now();
   if (!DEMO) history.replaceState(null, "", location.pathname + (LOCAL ? "?local" : ""));
   app.innerHTML = `<div class="home"><h1 class="logo">Spelbende</h1><p>Kamer openen…</p></div>`;
-  net = await connect(H.code, onHostMsg, s => { if (s === "ok") { change(); } else if (s !== "SUBSCRIBED") toast("Verbinding: " + s); });
+  if (!BEH.on) { BEH.on = true; beheerConnect(); setInterval(beheerHb, 5000); }
+  net = await connect(H.code, onHostMsg, s => { if (s === "ok") { change(); } else if (s !== "SUBSCRIBED") { toast("Verbinding: " + s); logEv("verbinding", "Verbindingsfout: " + s); } });
+  logEv("kamer", "Kamer " + H.code + " geopend");
+  beheerHb();
   setInterval(hostTick, 250);
 }
 
 function joinUrl() { return location.origin + location.pathname + "?c=" + H.code + (LOCAL ? "&local" : ""); }
-const online = p => p.phone !== false && now() - (p.seen || 0) < 15000;
+// Telefoons sturen elke 6 seconden een hartslag. Minder verkeer per kamer, dus ook bij meerdere tv's en veel telefoons.
+const online = p => p.phone !== false && now() - (p.seen || 0) < 20000;
 const phonePl = () => H.pl.filter(p => p.phone !== false);
 const activePl = () => H.pl.filter(online);
 const P = id => H.pl.find(p => p.id === id);
@@ -203,7 +248,7 @@ function pub() {
   };
 }
 function push() { clearTimeout(pushT); pushT = setTimeout(() => { net && net.send(pub()); lastBeat = now(); H.saved = now(); save("lb_host", H); }, 40); }
-function change() { if (H.g && Sfeer.isOpen()) Sfeer.close(); renderTV(); push(); }
+function change() { if (H.g && Sfeer.isOpen()) Sfeer.close(); beheerTrack(); renderTV(); push(); }
 
 function onHostMsg(m) {
   if (!m || !H) return;
@@ -211,7 +256,7 @@ function onHostMsg(m) {
     let p = P(m.pid);
     const name = String(m.n || "Speler").slice(0, 16);
     let changed = false;
-    if (!p) { p = { id: m.pid, n: name, c: COLORS[H.pl.length % COLORS.length], s: 0 }; H.pl.push(p); changed = true; toast(name + " doet mee!"); }
+    if (!p) { p = { id: m.pid, n: name, c: COLORS[H.pl.length % COLORS.length], s: 0 }; H.pl.push(p); changed = true; toast(name + " doet mee!"); logEv("speler", name + " doet mee"); }
     if (p.n !== name) { p.n = name; changed = true; }
     if (!online(p)) changed = true;
     p.seen = now();
@@ -243,7 +288,9 @@ function hostTick() {
     if (c) c.textContent = left > 0 ? `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}` : "Tijd!";
     if (left <= 0 && g.st !== "over") { g.st = "over"; g.clockEnd = null; change(); }
   }
-  if (now() - lastBeat > 3000) push();
+  if (now() - lastBeat > 5000) push();
+  // Telefoons die wegvallen of terugkomen, voor het logboek
+  H.pl.forEach(p => { if (p.phone === false) return; const on = online(p); if (p._on !== undefined && p._on !== on) logEv("speler", p.n + (on ? " is weer verbonden" : " is ontkoppeld")); p._on = on; });
   document.querySelectorAll(".chip[data-id]").forEach(el => { const p = P(el.dataset.id); el.classList.toggle("off", !!p && p.phone !== false && !online(p)); });
 }
 
@@ -1473,7 +1520,7 @@ async function startPlayer(code, name) {
   if (BOT) botLoop();
   app.innerHTML = `<div class="ph"><div class="bar1"><span class="nm">${esc(name)}</span></div><div class="main"><p class="msg">Verbinden met kamer ${esc(code)}…</p></div></div>`;
   pnet = await connect(code, onPlayerMsg, s => { if (s === "ok") hello(true); });
-  setInterval(() => hello(false), 4000);
+  setInterval(() => hello(false), 6000);
   setTimeout(() => { if (!S) $(".main").innerHTML = `<p class="msg">Geen scherm gevonden met code ${esc(code)}.<br>Klopt de code? Staat het spel open op de tv?</p><button id="pBack" class="ghost">Andere code</button>`; }, 9000);
   pTimer = setInterval(() => { const b = $("#ptbar"); if (b && S && S.g && S.g.dur) b.style.width = Math.max(0, (localEnd - now()) / S.g.dur * 100) + "%"; }, 250);
 }
@@ -1663,7 +1710,7 @@ function setupPad() {
   let last = null;
   const pos = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
   const flush = () => { if (buf && buf.p.length) { pnet.send({ t: "ink", pid: ME.id, s: buf }); const l = buf.p.slice(-2); buf = { id: buf.id, c: buf.c, w: buf.w, p: [] }; buf.last = l; } };
-  cv.onpointerdown = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (err) {} const p = pos(e); last = p; sid++; buf = { id: ME.id + sid, c: pen.c, w: pen.w, p: [+p[0].toFixed(4), +p[1].toFixed(4)] }; mine = { c: pen.c, w: pen.w, p: [p[0], p[1]] }; myInk.push(mine); ctx.strokeStyle = pen.c; ctx.lineWidth = pen.w; ctx.beginPath(); ctx.moveTo(p[0] * 800, p[1] * 600); ctx.lineTo(p[0] * 800 + .1, p[1] * 600); ctx.stroke(); clearInterval(flushT); flushT = setInterval(flush, 70); };
+  cv.onpointerdown = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (err) {} const p = pos(e); last = p; sid++; buf = { id: ME.id + sid, c: pen.c, w: pen.w, p: [+p[0].toFixed(4), +p[1].toFixed(4)] }; mine = { c: pen.c, w: pen.w, p: [p[0], p[1]] }; myInk.push(mine); ctx.strokeStyle = pen.c; ctx.lineWidth = pen.w; ctx.beginPath(); ctx.moveTo(p[0] * 800, p[1] * 600); ctx.lineTo(p[0] * 800 + .1, p[1] * 600); ctx.stroke(); clearInterval(flushT); flushT = setInterval(flush, 100); };
   cv.onpointermove = e => { if (!last || !buf) return; const p = pos(e); ctx.strokeStyle = buf.c; ctx.lineWidth = buf.w; ctx.beginPath(); ctx.moveTo(last[0] * 800, last[1] * 600); ctx.lineTo(p[0] * 800, p[1] * 600); ctx.stroke(); last = p; buf.p.push(+p[0].toFixed(4), +p[1].toFixed(4)); mine && mine.p.push(p[0], p[1]); };
   const up = () => { if (!last) return; last = null; flush(); clearInterval(flushT); buf = null; };
   cv.onpointerup = up; cv.onpointercancel = up; cv.onpointerleave = up;

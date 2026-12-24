@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="nl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Beheer – Spelbende</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23120d26'/%3E%3Cpath d='M18 14v28h26' fill='none' stroke='%23ffd23f' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='46' cy='22' r='6' fill='%23ff5c7a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<style>
+.adm .card{align-content:start}
+.filters select{background:rgba(255,255,255,.96);color:#1a1238;border:2px solid transparent;border-radius:14px;padding:10px 14px;font-weight:600}
+.adm{max-width:1180px;margin:0 auto;padding:18px 16px 40px;width:100%}
+.adm-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.adm-top h1{font-size:34px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mut);margin-right:8px;vertical-align:middle}
+.dot.ok{background:var(--mi)}
+.dot.bad{background:var(--co)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.stat{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.stat b{display:block;font-family:Outfit,system-ui,sans-serif;font-size:32px;line-height:1.1}
+.stat span{font-size:14px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+td.rc{font-family:Outfit,system-ui,sans-serif;font-size:22px;font-weight:800;letter-spacing:.12em}
+.st{font-weight:700;font-size:14px}
+.st.on{color:var(--mi)}
+.st.stale{color:var(--le)}
+.st.gone{color:var(--co)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+button.sm{min-height:36px;padding:7px 14px;font-size:14px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.filters select{width:auto;padding:10px 14px;font-size:15px;border-radius:14px}
+.filters input{flex:1;min-width:160px;padding:10px 14px;font-size:15px}
+.log{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:14px}
+.le{display:grid;grid-template-columns:78px 62px 1fr;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:15px;align-items:start}
+.le:last-child{border-bottom:0}
+.le time{color:var(--mut);font-variant-numeric:tabular-nums;font-size:14px}
+.kd{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-radius:999px;padding:3px 8px;text-align:center;background:rgba(255,255,255,.1)}
+.kd.kamer,.kd.tv{background:rgba(90,184,255,.22);color:#bfe4ff}
+.kd.spel,.kd.toernooi{background:rgba(255,210,63,.2);color:#ffe9a0}
+.kd.speler{background:rgba(63,224,176,.2);color:#b6f5e0}
+.kd.fout{background:rgba(255,92,122,.25);color:#ffc2cd}
+.kd.verbinding{background:rgba(255,159,67,.22);color:#ffd9b0}
+.kd.beheer{background:rgba(139,108,255,.25);color:#dcd2ff}
+.le .d{word-break:break-word}
+.le .k{color:var(--mut);font-size:13px}
+.empty{color:var(--mut);padding:18px;text-align:center}
+.tools{display:grid;gap:10px}
+.tools form{display:grid;gap:8px}
+.tools input{padding:11px 14px;font-size:16px}
+.gate{max-width:440px;margin:8vh auto;display:grid;gap:14px}
+.gate form{display:grid;gap:10px}
+.gate input{padding:13px 16px}
+.msg2{min-height:1.2em;font-weight:700}
+.msg2.bad{color:var(--co)}
+.msg2.good{color:var(--mi)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="gate" class="gate" hidden>
+  <div class="card" id="gSetup" hidden>
+    <h2>Stel een beheerderscode in</h2>
+    <p class="small">Deze code geldt alleen voor deze browser. Hij staat niet in de broncode van de site. Kies minstens 8 tekens en bewaar hem goed.</p>
+    <form id="fSetup">
+      <input id="sNew" type="password" autocomplete="new-password" placeholder="Nieuwe code (minstens 8 tekens)" required minlength="8">
+      <input id="sNew2" type="password" autocomplete="new-password" placeholder="Herhaal de code" required minlength="8">
+      <button type="submit">Opslaan en openen</button>
+      <p class="msg2 bad" id="sErr"></p>
+    </form>
+  </div>
+  <div class="card" id="gLogin" hidden>
+    <h2>Beheer</h2>
+    <p class="small">Voer de beheerderscode in om het overzicht te zien.</p>
+    <form id="fLogin">
+      <input id="lCode" type="password" autocomplete="current-password" placeholder="Beheerderscode" required>
+      <button type="submit">Openen</button>
+      <p class="msg2 bad" id="lErr"></p>
+    </form>
+    <button class="ghost sm" id="forget" type="button">Code vergeten? Wis de code in deze browser</button>
+  </div>
+</div>
+
+<div id="main" class="adm" hidden>
+  <div class="adm-top">
+    <div>
+      <h1>Beheer Spelbende</h1>
+      <div class="small"><span class="dot" id="conDot"></span><span id="conTxt">Verbinden…</span></div>
+    </div>
+    <div class="acts">
+      <button class="ghost sm" id="openTv" type="button">Open de tv-pagina</button>
+      <button class="ghost sm" id="lock" type="button">Vergrendel</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="stRooms">0</b><span>tv-kamers actief</span></div>
+    <div class="stat"><b id="stPl">0</b><span>spelers verbonden</span></div>
+    <div class="stat"><b id="stGames">0</b><span>spellen gestart vandaag</span></div>
+    <div class="stat"><b id="stErr">0</b><span>fouten vandaag</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Tv-kamers</h2>
+    <div style="overflow:auto">
+      <table>
+        <thead><tr><th>Kamer</th><th>Status</th><th>Spelers</th><th>Huidig spel</th><th>Toernooi</th><th>Laatst actief</th><th>Acties</th></tr></thead>
+        <tbody id="rooms"></tbody>
+      </table>
+    </div>
+    <p class="small" id="roomsNote">Een kamer verschijnt zodra er een tv met Spelbende open staat. Een kamer die 15 seconden niets laat horen, geldt als “geen contact”.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Logboek</h2>
+      <div class="filters">
+        <select id="flt" aria-label="Filter op soort">
+          <option value="">Alles</option>
+          <option value="tv">Tv-kamers</option>
+          <option value="kamer">Kamers geopend</option>
+          <option value="speler">Spelers</option>
+          <option value="spel">Spellen</option>
+          <option value="toernooi">Toernooien</option>
+          <option value="verbinding">Verbinding</option>
+          <option value="fout">Fouten</option>
+          <option value="beheer">Beheer</option>
+        </select>
+        <input id="q" type="search" placeholder="Zoek in het logboek">
+      </div>
+      <div class="log" id="log"></div>
+      <div class="acts" style="margin-top:10px">
+        <button class="ghost sm" id="dl" type="button">Download als tekst</button>
+        <button class="ghost sm" id="clr" type="button">Wis logboek</button>
+      </div>
+      <p class="small">Het logboek wordt bewaard in deze browser (laatste 500 regels). Gebeurtenissen worden alleen gelogd terwijl deze pagina open staat.</p>
+    </div>
+
+    <div class="card tools">
+      <h2>Handige dingen</h2>
+      <div class="small">Verbinding met het kanaal: <b id="chInfo">-</b></div>
+      <div class="acts">
+        <button class="ghost sm" id="copyTv" type="button">Kopieer de tv-link</button>
+        <button class="ghost sm" id="copyJoin" type="button">Kopieer de meedoen-link</button>
+      </div>
+      <p class="small" id="joinHint">De meedoen-link opent de spelerspagina zonder kamercode. Spelers kiezen dan zelf de code.</p>
+      <div class="acts">
+        <button class="ghost sm" id="stopAll" type="button">Stop het spel op alle kamers</button>
+      </div>
+      <p class="small">Stopt het lopende spel of toernooi op elke actieve tv. Spelers zien dat meteen. Er gaat niets verloren behalve de lopende ronde.</p>
+      <form id="fChange">
+        <h3 style="font-size:20px">Beheerderscode wijzigen</h3>
+        <input id="cOld" type="password" autocomplete="current-password" placeholder="Huidige code" required>
+        <input id="cNew" type="password" autocomplete="new-password" placeholder="Nieuwe code (minstens 8 tekens)" required minlength="8">
+        <input id="cNew2" type="password" autocomplete="new-password" placeholder="Herhaal de nieuwe code" required minlength="8">
+        <button class="ghost sm" type="submit" style="justify-self:start">Wijzig de code</button>
+        <p class="msg2" id="cMsg"></p>
+      </form>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="lib/supabase.js"></script>
+<script>
+(function () {
+"use strict";
+// Let op: de publieke sleutel van Supabase staat ook in app.js. Dat is bedoeld, want de sleutel is niet geheim.
+const SB_URL = "https://uzcgzxbojidnntktkcqo.supabase.co";
+const SB_KEY = "sb_publishable_xxTjwOzmP_ln5noprMhNvQ_1h3r5wMG";
+const LOCAL = new URLSearchParams(location.search).has("local");
+const KEY_HASH = "lb_admin";     // in localStorage van deze browser: salt + PBKDF2-hash van de beheerderscode
+const KEY_LOG = "lb_beheer_log"; // logboek van deze browser
+const KEY_OK = "lb_admin_ok";    // in sessionStorage: deze tab is ontgrendeld
+const MAX_LOG = 500, STALE = 15000, DROP = 120000, GRACE = 6000;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const now = () => Date.now();
+const clock = t => new Date(t).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const ago = t => { const s = Math.round((now() - t) / 1000); return s < 5 ? "zojuist" : s < 60 ? s + " sec geleden" : s < 3600 ? Math.round(s / 60) + " min geleden" : clock(t); };
+const toast = t => { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2400); };
+
+// ---------- Beheerderscode (alleen in deze browser, PBKDF2 met zout) ----------
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function derive(pass, salt, iter) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+  return crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, k, 256);
+}
+const getHash = () => { try { return JSON.parse(localStorage.getItem(KEY_HASH)); } catch (e) { return null; } };
+async function setCode(pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iter = 200000;
+  const h = await derive(pass, salt, iter);
+  localStorage.setItem(KEY_HASH, JSON.stringify({ s: b64(salt), h: b64(h), it: iter }));
+}
+async function checkCode(pass) {
+  const rec = getHash(); if (!rec) return false;
+  const h = await derive(pass, unb64(rec.s), rec.it);
+  return b64(h) === rec.h;
+}
+
+function showGate() {
+  $("#main").hidden = true; $("#gate").hidden = false;
+  const has = !!getHash();
+  $("#gSetup").hidden = has; $("#gLogin").hidden = !has;
+  if (has) $("#lCode").focus(); else $("#sNew").focus();
+}
+function unlock() {
+  sessionStorage.setItem(KEY_OK, "1");
+  $("#gate").hidden = true; $("#main").hidden = false;
+  start();
+}
+$("#fSetup").onsubmit = async e => {
+  e.preventDefault();
+  const a = $("#sNew").value, b = $("#sNew2").value;
+  if (a.length < 8) return $("#sErr").textContent = "Minstens 8 tekens.";
+  if (a !== b) return $("#sErr").textContent = "De twee codes zijn niet gelijk.";
+  await setCode(a); $("#sNew").value = $("#sNew2").value = ""; unlock();
+};
+$("#fLogin").onsubmit = async e => {
+  e.preventDefault();
+  if (await checkCode($("#lCode").value)) { $("#lCode").value = ""; $("#lErr").textContent = ""; unlock(); }
+  else { $("#lErr").textContent = "Die code klopt niet."; $("#lCode").select(); }
+};
+$("#forget").onclick = () => {
+  if (!$("#forget").dataset.sure) { $("#forget").dataset.sure = 1; $("#forget").textContent = "Zeker weten? Klik nog eens om te wissen"; return; }
+  localStorage.removeItem(KEY_HASH); sessionStorage.removeItem(KEY_OK); location.reload();
+};
+$("#lock").onclick = () => { sessionStorage.removeItem(KEY_OK); location.reload(); };
+$("#fChange").onsubmit = async e => {
+  e.preventDefault();
+  const msg = $("#cMsg");
+  if (!(await checkCode($("#cOld").value))) { msg.className = "msg2 bad"; msg.textContent = "De huidige code klopt niet."; return; }
+  if ($("#cNew").value.length < 8 || $("#cNew").value !== $("#cNew2").value) { msg.className = "msg2 bad"; msg.textContent = "De nieuwe codes moeten gelijk zijn en minstens 8 tekens hebben."; return; }
+  await setCode($("#cNew").value);
+  ["#cOld", "#cNew", "#cNew2"].forEach(s => $(s).value = "");
+  msg.className = "msg2 good"; msg.textContent = "Nieuwe code opgeslagen in deze browser.";
+};
+
+// ---------- Logboek ----------
+let log = [];
+try { log = JSON.parse(localStorage.getItem(KEY_LOG)) || []; } catch (e) { log = []; }
+function addLog(k, code, d, src) {
+  log.unshift({ at: now(), k, code: code || "", d: String(d || "").slice(0, 200), src: src || "tv" });
+  if (log.length > MAX_LOG) log.length = MAX_LOG;
+  try { localStorage.setItem(KEY_LOG, JSON.stringify(log)); } catch (e) {}
+  renderLog(); renderStats();
+}
+const KIND = { tv: "Tv-kamer", kamer: "Kamer", speler: "Speler", spel: "Spel", toernooi: "Toernooi", verbinding: "Verbinding", fout: "Fout", beheer: "Beheer" };
+function renderLog() {
+  const f = $("#flt").value, q = norm($("#q").value);
+  const rows = log.filter(e => (!f || e.k === f) && (!q || norm(e.code + " " + e.d + " " + (KIND[e.k] || "")).includes(q))).slice(0, 300);
+  $("#log").innerHTML = rows.map(e => `<div class="le"><time>${clock(e.at)}</time><span class="kd ${esc(e.k)}">${esc(KIND[e.k] || e.k)}</span><div class="d">${e.code ? `<b>${esc(e.code)}</b> · ` : ""}${esc(e.d)}</div></div>`).join("") || `<div class="empty">${log.length ? "Niets gevonden met dit filter." : "Nog niets te zien. Zodra een tv open staat, verschijnt hier het logboek."}</div>`;
+}
+const norm = s => String(s || "").toLowerCase();
+function renderStats() {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const today = log.filter(e => e.at >= d0.getTime());
+  $("#stGames").textContent = today.filter(e => e.k === "spel" && /^Gestart/.test(e.d)).length;
+  $("#stErr").textContent = today.filter(e => e.k === "fout").length;
+}
+$("#flt").onchange = renderLog;
+$("#q").oninput = renderLog;
+$("#clr").onclick = () => {
+  if (!$("#clr").dataset.sure) { $("#clr").dataset.sure = 1; $("#clr").textContent = "Zeker weten? Klik nog eens"; return; }
+  log = []; localStorage.removeItem(KEY_LOG); delete $("#clr").dataset.sure; $("#clr").textContent = "Wis logboek";
+  renderLog(); renderStats(); toast("Logboek gewist");
+};
+$("#dl").onclick = () => {
+  const lines = log.slice().reverse().map(e => `${new Date(e.at).toLocaleString("nl-NL")}\t${KIND[e.k] || e.k}\t${e.code}\t${e.d}`);
+  const blob = new Blob(["Spelbende logboek\n\n" + lines.join("\n") + "\n"], { type: "text/plain" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "spelbende-logboek-" + new Date().toISOString().slice(0, 10) + ".txt";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+
+// ---------- Kamers ----------
+const rooms = {};
+let stopSure = null;
+let started = 0, chan = null, connected = false;
+function onMsg(m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "hb" && m.code) {
+    const r = rooms[m.code];
+    if (!r) { if (started && now() - started > GRACE) addLog("tv", m.code, "Kamer " + m.code + " is actief"); }
+    else if (r.stale) addLog("tv", m.code, "Kamer " + m.code + " is weer bereikbaar");
+    rooms[m.code] = Object.assign({}, m, { last: now(), stale: false, seen: r ? r.seen : now() });
+    renderRooms(); renderStats();
+  } else if (m.t === "bye" && m.code) {
+    if (rooms[m.code]) { delete rooms[m.code]; addLog("tv", m.code, "Kamer " + m.code + " is gesloten"); renderRooms(); renderStats(); }
+  } else if (m.t === "log" && m.k) {
+    addLog(m.k, m.code, m.d, "tv");
+  }
+}
+function renderRooms() {
+  const list = Object.values(rooms).sort((a, b) => a.code < b.code ? -1 : 1);
+  $("#stRooms").textContent = list.filter(r => !r.stale).length;
+  $("#stPl").textContent = list.reduce((s, r) => s + (r.stale ? 0 : r.n || 0), 0);
+  $("#rooms").innerHTML = list.map(r => {
+    const st = r.stale ? `<span class="st stale">Geen contact</span>` : `<span class="st on">Actief</span>`;
+    return `<tr>
+      <td class="rc">${esc(r.code)}</td>
+      <td>${st}</td>
+      <td>${r.n || 0} online · ${r.tot || 0} totaal</td>
+      <td>${esc(r.spel || "Geen spel")}</td>
+      <td>${esc(r.tour || "–")}</td>
+      <td class="small">${ago(r.last)}</td>
+      <td><div class="acts">
+        <button class="ghost sm" data-copy="${esc(r.code)}" type="button">Kopieer code</button>
+        <button class="ghost sm" data-stop="${esc(r.code)}" type="button">Stop spel</button>
+      </div></td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="empty">Geen actieve tv-kamers.</td></tr>`;
+}
+// Elke 2 seconden: kamers zonder contact markeren, en heel oude kamers verwijderen
+setInterval(() => {
+  if (!started) return;
+  Object.values(rooms).forEach(r => {
+    if (now() - r.last > DROP) { delete rooms[r.code]; addLog("tv", r.code, "Kamer " + r.code + " verdwenen (geen contact meer)"); }
+    else if (!r.stale && now() - r.last > STALE) { r.stale = true; addLog("verbinding", r.code, "Kamer " + r.code + ": geen contact meer"); }
+  });
+  renderRooms(); renderStats();
+}, 2000);
+
+function sendCmd(code, k) {
+  const payload = { t: "cmd", code, k };
+  if (LOCAL) { chan.postMessage(payload); return; }
+  if (chan) chan.send({ type: "broadcast", event: "m", payload }).catch(() => {});
+}
+$("#rooms").onclick = e => {
+  const c = e.target.closest("button"); if (!c) return;
+  if (c.dataset.copy) return copy(c.dataset.copy, "Kamercode gekopieerd");
+  if (c.dataset.stop) {
+    // De tabel wordt regelmatig opnieuw getekend, dus de bevestiging onthouden we zelf en niet op de knop
+    const code = c.dataset.stop;
+    if (!(stopSure && stopSure.code === code && now() - stopSure.t < 5000)) { stopSure = { code, t: now() }; toast("Klik nog eens om het spel op kamer " + code + " te stoppen"); return; }
+    stopSure = null;
+    sendCmd(code, "stop"); addLog("beheer", code, "Stopcommando gestuurd naar kamer " + code, "beheer"); toast("Stopcommando verstuurd");
+  }
+};
+$("#stopAll").onclick = () => {
+  const b = $("#stopAll"), codes = Object.keys(rooms).filter(c => !rooms[c].stale);
+  if (!codes.length) return toast("Geen actieve kamers");
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Zeker weten? Klik nog eens"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Stop het spel op alle kamers"; }, 3000); return; }
+  codes.forEach(c => { sendCmd(c, "stop"); addLog("beheer", c, "Stopcommando gestuurd naar kamer " + c, "beheer"); });
+  delete b.dataset.sure; b.textContent = "Stop het spel op alle kamers"; toast("Stopcommando naar " + codes.length + " kamer(s)");
+};
+
+// ---------- Links en kopiëren ----------
+function copy(text, ok) {
+  const done = () => toast(ok);
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => fallback());
+  else fallback();
+  function fallback() { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("Kopiëren lukt niet: " + text); } t.remove(); }
+}
+const tvUrl = () => new URL("index.html" + (LOCAL ? "?local" : ""), location.href).href;
+$("#openTv").onclick = () => window.open(tvUrl(), "_blank", "noopener");
+$("#copyTv").onclick = () => copy(tvUrl(), "Tv-link gekopieerd");
+$("#copyJoin").onclick = () => copy(new URL("index.html" + (LOCAL ? "?local" : ""), location.href).href, "Meedoen-link gekopieerd");
+
+// ---------- Verbinding met het beheerkanaal ----------
+function setConn(ok, txt) {
+  connected = ok;
+  $("#conDot").className = "dot " + (ok ? "ok" : "bad");
+  $("#conTxt").textContent = txt; $("#chInfo").textContent = txt;
+}
+function start() {
+  if (started) return;
+  started = now();
+  renderLog(); renderRooms(); renderStats();
+  if (LOCAL || !window.supabase) {
+    chan = new BroadcastChannel("spelbende-beheer");
+    chan.onmessage = e => onMsg(e.data);
+    setConn(true, "Lokaal (testmodus)");
+    return;
+  }
+  const sb = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 20 } } });
+  chan = sb.channel("spelbende-beheer", { config: { broadcast: { self: false } } });
+  chan.on("broadcast", { event: "m" }, ({ payload }) => onMsg(payload));
+  chan.subscribe(s => {
+    if (s === "SUBSCRIBED") setConn(true, "Verbonden");
+    else { setConn(false, "Verbinding: " + s); addLog("verbinding", "", "Beheerkanaal: " + s, "beheer"); }
+  });
+}
+
+// Start: ontgrendeld in deze tab, of de inlogpagina
+if (sessionStorage.getItem(KEY_OK) === "1" && getHash()) unlock(); else showGate();
+})();
+</script>
+</body>
+</html>

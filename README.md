@@ -37,6 +37,16 @@ Kies op de tv de knop **Toernooi** (of op de telefoon van de spelleider "5 spell
 
 Op het scherm staat een grote QR-code en een code van 4 letters. Telefoon scannen, naam aanpassen of laten staan, tik op Meedoen. Elk spel begint met een korte uitleg. De spelleider kan ook zelf meespelen op het scherm of op de eigen telefoon. Met de **Proefmodus** (`?demo`) speel je alles alleen uit met nepspelers.
 
+## Beheer
+
+Open `admin.html` (bijv. `https://mrchemicals21011.github.io/lolbank/admin.html`). Je stelt er een beheerderscode in; die staat alleen in de browser waarin je hem instelt, niet in de broncode.
+
+- **Tv-kamers**: welke tv's open staan, de kamercode, het aantal spelers, het huidige spel of toernooi en wanneer de kamer voor het laatst iets liet horen.
+- **Stop spel**: stopt het lopende spel of toernooi op één kamer, of op alle kamers tegelijk (twee klikken om te bevestigen).
+- **Logboek**: kamers geopend en gesloten, spelers erbij en eraf, spellen en toernooien gestart en afgelopen, verbindingsproblemen en fouten. Het logboek staat in deze browser (laatste 500 regels) en is te downloaden als tekst.
+
+Het beheerkanaal (`spelbende-beheer`) loopt via Supabase Realtime, net als de spelkanalen. Gebeurtenissen worden alleen gelogd terwijl de beheerpagina open staat.
+
 ## Techniek
 
 - Gewone statische site (HTML, CSS, JavaScript), gehost op GitHub Pages.
