@@ -225,7 +225,7 @@ async function startHost(resume) {
   H.pl.forEach(p => { p.seen = 0; });
   H.since = H.since || now();
   if (!DEMO) history.replaceState(null, "", location.pathname + (LOCAL ? "?local" : ""));
-  app.innerHTML = `<div class="home"><h1 class="logo">Spelbende</h1><p>Kamer openen…</p></div>`;
+  app.innerHTML = `<div class="home"><img class="brand-mark" src="icons/icon.svg" alt="" width="96" height="96"><h1 class="logo">Spelbende</h1><p>Kamer openen…</p></div>`;
   if (!BEH.on) { BEH.on = true; beheerConnect(); setInterval(beheerHb, 5000); }
   net = await connect(H.code, onHostMsg, s => { if (s === "ok") { change(); } else if (s !== "SUBSCRIBED") { toast("Verbinding: " + s); logEv("verbinding", "Verbindingsfout: " + s); } });
   logEv("kamer", "Kamer " + H.code + " geopend");
@@ -1463,7 +1463,7 @@ function renderTV() {
     if (g.end) stage = timerHtml() + stage;
   }
   if (g && g.st === "end" && H.t) stage += tourEdit();
-  app.innerHTML = `<div class="tv"><div class="top"><span class="logo">Spelbende</span><span class="code">Code <b>${esc(H.code)}</b></span>
+  app.innerHTML = `<div class="tv"><div class="top"><span class="logo brand-top"><img src="icons/icon.svg" alt="" width="44" height="44">Spelbende</span><span class="code">Code <b>${esc(H.code)}</b></span>
     <span class="ctrl">${THEME_BTN()}<button id="bSet" class="ghost">Instellingen</button><button id="bBord" class="ghost">Bordspellen bijhouden</button>${g && H.t ? `<button id="bSkipT" class="ghost">Sla dit spel over</button>` : ""}${musicOn() ? `<button id="bMute" class="ghost">Muziek uit</button>` : ""}${g ? `<button id="bHome" class="ghost">Stoppen</button>` : `<button id="bTour" class="co">${icon("trophy")}Toernooi</button><button id="bSfeer" class="mi">Sfeerscherm</button><button id="bNew" class="ghost">Nieuwe kamer</button>`}</span></div>
     <div class="stage">${stage}</div><div class="bottom">${foot}</div></div>${hostOpen ? hostPanel() : ""}`;
   if (!g) drawQR();
@@ -2104,7 +2104,7 @@ function home() {
   const NAMES = ["Slimme Uil", "Gekke Gans", "Vrolijke Vos", "Dappere Das", "Lieve Lama", "Stoere Stier", "Snelle Slak", "Koele Kikker", "Grappige Giraf", "Blije Beer", "Wilde Wolf", "Zachte Zebra"];
   if (code) {
     const sugg = me && me.n ? me.n : rnd(NAMES);
-    app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><h1 class="logo">Spelbende</h1>
+    app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><img class="brand-mark" src="icons/icon.svg" alt="" width="96" height="96"><h1 class="logo">Spelbende</h1>
       <form class="card bigjoin" id="fJoin"><h2>Doe mee!</h2><p class="small">Je doet mee aan het spel op het grote scherm (code ${esc(code)}).</p>
       <label for="jn" class="step">Hoe heet je? Pas de naam aan of laat hem staan.</label>
       <input id="jn" maxlength="16" autocomplete="nickname" value="${esc(sugg)}">
@@ -2116,7 +2116,7 @@ function home() {
     if (me && me.code === code && me.n && now() - me.t < 12 * 3600e3) startPlayer(code, me.n);
     return;
   }
-  app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><h1 class="logo">Spelbende</h1>
+  app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><img class="brand-mark" src="icons/icon.svg" alt="" width="96" height="96"><h1 class="logo">Spelbende</h1>
     <p class="tag">Partyspellen voor op de bank. Eén scherm, iedereen speelt mee met de telefoon.</p>
     <div class="choice">${code ? joinCard + hostCard : hostCard + joinCard}</div>
     <a class="card" href="bordspel.html" style="display:block;text-decoration:none;color:inherit;margin:16px auto;max-width:520px;text-align:center;border:2px solid #ffd23f"><h2 style="margin:4px 0">🎲 Bordspellen bijhouden</h2><p class="small" style="margin:4px 0">Scores van je bordspellen op je telefoon, de stand op de tv. Tik hier.</p></a>
