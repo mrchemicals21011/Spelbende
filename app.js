@@ -885,6 +885,62 @@ function roll() {
 }
 
 // ---------- Sfeerscherm: haardvuur + radio/Spotify ----------
+// Vuur-shader (GLSL): vlammen met ruis, warme kleuren, houtblokken met gloed, vignet
+const FIRE_FS = `precision highp float;
+uniform vec2 uRes;
+uniform float uT;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p){
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
+  return v;
+}
+float sdCap(vec2 p, vec2 a, vec2 b, float r){
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - r;
+}
+vec3 fireRamp(float t){
+  vec3 c = mix(vec3(0.0), vec3(0.55, 0.05, 0.0), smoothstep(0.0, 0.3, t));
+  c = mix(c, vec3(1.0, 0.42, 0.06), smoothstep(0.3, 0.6, t));
+  c = mix(c, vec3(1.0, 0.85, 0.35), smoothstep(0.6, 0.85, t));
+  c = mix(c, vec3(1.0, 0.97, 0.85), smoothstep(0.85, 1.0, t));
+  return c;
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float asp = uRes.x / uRes.y;
+  vec2 p = vec2(uv.x * asp, uv.y);
+  float by = 0.2;
+  float bx = 0.5 * asp;
+  vec3 col = mix(vec3(0.035, 0.018, 0.012), vec3(0.09, 0.045, 0.025), uv.y);
+  vec2 q = p - vec2(bx, by);
+  float h = max(q.y, 0.0);
+  float w = 0.05 + 0.13 * h;
+  float core = exp(-pow(q.x / w, 2.0));
+  float flick = fbm(vec2(q.x * 5.0, q.y * 3.0 - uT * 2.2));
+  float heat = core * clamp(flick * 2.0 - h * 1.5 + 0.15, 0.0, 1.0);
+  col += fireRamp(heat) * heat * 1.3;
+  col += vec3(0.9, 0.3, 0.08) * core * (1.0 - smoothstep(0.0, 0.9, h)) * 0.08;
+  float g = exp(-pow(q.x / 0.22, 2.0)) * exp(-abs(q.y) * 8.0);
+  col += vec3(1.0, 0.4, 0.1) * g * 0.35 * (0.85 + 0.15 * sin(uT * 9.0));
+  float d1 = sdCap(p, vec2(bx - 0.12, by + 0.02), vec2(bx + 0.16, by), 0.03);
+  float d2 = sdCap(p, vec2(bx - 0.06, by + 0.05), vec2(bx + 0.14, by + 0.05), 0.028);
+  float dl = min(d1, d2);
+  float logMask = smoothstep(0.002, -0.002, dl);
+  vec3 logCol = mix(vec3(0.27, 0.14, 0.07), vec3(0.09, 0.045, 0.025), smoothstep(-0.03, 0.03, dl));
+  col += vec3(1.0, 0.45, 0.12) * exp(-max(dl, 0.0) * 60.0) * 0.5 * (0.7 + 0.3 * sin(uT * 7.0 + p.x * 30.0));
+  col = mix(col, logCol, logMask);
+  float floorMask = smoothstep(0.003, -0.003, p.y - (by - 0.05));
+  col = mix(col, vec3(0.07, 0.035, 0.02), floorMask);
+  col *= 1.0 - 0.35 * pow(length(uv - 0.5) * 1.2, 2.0);
+  gl_FragColor = vec4(col, 1.0);
+}`;
 const RADIO = [
   ["NPO Radio 2", "https://icecast.omroep.nl/radio2-bb-mp3"],
   ["NPO 3FM", "https://icecast.omroep.nl/3fm-bb-mp3"],
@@ -912,6 +968,10 @@ const Sfeer = (() => {
   const audio = new Audio(); audio.preload = "none";
   let raf = 0, open = false, radio = -1, spot = load("lb_spot") || "";
   const cv = lay.querySelector("#fire"), cx = cv.getContext("2d");
+  const wcv = document.createElement("canvas"); wcv.className = "fire-gl"; lay.insertBefore(wcv, lay.firstChild);
+  let gl = null, glP = null, glU = null, gMax = 1, gScale = 0, fAcc = 0, fN = 0, lastT = 0;
+  const useGL = glInit();
+  if (useGL) cv.hidden = true; else wcv.remove();
   let W = 0, Hh = 0, FW = 0, FH = 0, fbx = null, fbc = null, fimg = null, fbuf = null, sparks = [];
   // Kleurenpalet voor de vlammen: 0 is transparant, hogere waarde is heter (rood, oranje, geel, wit)
   const PAL = (() => {
@@ -926,12 +986,51 @@ const Sfeer = (() => {
     return p;
   })();
   function size() {
-    // Scherm op volle (apparaat)resolutie, tot 4K. Een browser kan niet live 8K tekenen.
-    const dpr = Math.min(devicePixelRatio || 1, 2), k0 = Math.min(1, 3840 / (innerWidth * dpr), 2160 / (innerHeight * dpr));
+    if (useGL) { setGLSize(); return; }
+    const dpr = Math.min(devicePixelRatio || 1, 2), k0 = Math.min(1, 1920 / (innerWidth * dpr));
     W = cv.width = Math.ceil(innerWidth * dpr * k0); Hh = cv.height = Math.ceil(innerHeight * dpr * k0);
-    FW = Math.min(480, Math.max(120, Math.round(W / 4))); FH = Math.min(220, Math.max(60, Math.round(Hh * 0.6 / 4)));
+    FW = Math.min(240, Math.max(120, Math.round(W / 4))); FH = Math.min(120, Math.max(60, Math.round(Hh * 0.6 / 4)));
     fbx = document.createElement("canvas"); fbx.width = FW; fbx.height = FH;
     fbc = fbx.getContext("2d"); fimg = fbc.createImageData(FW, FH); fbuf = new Uint8Array(FW * FH);
+  }
+  // GPU-vuur: een shader rekent per pixel, dus veel vloeiender en scherper dan CPU-tekenen.
+  function setGLSize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    gMax = Math.min(1, 3840 / (innerWidth * dpr), 2160 / (innerHeight * dpr));
+    if (!gScale || gScale > gMax) gScale = gMax;
+    W = Math.max(1, Math.round(innerWidth * dpr * gScale)); Hh = Math.max(1, Math.round(innerHeight * dpr * gScale));
+    if (wcv.width !== W || wcv.height !== Hh) { wcv.width = W; wcv.height = Hh; }
+  }
+  function glInit() {
+    try { gl = wcv.getContext("webgl", { antialias: false, alpha: false }); } catch (e) { gl = null; }
+    if (!gl) return false;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+    const vs = sh(gl.VERTEX_SHADER, "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }");
+    const fs = sh(gl.FRAGMENT_SHADER, FIRE_FS);
+    if (!vs || !fs) return false;
+    glP = gl.createProgram(); gl.attachShader(glP, vs); gl.attachShader(glP, fs); gl.linkProgram(glP);
+    if (!gl.getProgramParameter(glP, gl.LINK_STATUS)) return false;
+    gl.useProgram(glP);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(glP, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    glU = { res: gl.getUniformLocation(glP, "uRes"), t: gl.getUniformLocation(glP, "uT") };
+    return true;
+  }
+  // Past de resolutie aan op de gemeten framerate: liever iets lager en vloeiend dan haperend
+  function glFrame(t) {
+    if (lastT && t - lastT < 200) { fAcc += t - lastT; fN++; }
+    lastT = t;
+    if (fN >= 40) {
+      const avg = fAcc / fN; fAcc = 0; fN = 0;
+      if (avg > 21 && gScale > 0.4) gScale *= 0.85; else if (avg < 15 && gScale < gMax) gScale = Math.min(gMax, gScale * 1.08);
+      setGLSize();
+    }
+    gl.viewport(0, 0, wcv.width, wcv.height);
+    gl.uniform2f(glU.res, wcv.width, wcv.height); gl.uniform1f(glU.t, t / 1000);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!glFrame.s || t - glFrame.s > 1000) { glFrame.s = t; const c = lay.querySelector("#sfClock"); if (c) c.textContent = new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }); }
+    raf = requestAnimationFrame(glFrame);
   }
   // Een vlam-stap: hitte komt van onderen (rond de houtblokken), stijgt op en koelt af
   function fireStep(t) {
@@ -1022,7 +1121,7 @@ const Sfeer = (() => {
   }
   const api = {
     setJam,
-    open() { open = true; lay.hidden = false; size(); setJam(H && H.jam || ""); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); lay.querySelector("#sfCode").textContent = H ? "Zin in een spel? Code " + H.code : ""; try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} },
+    open() { open = true; lay.hidden = false; size(); setJam(H && H.jam || ""); cancelAnimationFrame(raf); raf = requestAnimationFrame(useGL ? glFrame : frame); lay.querySelector("#sfCode").textContent = H ? "Zin in een spel? Code " + H.code : ""; try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} },
     close() { open = false; lay.hidden = true; cancelAnimationFrame(raf); if (H) renderTV(); },
     isOpen: () => open,
     stop() { audio.pause(); spot = ""; setEmbed(); },
