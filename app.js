@@ -1662,7 +1662,7 @@ function renderPhone0() {
   const timer = g && g.dur && S.rem != null ? `<div class="timer"><i id="ptbar" style="width:100%"></i></div>` : "";
   const vipNext = vip ? `<div class="vip"><span class="small">Jij bent de spelleider ★</span><button id="pNext" class="co">Verder ▶</button></div>` : "";
   if (!g) {
-    h = wait(`Je doet mee! Kijk op het grote scherm.`);
+    h = wait(`Je doet mee! Kijk op het grote scherm.`) + `<div class="vip"><button id="pBord" class="co">Bordspellen bijhouden</button></div>`;
     if (S.tour && S.tour.final) { const r = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = r.findIndex(p => p.id === ME.id) + 1; h = `<h2>Toernooi afgelopen!</h2>` + wait(`Jij werd nummer ${pos} van ${r.length} met ${fmt(me.s)} punten.`) + (vip ? `<button id="pTourEnd" class="co">Terug naar de spellen ▶</button>` : ""); }
     else if (vip) h += `<button id="pTour" class="mi" style="min-height:72px;font-size:20px">Toernooi: 5 spellen achter elkaar</button>`;
     if (vip && !g) h += `<div class="vip"><b>Spotify Jam</b><p class="small" style="margin:4px 0 8px">Start de Jam in de Spotify-app, kopieer de link en zet hem op de tv. Gasten scannen dan de QR-code.</p><div style="display:flex;gap:8px"><input id="pJam" placeholder="Plak de Jam-link" style="flex:1"><button id="pJamB" class="ghost">Zet op tv</button></div></div>`;
@@ -2071,6 +2071,7 @@ function home() {
   app.innerHTML = `<section class="home"><span class="hometh">${THEME_BTN()}</span><h1 class="logo">Spelbende</h1>
     <p class="tag">Partyspellen voor op de bank. Eén scherm, iedereen speelt mee met de telefoon.</p>
     <div class="choice">${code ? joinCard + hostCard : hostCard + joinCard}</div>
+    <a class="card" href="bordspel.html" style="display:block;text-decoration:none;color:inherit;margin:16px auto;max-width:520px;text-align:center;border:2px solid #ffd23f"><h2 style="margin:4px 0">🎲 Bordspellen bijhouden</h2><p class="small" style="margin:4px 0">Scores van je bordspellen op je telefoon, de stand op de tv. Tik hier.</p></a>
     <p><button id="hDemo" class="ghost">Proefmodus: alles alleen uitproberen op deze telefoon</button></p>
     <div class="games">${Object.values(GAMES).map(g => `<span>${g.n}</span>`).join("")}</div>
     <p class="small">Gratis, zonder account. Werkt het best met 2 tot 10 spelers.</p></section>`;
