@@ -1751,7 +1751,12 @@ app.addEventListener("click", e => {
   if (b.id === "pMotion") { Dance.enable().then(ok => { b.textContent = ok ? "Beweging staat aan ✔" : "Geen sensor: tik mee op de maat"; b.disabled = true; }); return; }
   if (b.id === "pTap") { Dance.taps.push(now()); return; }
   if (b.id === "pNext") return send("next");
-  if (b.id === "pJamB") return send("jam", ($("#pJam").value || "").trim());
+  if (b.id === "pJamB") {
+    const u = ($("#pJam").value || "").trim();
+    if (!/^https:\/\/(open\.spotify\.com|spotify\.link)\//.test(u)) return toast("Dat lijkt geen Spotify-link. Die begint met https://open.spotify.com/ of https://spotify.link/");
+    toast("Link verstuurd naar de tv");
+    return send("jam", u);
+  }
   if (b.id === "pStop") { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Zeker? Tik nog eens"; return; } return send("stop"); }
   if (b.id === "pRoll") { b.disabled = true; return send("roll"); }
   if (b.dataset.ans != null) { b.classList.add("sel"); document.querySelectorAll("[data-ans]").forEach(x => x.disabled = true); return send("ans", +b.dataset.ans); }
