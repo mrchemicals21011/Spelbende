@@ -19,6 +19,8 @@ Gratis partyspellen voor de hele familie. Eén scherm (tv of laptop) toont het s
 - **Zangbende** (karaoke): zing om de beurt met een YouTube-karaokevideo die je zelf kiest en plakt, met eigen tekst of een tekstbestand, of met een van onze eigen liedjes. De jury geeft sterren; met de microfoon van je telefoon krijg je bonuspunten. Er zit geen muziek of songtekst van anderen in Spelbende.
 - **Wiebelwedstrijd** (dansspel): op het scherm verschijnen eigen verzonnen bewegingen op de maat van een eigen beat. Met de bewegingssensor van je telefoon in je hand meet het spel hoe goed je meedoet. Heeft je telefoon geen sensor, dan tik je mee op de maat.
 - **Drankspellen (18+, aparte categorie)**: Ik heb nog nooit, Meerderheid drinkt, Wie is het meest…?, Koningskaarten, Categorieën en Waarheid of drinken.
+- **Fotoronde**: spelers sturen een foto bij een opdracht. Iedereen kiest de grappigste; de foto's worden op de telefoon klein gemaakt en niet opgeslagen.
+- **Eigen weetjesvragen**: in de host-instellingen voeg je eigen Weetjesrace-vragen toe of importeer je een tekstbestand (`vraag | goed | fout | fout | fout`).
 - **Cadeaudobbel**: dobbelspel om cadeautjes, ronde 2 met wekker. Opdrachten zijn aan te passen.
 
 Daarnaast is er een **sfeerscherm** met haardvuur, klok, radio (NPO, Qmusic, 538, Sky Radio) en een Spotify-speler.
@@ -34,6 +36,12 @@ Daarnaast is er een **sfeerscherm** met haardvuur, klok, radio (NPO, Qmusic, 538
 Open `bordspel.html` op je telefoon (bijv. `https://mrchemicals21011.github.io/lolbank/bordspel.html`) om je bordspellen bij te houden: kies een spel, voer de spelers in en noteer de score per ronde. Na afronden komt de partij in de geschiedenis, met een ranglijst per speler. Er zijn zes uitgewerkte voorbeeldspellen (Monopoly, Catan, Ticket to Ride, Carcassonne, Rummikub, Uno) met hun officiële scoretelling; eigen spellen voeg je toe op het tabblad Spellen. Alles blijft in deze browser; met **Exporteer** sla je een bestand op.
 
 Wil je de stand op de tv: vul de tv-code in op je telefoon en open op de tv `bordspel.html?tv=CODE` (de code is dezelfde als de code die je invult).
+
+## Avond en ranglijst
+
+Op het scherm staat de knop **Avond & ranglijst**. Daar zie je wie wat won deze avond, de eindstand, een samenvatting om te delen, en de eeuwige ranglijst per familie. De eeuwige ranglijst (en de naam van je familie) blijft op dit apparaat bewaard; drankspellen tellen daar niet in mee.
+
+Op het startscherm staat een **uitdaging van vandaag** en een lijst **Aanbevolen voor nu**, op basis van sfeer en de jongste speler.
 
 ## Toernooi
 

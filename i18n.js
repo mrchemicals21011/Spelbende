@@ -95,6 +95,6 @@
   }
 
   applyAccess();
-  window.LB = { t, lang, setLang, applyDom, applyAccess, prefsHtml, wirePrefs, LANGS };
+  Object.assign(window.LB, { t, lang, setLang, applyDom, applyAccess, prefsHtml, wirePrefs, LANGS });
   document.addEventListener("DOMContentLoaded", () => applyDom());
 })();

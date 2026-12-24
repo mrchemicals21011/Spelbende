@@ -470,3 +470,61 @@ LB.moves = {
   spring: { n: "Spring!", t: "Hop, hop, hop", lo: 6, hi: 14, e: "🦘" },
   schud:  { n: "Schud wild", t: "Alles eraf schudden", lo: 12, hi: 60, e: "🌪️" }
 };
+
+// Foto-ronde: opdrachten waarbij spelers met hun telefoon een foto maken
+LB.fotoP = [
+  "Maak een foto van iets wat begint met de letter B",
+  "Doe de gekste pose die je kunt",
+  "Maak een foto van iets wat rood is",
+  "Laat je huisdier, of iets wat erop lijkt, zo chagrijnig mogelijk kijken",
+  "Maak een selfie met iets wat je in de keuken vindt",
+  "Maak een foto van je schoenen, zo creatief mogelijk",
+  "Doe je beste superheld-pose",
+  "Maak een foto van iets wat je al een week niet hebt opgeruimd",
+  "Maak een foto die er uitziet als een echte filmposter",
+  "Laat zien hoe je slaapt, zonder dat het saai wordt",
+  "Maak een foto van iets wat er ouder uitziet dan jij",
+  "Maak een foto van iets dat lekker ruikt, zonder het op te eten",
+  "Doe een dansje dat op een foto te zien is",
+  "Maak een foto van de meest saaie plek in huis",
+  "Maak een foto van iets wat er gevaarlijk uitziet, maar niet is",
+  "Maak een foto van iemand die je goed kent, precies zoals hij of zij nu kijkt",
+  "Laat zien hoe je een wolk zou vangen",
+  "Maak een foto van iets wat op een hoed lijkt",
+  "Doe alsof je heel groot bent en maak een foto van je schaduw",
+  "Maak een foto van iets dat je vandaag hebt gezien en niemand anders"
+];
+
+// Dagelijkse mini-uitdaging voor de familie; de dag bepaalt welke het is
+LB.uitdagingen = [
+  "Laat iedereen om de beurt een compliment geven aan de persoon links van hem of haar.",
+  "Vijf minuten geen telefoon: wie het langst volhoudt, kiest het volgende spel.",
+  "Iedereen zegt één ding waar hij of zij vandaag dankbaar voor is.",
+  "Doe om de beurt een dier na zonder te zeggen welk dier het is.",
+  "Zing het eerste couplet van je lievelingsliedje, zonder muziek.",
+  "Schrijf met de andere hand je naam en laat het aan de rest zien.",
+  "Eet een hap van iets wat je niet kunt raden voordat iemand het noemt.",
+  "Vertel het mooiste moment van dit jaar in drie woorden.",
+  "Laat iedereen om de beurt een gekke stem gebruiken voor de volgende zin.",
+  "Maak samen een verhaal van één zin per persoon, en lees het hardop voor.",
+  "Iedereen doet één keer een wiebeldans van 10 seconden.",
+  "Wie de meeste verschillende geluiden kan maken in 20 seconden, wint een applaus.",
+  "Bedenk een nieuwe familietraditie en stem erover.",
+  "Vertel een verhaal waarin de hond of kat de hoofdrol speelt.",
+  "Laat iemand een taak kiezen die iedereen één keer mag doen.",
+  "Noem om de beurt een reisbestemming en waarom je daar nu naartoe zou willen.",
+  "Lach zo lang mogelijk zonder te praten. De stilste wint.",
+  "Teken met je ogen dicht iets wat de ander moet raden.",
+  "Iedereen bedankt een andere persoon in de kamer voor iets kleins.",
+  "Maak een groepsfoto met alle telefoons als achtergrond.",
+  "Vertel om de beurt een kinderherinnering die niemand kent.",
+  "Bedenk een liedje van vijf woorden en laat het door de hele familie herhalen.",
+  "Wie kan het langst op één been staan terwijl hij of zij een feitje vertelt?",
+  "Ieder bedenkt één vraag die je nog nooit iemand hebt gevraagd, en de rest beantwoordt hem.",
+  "Laat iedereen de vorm van een wolk tekenen in de lucht, zonder te kijken naar wat de rest doet.",
+  "Stel een verhaal samen waarin elk woord met dezelfde letter begint.",
+  "Maak samen een top-drie van de beste herinneringen aan dit jaar.",
+  "Laat de jongste en de oudste samen een spelletje bedenken.",
+  "Iedereen geeft een compliment aan iemand die hij of zij nauwelijks kent.",
+  "Dans tien seconden zo raar mogelijk, en laat de rest raden welk dier je bent."
+];
