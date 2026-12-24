@@ -42,7 +42,6 @@ async function connect(code, onMsg, onStatus) {
 // ---------- Spellen ----------
 const GAMES = {
   quiz:  { cat: "party", n: "Weetjesrace", ic: "?", d: "Kies snel het goede antwoord. Hoe sneller, hoe meer punten.", min: 1, how: "Je ziet een vraag met vier antwoorden. Tik op je telefoon het goede antwoord. Hoe sneller, hoe meer punten." },
-  geo:   { cat: "party", n: "Waar op aarde?", ic: "⌖", d: "Zie een foto en zet je pin op de kaart. Hoe dichter bij de plek, hoe meer punten.", min: 1, how: "Op de tv verschijnt een foto. Waar op de wereld is die gemaakt? Tik op je telefoon op de kaart. Hoe dichter je zit, hoe meer punten." },
   draw:  { cat: "party", n: "Krabbelkoning", ic: "✎", d: "Eén speler tekent op de telefoon, de rest raadt wat het is.", min: 2, how: "Eén speler krijgt een woord en tekent het op de telefoon. De anderen typen wat ze denken dat het is." },
   bluff: { cat: "party", n: "Bluffen", ic: "!", d: "Verzin een nep-antwoord en laat de anderen erin trappen.", min: 2, how: "Je ziet een zin met een gat. Verzin een nep-antwoord dat echt lijkt. Daarna kies je welk antwoord echt is." },
   who:   { cat: "party", n: "Wie van ons?", ic: "☞", d: "Stem op wie het best bij de stelling past.", min: 2, how: "Je ziet een stelling. Tik de naam aan van de persoon die er het best bij past." },
@@ -71,7 +70,7 @@ const DRINK = new Set(Object.keys(GAMES).filter(k => GAMES[k].cat === "drink"));
 const INTRO = new Set(Object.keys(GAMES).filter(k => GAMES[k].how));
 const CATS = [["party", "Spellen voor iedereen"], ["drink", "Drankspellen (18+)"]];
 const GROUPS = [
-  { id: "quiz", n: "Quiz & kennis", d: "Weten, schatten en onthouden", g: ["quiz", "est", "pic", "mem", "geo"] },
+  { id: "quiz", n: "Quiz & kennis", d: "Weten, schatten en onthouden", g: ["quiz", "est", "pic", "mem"] },
   { id: "creatief", n: "Creatief", d: "Tekenen, schrijven en verzinnen", g: ["draw", "story", "cap", "fill"] },
   { id: "bluf", n: "Bluffen & stemmen", d: "Liegen, raden en stemmen", g: ["bluff", "who", "pin", "gossip", "taboo", "me"] },
   { id: "muziek", n: "Muziek", d: "Raden en zingen", g: ["hits", "karaoke"] },
@@ -79,9 +78,8 @@ const GROUPS = [
   { id: "drink", n: "Drankspellen 18+", d: "Alleen voor volwassenen", g: ["nev", "maj", "wmd", "kings", "cats", "tod"], warn: "Alleen voor 18+. Drink met mate. Een slok is nooit verplicht en water mag altijd." }
 ];
 let tvGroup = "alle";
-const T = { quiz: 20000, hits: 30000, est: 30000, who: 20000, bw: 60000, bv: 40000, draw: 80000, geo: 60000 };
+const T = { quiz: 20000, hits: 30000, est: 30000, who: 20000, bw: 60000, bv: 40000, draw: 80000 };
 const ICONS = {
-  geo: '<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/>',
   karaoke: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>',
   dance: '<circle cx="12" cy="5" r="2"/><path d="M12 8v6M12 10l-5-2M12 10l5 3M12 14l-4 6M12 14l5 5"/>',
   quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
@@ -111,7 +109,7 @@ const ICONS = {
 const icon = k => `<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ""}</svg>`;
 const THEME_BTN = () => `<button class="themebtn ghost" data-theme-toggle aria-label="Licht of donker thema" title="Licht of donker thema"><svg class="svg tsun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><svg class="svg tmoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>`;
 document.addEventListener("click", e => { if (e.target.closest("[data-theme-toggle]")) window.lbTheme(); });
-const ROUNDS = { dance: 3, quiz: 10, hits: 10, est: 8, who: 8, bluff: 5, me: 6, mem: 6, fill: 6, pic: 8, geo: 5 };
+const ROUNDS = { dance: 3, quiz: 10, hits: 10, est: 8, who: 8, bluff: 5, me: 6, mem: 6, fill: 6, pic: 8 };
 
 function hitCats() {
   const all = [];
@@ -320,7 +318,6 @@ function startGame(type) {
     else if (type === "tod") { todStart(); }
     else if (type === "karaoke") { karaokeStart(); }
     else if (type === "dance") { g.n = ROUNDS.dance; danceRound(); }
-    else if (type === "geo") { g.n = ROUNDS.geo; g.fails = 0; geoQ(); }
   };
   if (type === "hits") { g.st = "pick"; g.cats = hitCats().map(c => ({ id: c.id, name: c.name, k: c.songs.length })); }
   else if (type === "dice") { g.st = "setup"; }
@@ -373,7 +370,6 @@ function act(p, k, v) {
   if (k === "mode" && isVip && g && g.type === "fill" && g.st === "pick") return fillStart(v);
   if (k === "go" && isVip && g && g.st === "setup") return setupGo();
   if (!g) return;
-  if (g.type === "geo" && k === "pin") return geoPin(p, v);
   if (g.type === "dice") return diceAct(p, k, v);
   if (g.type === "karaoke" && g.st === "pick" && k === "song" && p.id === g.singer) return kSong(v);
   if (g.type === "karaoke" && g.st === "sing" && k === "kdone" && (p.id === g.singer || p.id === H.vip)) { g._mic = typeof v === "number" && isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : null; g.end = null; return timeUp(); }
@@ -469,7 +465,6 @@ function act(p, k, v) {
 function timeUp() {
   const g = H.g; if (!g) return;
   if (g.st === "intro") { const f = g._init; g._init = null; g.end = null; if (f) f(); return change(); }
-  if (g.type === "geo" && g.st === "q") return geoReveal();
   if ((g.type === "quiz" || g.type === "pic") && g.st === "q") {
     g.ok = g.type === "quiz" ? g._items[g.i][2] : g._ok; g.picks = {};
     Object.entries(g._ans).forEach(([id, a]) => { g.picks[id] = a.v; if (a.v === g.ok) addPts(id, 500 + Math.round(500 * Math.max(0, 1 - a.ms / T.quiz))); });
@@ -585,114 +580,12 @@ function next() {
   if (g.st === "rev") {
     g.i++;
     if (g.i >= g.n) { g.st = "end"; g._sec = {}; return change(); }
-    ({ karaoke: kRound, dance: danceRound, quiz: quizQ, est: estQ, who: whoQ, hits: hitsQ, bluff: bluffW, draw: drawR, me: meRound, mem: memRound, fill: fillRound, pic: picQ, geo: geoQ, cap: capRound, pin: pinRound, taboo: tabooRound, gossip: gossipQ, nev: nevQ, maj: majQ, wmd: wmdQ, cats: catsRound, tod: todRound })[g.type]();
+    ({ karaoke: kRound, dance: danceRound, quiz: quizQ, est: estQ, who: whoQ, hits: hitsQ, bluff: bluffW, draw: drawR, me: meRound, mem: memRound, fill: fillRound, pic: picQ, cap: capRound, pin: pinRound, taboo: tabooRound, gossip: gossipQ, nev: nevQ, maj: majQ, wmd: wmdQ, cats: catsRound, tod: todRound })[g.type]();
     change();
   }
 }
 
 // --- Zangbende
-// --- Waar op aarde? (foto zoeken op de kaart)
-// Foto's komen uit Wikimedia Commons, rond een plek uit LB.geo. De juiste plek is de GPS-positie van de foto zelf.
-// De kaart is OpenStreetMap via Leaflet (lib/). Beide zijn gratis, zonder sleutel.
-const GEO = { pEl: null, tEl: null, pin: null };
-const geoKm = (a, b) => { const R = 6371, r = Math.PI / 180, dy = (b.la - a.la) * r, dx = (b.lo - a.lo) * r; const h = Math.sin(dy / 2) ** 2 + Math.cos(a.la * r) * Math.cos(b.la * r) * Math.sin(dx / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); };
-const geoPts = km => Math.round(5000 * Math.exp(-km / 2000));
-const geoTxt = o => o && o.value ? String(o.value).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, 120) : "";
-const geoIcon = (t, c) => L.divIcon({ className: "geopin", html: `<span style="background:${esc(c || "#ffd23f")}">${esc(t)}</span>`, iconSize: [1, 1] });
-const geoColor = id => { const pl = (S && S.pl) || (H && H.pl) || []; const p = pl.find(x => x.id === id); return p ? p.c : "#ffd23f"; };
-const geoMarks = res => (res || []).map(r => ({ la: r.la, lo: r.lo, n: r.n, c: geoColor(r.id) }));
-async function geoPhoto([name, la, lo]) {
-  try {
-    const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=" + la + "|" + lo + "&ggsradius=10000&ggsnamespace=6&ggslimit=30&prop=coordinates|imageinfo&iiprop=url|extmetadata&iiurlwidth=1000";
-    const j = await (await fetch(u)).json();
-    const ok = Object.values((j.query && j.query.pages) || {}).filter(p => p.coordinates && p.coordinates[0] && p.imageinfo && p.imageinfo[0].thumburl && /\.(jpe?g|png)$/i.test(p.title));
-    if (!ok.length) return null;
-    const p = ok[Math.floor(Math.random() * ok.length)], ii = p.imageinfo[0], m = ii.extmetadata || {};
-    return { spot: name, img: ii.thumburl, la: p.coordinates[0].lat, lo: p.coordinates[0].lon, title: p.title.replace(/^File:/, "").replace(/\.(jpe?g|png)$/i, "").replace(/_/g, " "), credit: [geoTxt(m.Artist), geoTxt(m.LicenseShortName)].filter(Boolean).join(" · ") || "Wikimedia Commons" };
-  } catch (e) { return null; }
-}
-async function geoQ() {
-  const g = H.g; if (!g) return;
-  roundReset(); g.st = "load"; g.end = null; g.vis = null; g._truth = null; g.truth = null; g.res = null; g.title = null; g.credit = null; g.gain = {};
-  change();
-  const gid = g.gid, i = g.i;
-  let f = null;
-  for (const s of pick("geo", LB.geo, 4)) { f = await geoPhoto(s); if (f || !H.g || H.g.gid !== gid) break; }
-  const cur = H.g; if (!cur || cur.gid !== gid || cur.i !== i) return;
-  if (!f) {
-    cur.fails = (cur.fails || 0) + 1;
-    if (cur.fails >= 3) { toast("Er konden geen foto's geladen worden. Controleer je internetverbinding."); H.g = null; return change(); }
-    cur.st = "nophoto"; change();
-    setTimeout(() => { if (H.g === cur && cur.i === i && cur.st === "nophoto") geoQ(); }, 2500);
-    return;
-  }
-  cur.fails = 0; cur.vis = f.img; cur._truth = { la: f.la, lo: f.lo }; cur.title = f.title; cur.credit = f.credit;
-  cur.st = "q"; cur._t0 = now(); timed(T.geo); change();
-}
-function geoPin(p, v) {
-  const g = H.g; if (!g || g.st !== "q" || !v || !isFinite(v.la) || !isFinite(v.lo)) return;
-  g._ans[p.id] = { la: +v.la, lo: +v.lo };
-  if (!g.done.includes(p.id)) g.done.push(p.id);
-  change();
-}
-function geoReveal() {
-  const g = H.g; if (!g || !g._truth) return;
-  g.end = null; g.truth = { la: g._truth.la, lo: g._truth.lo }; g.res = [];
-  Object.entries(g._ans).forEach(([id, a]) => { const km = geoKm(a, g._truth), pts = geoPts(km); addPts(id, pts); g.res.push({ id, n: nm(id), la: a.la, lo: a.lo, km: Math.round(km), pts }); });
-  g.res.sort((x, y) => x.km - y.km);
-  g.st = "rev"; change();
-}
-function geoInit(box, key, onClick) {
-  if (box.geo && box.geo.key === key) return box.geo;
-  if (box.geo) box.geo.map.remove();
-  const map = L.map(box, { minZoom: 1, worldCopyJump: true }).setView([20, 0], 2);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers' }).addTo(map);
-  if (onClick) map.on("click", e => onClick(e.latlng));
-  box.geo = { key, map, layer: L.layerGroup().addTo(map), sig: "", fit: false };
-  return box.geo;
-}
-function geoDraw(gg, marks, truth) {
-  const sig = JSON.stringify([marks, truth]);
-  if (gg.sig === sig) return;
-  const fit = !!truth && !gg.fit; gg.fit = !!truth; gg.sig = sig;
-  gg.layer.clearLayers();
-  const pts = [];
-  if (truth) { L.marker([truth.la, truth.lo], { icon: geoIcon("★ hier", "#ffd23f") }).addTo(gg.layer); pts.push([truth.la, truth.lo]); }
-  marks.forEach(m => {
-    if (truth) L.polyline([[m.la, m.lo], [truth.la, truth.lo]], { color: "#ffffff", weight: 2, dashArray: "4 6" }).addTo(gg.layer);
-    L.marker([m.la, m.lo], { icon: geoIcon(m.n, m.c) }).addTo(gg.layer);
-    pts.push([m.la, m.lo]);
-  });
-  if (fit && pts.length > 1) gg.map.fitBounds(pts, { padding: [40, 40], maxZoom: 6 });
-}
-function geoTvMount() {
-  const g = H && H.g; const slot = document.getElementById("geoSlot"); if (!g || g.type !== "geo" || !slot) return;
-  const box = GEO.tEl || (GEO.tEl = Object.assign(document.createElement("div"), { className: "geomap" }));
-  slot.replaceWith(box);
-  const gg = geoInit(box, g.gid + "|" + g.i + "|" + g.st);
-  gg.map.invalidateSize();
-  geoDraw(gg, geoMarks(g.res), g.truth);
-}
-function geoPhone() {
-  const g = S && S.g; const slot = document.getElementById("geoSlot"); if (!g || g.type !== "geo" || !slot || !ME) return;
-  const gk = g.gid + "|" + g.i;
-  const box = GEO.pEl || (GEO.pEl = Object.assign(document.createElement("div"), { className: "geomap" }));
-  slot.replaceWith(box);
-  if (g.st === "q") {
-    const gg = geoInit(box, gk + "|q", ll => {
-      GEO.pin = { gk, la: ll.lat, lo: ll.lng }; send("pin", { la: ll.lat, lo: ll.lng });
-      geoDraw(gg, [{ la: ll.lat, lo: ll.lng, n: "Jij", c: "#ffffff" }], null);
-    });
-    gg.map.invalidateSize();
-    const mine = GEO.pin && GEO.pin.gk === gk ? [{ la: GEO.pin.la, lo: GEO.pin.lo, n: "Jij", c: "#ffffff" }] : [];
-    geoDraw(gg, mine, null);
-  } else if (g.st === "rev") {
-    const gg = geoInit(box, gk + "|rev", null);
-    gg.map.invalidateSize();
-    geoDraw(gg, geoMarks(g.res), g.truth);
-  }
-}
-
 function ytId(s) { s = String(s || "").trim(); const m = s.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/) || s.match(/^([\w-]{11})$/); return m ? m[1] : null; }
 function karaokeStart() { const g = H.g; g._order = shuffle(activePl().map(p => p.id)).slice(0, 6); g.n = g._order.length; g.i = 0; kRound(); }
 function kRound() { const g = H.g; roundReset(); g.singer = g._order[g.i]; g.st = "pick"; g.title = null; g.vid = null; g.lyr = null; g.bpm = null; g.res = null; g._mic = null; timed(150000); }
@@ -1229,11 +1122,6 @@ function renderTV() {
   } else if (g.st === "end") {
     stage = DRINK.has(g.type) ? `<h2 class="q">${esc(GAMES[g.type].n)}: wie dronk het meest?</h2>${podium(g.pts)}${scoreRows(g.pts, null, "slokken")}` : `<h2 class="q">${esc(GAMES[g.type].n)}: eindstand</h2>${podium(g.pts)}${scoreRows(g.pts)}`;
     foot = `<button id="bNext" class="co">Terug naar de spellen ▶</button>`;
-  } else if (g.type === "geo") {
-    const head = `<p class="sub">Waar op aarde? · ronde ${g.i + 1} van ${g.n}</p>`;
-    if (g.st === "q") stage = head + `<h2 class="q">Waar op aarde is deze foto gemaakt?</h2><img class="pic" src="${esc(g.vis)}" alt=""><p class="sub">Zet je pin op de kaart op je telefoon.</p><p class="sub small">Foto: ${esc(g.credit || "")}</p>`;
-    else if (g.st === "rev") stage = head + `<h2 class="q">${esc(g.title || "")}</h2><div id="geoSlot"></div><div class="reslist">${(g.res || []).map(r => `<div class="res"><span>${esc(r.n)}</span><span>${fmt(r.km)} km${g.gain[r.id] ? ` <span class="gain">+${fmt(g.gain[r.id])}</span>` : ""}</span></div>`).join("") || `<p class="sub">Niemand zette een pin.</p>`}</div><p class="sub small">Foto: ${esc(g.credit || "")}</p>`;
-    else stage = head + `<h2 class="q">${g.st === "nophoto" ? "Geen foto gevonden op deze plek" : "Foto wordt opgehaald…"}</h2><p class="sub">${g.st === "nophoto" ? "We proberen een andere plek." : ""}</p>`;
   } else if (g.type === "fill" && g.st === "pick") {
     stage = `<h2 class="q">Zinnen aanvullen: kies een stand</h2><p class="sub">Elke ronde een zin met een lege plek. Kies de grappigste kaart uit je hand, of schrijf zelf iets.</p>
       <div class="gl" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"><button class="gc" data-mode="fam"><h3>Gezellig</h3><p>Voor de hele familie, ook met kinderen.</p></button>
@@ -1359,7 +1247,6 @@ function renderTV() {
   tvLoopSync();
   tourAfter();
   if (g && g.type === "pic") picAfter();
-  if (g && g.type === "geo") geoTvMount();
   if (g && g.type === "draw") {
     if (!tvCanvas) { tvCanvas = document.createElement("canvas"); tvCanvas.width = 1200; tvCanvas.height = 900; tvCanvas.className = "board"; }
     const slot = $("#slot"); if (slot) { slot.replaceWith(tvCanvas); redrawBoard(); }
@@ -1504,7 +1391,7 @@ function onPlayerMsg(m) {
   renderPhone();
 }
 
-function renderPhone() { renderPhone0(); phoneHooks(); geoPhone(); }
+function renderPhone() { renderPhone0(); phoneHooks(); }
 function renderPhone0() {
   const g = S.g, me = S.pl.find(p => p.id === ME.id) || { n: ME.n, s: 0, c: "#fff" };
   const vip = S.vip === ME.id;
@@ -1530,10 +1417,6 @@ function renderPhone0() {
     if (vip && !(S.tour && S.tour.final)) h += `<div class="vip"><b>Of kies één spel ★</b>${GROUPS.map(x => `<h3 class="cath">${x.n}</h3>${x.warn ? `<p class="warn">${x.warn}</p>` : ""}<div class="gl">${x.g.map(k => `<button class="gc" data-start="${k}"><h3>${GAMES[k].n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
   } else if (g.st === "intro") {
     h = `<h2>${esc(GAMES[g.type].n)}</h2><p class="msg" style="color:var(--ink)">${esc(g.how)}</p>${DRINK.has(g.type) ? `<p class="small" style="text-align:center">Alleen voor 18+. Drink met mate.</p>` : ""}` + (g.type === "dance" ? `<button id="pMotion" class="mi">Beweging aanzetten</button>` : "") + (vip ? `<button id="pNext" class="co">Begin nu ▶</button>` : wait("Het spel begint zo…"));
-  } else if (g.type === "geo") {
-    if (g.st === "q") h = timer + `<h2>Waar op aarde is de foto?</h2><p class="small" style="text-align:center">Kijk op de tv. Tik op de kaart waar je denkt dat de foto is gemaakt. Je kunt je pin nog verschuiven tot de tijd op is.</p><div id="geoSlot"></div>`;
-    else if (g.st === "rev") { const r = (g.res || []).find(x => x.id === ME.id); h = `<h2>${r ? `${fmt(r.km)} km ernaast` : "Geen pin gezet"}</h2>${r ? `<p class="msg" style="padding:0">+${fmt(r.pts)} punten</p>` : ""}<div id="geoSlot"></div>`; }
-    else h = wait(g.st === "nophoto" ? "Geen foto gevonden. Even geduld…" : "De volgende foto wordt opgehaald…");
   } else if (g.type === "dice") {
     const ord = g.order || [];
     const curId = ord[g.turn];
@@ -1812,7 +1695,6 @@ function botAct() {
   if (g.type === "karaoke" && g.st === "pick" && (el = q("[data-demo]"))) return el.click();
   if (g.type === "karaoke" && g.st === "sing" && (el = q("#pKDone"))) return void setTimeout(() => el.isConnected && el.click(), 6000);
   if (g.type === "mem" && qa("[data-pad]").length) { for (let i = 0; i < g.len; i++) rnd(qa("[data-pad]")).click(); return; }
-  if (g.type === "geo" && g.st === "q") return void send("pin", { la: -55 + Math.random() * 105, lo: -170 + Math.random() * 340 });
   if ((el = rnd(qa("[data-ans]")))) return el.click();
   if ((el = rnd(qa("[data-who]")))) return el.click();
   if ((el = q("#yr"))) { el.value = 1965 + Math.floor(Math.random() * 55); el.dispatchEvent(new Event("input", { bubbles: true })); return q("#pYear").click(); }

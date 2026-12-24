@@ -10,7 +10,6 @@ Gratis partyspellen voor de hele familie. Eén scherm (tv of laptop) toont het s
 - **Wie van ons?**: stem op wie het best bij de stelling past.
 - **Schatten maar**: wie zit het dichtst bij het echte getal?
 - **Hitlijn**: raad het jaar van een hit. Categorieën: pophits, foute hits, disco, dance & hardstyle, Nederlandstalig, kersthits, film & tv en per decennium.
-- **Waar op aarde?**: zie een foto en zet je pin op de kaart. Hoe dichter bij de plek, hoe meer punten. De foto's komen van Wikimedia Commons en de kaart van OpenStreetMap.
 - **Wie ben ik?**: raad welk personage jij bent met ja/nee-vragen. Voeg eigen personages toe, met foto.
 - **Geheugenrace**: onthoud de volgorde van lichtjes en toetsen, elke ronde een stap langer.
 - **Verhaaltjes maken**: schrijf om de beurt een zin (je ziet alleen de vorige) en stem daarna op de leukste.
