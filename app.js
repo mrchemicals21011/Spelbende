@@ -317,6 +317,29 @@ const gOn = k => !(H && H.off && H.off[k]);
 const TOUR_OK = () => Object.keys(GAMES).filter(k => !DRINK.has(k) && k !== "dice" && k !== "karaoke" && gOn(k));
 const tourRank = () => H.pl.filter(p => p.phone !== false).map(p => ({ p, s: p.s })).sort((a, b) => b.s - a.s);
 const rankMap = () => Object.fromEntries(tourRank().map((x, i) => [x.p.id, i]));
+// Thema-avonden: voorgeprogrammeerde toernooien. De spelleider kan de volgorde daarna nog aanpassen.
+const THEMES = {
+  kerst: { n: "Kerstavond", d: "Kerstquiz, kersthits en gezellige raadjes", g: ["quiz", "hits", "pic", "est", "fill"] },
+  verjaardag: { n: "Verjaardag", d: "Feestelijke spellen over de jarige en de gasten", g: ["cap", "fill", "who", "draw", "me"] },
+  spelletjes: { n: "Spelletjesmiddag", d: "Een brede mix van spellen", g: ["quiz", "mem", "bluff", "who", "est", "taboo"] }
+};
+const themeList = k => THEMES[k].g.filter(x => TOUR_OK().includes(x) && GAMES[x].min <= phonePl().length);
+// Serie en bonussen: het snelste goede antwoord krijgt +200, en elke 3 goede antwoorden op rij +300
+function streakBonus(g) {
+  g.streak = g.streak || {}; g.bon = {};
+  const goed = Object.entries(g._ans).filter(([, a]) => a.v === g.ok).sort((a, b) => a[1].ms - b[1].ms);
+  H.pl.forEach(p => { const a = g._ans[p.id]; g.streak[p.id] = a && a.v === g.ok ? (g.streak[p.id] || 0) + 1 : 0; });
+  if (goed.length) { addPts(goed[0][0], 200); g.bon[goed[0][0]] = "snelste antwoord +200"; }
+  goed.forEach(([id]) => { const s = g.streak[id]; if (s >= 3 && s % 3 === 0) { addPts(id, 300); g.bon[id] = (g.bon[id] ? g.bon[id] + ", " : "") + "serie van " + s + " +300"; } });
+}
+function bonHtml(g) {
+  const items = Object.entries(g.bon || {}).map(([id, l]) => `<span class="bonchip">${esc(nm(id))}: ${esc(l)}</span>`);
+  return items.length ? `<div class="bonlist">${items.join("")}</div>` : "";
+}
+function bonPhone(g) {
+  const mine = g.bon && g.bon[ME.id], s = (g.streak && g.streak[ME.id]) || 0;
+  return (mine ? `<p class="msg" style="padding:6px">Bonus: ${esc(mine)}</p>` : "") + (s >= 2 ? `<p class="msg" style="padding:6px">Serie van ${s} goede antwoorden op rij!</p>` : "");
+}
 function tourRandom(n = 5) { const n0 = phonePl().length; return shuffle(TOUR_OK().filter(k => GAMES[k].min <= n0)).slice(0, n); }
 function tourStart(list) {
   list = (list || []).filter(k => GAMES[k]);
@@ -550,6 +573,7 @@ function timeUp() {
   if ((g.type === "quiz" || g.type === "pic") && g.st === "q") {
     g.ok = g.type === "quiz" ? g._items[g.i][2] : g._ok; g.picks = {};
     Object.entries(g._ans).forEach(([id, a]) => { g.picks[id] = a.v; if (a.v === g.ok) addPts(id, 500 + Math.round(500 * Math.max(0, 1 - a.ms / T.quiz))); });
+    streakBonus(g);
     g.st = "rev";
   } else if (g.type === "hits" && g.st === "q") {
     const s = g._items[g.i]; g.y = s[2]; g.picks = { ...g._ans };
@@ -1283,11 +1307,12 @@ function renderTV() {
   if (!g && H.t && H.t.final) {
     const r = tourRank(), top = r.slice(0, 3);
     const pc = (i, cls) => top[i] ? `<div class="pc ${cls}" style="--d:${cls === "p1" ? 3.2 : cls === "p2" ? 1.8 : 0.5}s"><div class="pcn">${av(top[i].p)}<b>${esc(top[i].p.n)}</b><span>${fmt(top[i].s)}</span></div><div class="pcb" style="background:${esc(top[i].p.c)}"><em>${i + 1}</em></div></div>` : "";
-    stage = `<canvas id="conf"></canvas><h2 class="q ceremony">Toernooi afgelopen!</h2><div class="pod3">${pc(1, "p2")}${pc(0, "p1")}${pc(2, "p3")}</div>${r.length > 3 ? boardHtml(r.slice(3), null, 4) : ""}`;
+    stage = `<canvas id="conf"></canvas><h2 class="q ceremony">Toernooi afgelopen!</h2>${r[0] ? `<p class="mvp">Man van de avond: <b>${esc(r[0].p.n)}</b> 🏆</p>` : ""}<div class="pod3">${pc(1, "p2")}${pc(0, "p1")}${pc(2, "p3")}</div>${r.length > 3 ? boardHtml(r.slice(3), null, 4) : ""}`;
     foot = `<span style="flex:1"></span><button id="tDone" class="co">Terug naar de spellen ▶</button>`;
   } else if (!g && H.tsel) {
     stage = `<h2 class="q">Toernooi: kies de spellen</h2><p class="sub">Tik de spellen aan in de volgorde waarin je ze wilt spelen. De punten tellen op.</p>
       <div class="gl">${TOUR_OK().map(k => { const i = H.tlist.indexOf(k), x = GAMES[k], bad = x.min > phonePl().length; return `<button class="gc ${i >= 0 ? "picked" : ""}" data-tg="${k}" ${bad ? "disabled" : ""}><span class="ic">${i >= 0 ? i + 1 : icon(k)}</span><h3>${x.n}</h3><p>${bad ? `Minstens ${x.min} spelers nodig` : x.d}</p></button>`; }).join("")}</div>
+      <div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button class="ghost" data-theme="${k}" title="${esc(t.d)}">Thema: ${esc(t.n)}</button>`).join("")}</div>
       ${tordHtml()}<div class="ctrl"><button id="tRand" class="mi">Verras me (5 spellen)</button><button id="tStart" class="co" ${H.tlist.length ? "" : "disabled"}>Start toernooi (${H.tlist.length}) ▶</button><button id="tCancel" class="ghost">Annuleren</button></div>`;
   } else if (!g) {
     stage = `<div class="lobby">
@@ -1337,6 +1362,7 @@ function renderTV() {
     if (g.type === "quiz" || g.type === "pic") {
       stage = head + `<h2 class="q">${esc(g.q)}</h2>${g.type === "pic" ? picVisual(g) : ""}
         <div class="opts">${g.opts.map((o, i) => `<div class="opt o${i} ${g.st === "rev" && i !== g.ok ? "dim" : ""}"><span class="sh">${SH[i]}</span>${esc(o)}${g.st === "rev" ? `<span class="who">${Object.entries(g.picks).filter(([, v]) => v === i).map(([id]) => esc(nm(id))).join(", ")}</span>` : ""}</div>`).join("")}</div>`;
+      if (g.st === "rev") stage += bonHtml(g);
     } else if (g.type === "est") {
       stage = head + `<h2 class="q">${esc(g.q)}</h2>` + (g.st === "rev" ? `<div class="bigans">${fmt(g.a)} ${esc(g.unit)}</div>
         <div class="reslist">${Object.entries(g.picks).sort((a, b) => Math.abs(a[1] - g.a) - Math.abs(b[1] - g.a)).map(([id, v]) => `<div class="res"><span>${esc(nm(id))}</span><span>${fmt(v)}${g.gain[id] ? ` <span class="gain">+${fmt(g.gain[id])}</span>` : ""}</span></div>`).join("")}</div>` : `<p class="sub">Vul je schatting in op je telefoon${g.unit ? " (in " + esc(g.unit) + ")" : ""}.</p>`);
@@ -1609,6 +1635,7 @@ app.addEventListener("click", e => {
   if (b.id === "bTour") { H.tsel = true; H.tlist = []; return renderTV(); }
   if (b.dataset.tg) { const k = b.dataset.tg, i = H.tlist.indexOf(k); if (i >= 0) H.tlist.splice(i, 1); else H.tlist.push(k); return renderTV(); }
   if (b.id === "tRand") { H.tlist = tourRandom(5); return renderTV(); }
+  if (b.dataset.theme) { H.tlist = themeList(b.dataset.theme); toast(THEMES[b.dataset.theme].n + ": " + H.tlist.length + " spellen gekozen"); return renderTV(); }
   if (b.id === "tCancel") { H.tsel = false; return renderTV(); }
   if (b.id === "tStart") return tourStart(H.tlist);
   if (b.id === "tDone") { H.t = null; return change(); }
@@ -1682,7 +1709,7 @@ function renderPhone0() {
   const vipNext = vip ? `<div class="vip"><span class="small">Jij bent de spelleider ★</span><button id="pNext" class="co">Verder ▶</button></div>` : "";
   if (!g) {
     h = wait(`Je doet mee! Kijk op het grote scherm.`) + `<div class="vip"><button id="pBordSp" class="co">Bordspellen bijhouden</button></div>`;
-    if (S.tour && S.tour.final) { const r = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = r.findIndex(p => p.id === ME.id) + 1; h = `<h2>Toernooi afgelopen!</h2>` + wait(`Jij werd nummer ${pos} van ${r.length} met ${fmt(me.s)} punten.`) + (vip ? `<button id="pTourEnd" class="co">Terug naar de spellen ▶</button>` : ""); }
+    if (S.tour && S.tour.final) { const r = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = r.findIndex(p => p.id === ME.id) + 1; h = `<h2>Toernooi afgelopen!</h2>` + wait(`Jij werd nummer ${pos} van ${r.length} met ${fmt(me.s)} punten.`) + (r[0] ? wait(r[0].id === ME.id ? "Jij bent de man van de avond!" : `Man van de avond: ${esc(r[0].n)}`) : "") + (vip ? `<button id="pTourEnd" class="co">Terug naar de spellen ▶</button>` : ""); }
     else if (vip) h += `<button id="pTour" class="mi" style="min-height:72px;font-size:20px">Toernooi: 5 spellen achter elkaar</button>`;
     if (vip && !g) h += `<div class="vip"><b>Spotify Jam</b><p class="small" style="margin:4px 0 8px">Start de Jam in de Spotify-app, kopieer de link en zet hem op de tv. Gasten scannen dan de QR-code.</p><div style="display:flex;gap:8px"><input id="pJam" placeholder="Plak de Jam-link" style="flex:1"><button id="pJamB" class="ghost">Zet op tv</button></div></div>`;
     if (vip && !(S.tour && S.tour.final)) h += `<div class="vip"><b>Of kies één spel ★</b>${GROUPS.map(x => `<h3 class="cath">${x.n}</h3>${x.warn ? `<p class="warn">${x.warn}</p>` : ""}<div class="gl">${x.g.filter(gOn).map(k => `<button class="gc" data-start="${k}"><h3>${GAMES[k].n}</h3></button>`).join("")}</div>`).join("")}<p class="small">Drankspellen zijn alleen voor 18+. Drink met mate.</p></div>`;
@@ -1817,6 +1844,7 @@ function renderPhone0() {
   if (vip) h += hostPhone();
   const main = $(".main");
   const prevInput = main && main.querySelector("input:not([type=range])");
+  if (g && (g.type === "quiz" || g.type === "pic") && g.st === "rev") h += bonPhone(g);
   const keep = prevInput && document.activeElement === prevInput ? prevInput.value : null;
   app.innerHTML = `<div class="ph"><div class="bar1">${av(me)}<span class="nm">${esc(me.n)}${vip ? " ★" : ""}</span><span class="pts">${fmt(me.s)}</span>${THEME_BTN()}</div><div class="main">${h}</div></div>`;
   if (g && g.type === "draw" && g.st === "d" && g.drawer === ME.id) setupPad();
