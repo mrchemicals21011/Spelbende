@@ -233,7 +233,7 @@ async function startHost(resume) {
   setInterval(hostTick, 250);
 }
 
-function bordUrl(code) { return new URL("bordspel.html" + (code ? "?code=" + encodeURIComponent(code) : ""), location.href).href; }
+function bordUrl(code, naam) { return new URL("bordspel.html" + (code ? "?code=" + encodeURIComponent(code) + (naam ? "&naam=" + encodeURIComponent(naam) : "") : ""), location.href).href; }
 function joinUrl() { return location.origin + location.pathname + "?c=" + H.code + (LOCAL ? "&local" : ""); }
 // Telefoons sturen elke 6 seconden een hartslag. Minder verkeer per kamer, dus ook bij meerdere tv's en veel telefoons.
 const online = p => p.phone !== false && now() - (p.seen || 0) < 20000;
@@ -1681,7 +1681,7 @@ function renderPhone0() {
   const timer = g && g.dur && S.rem != null ? `<div class="timer"><i id="ptbar" style="width:100%"></i></div>` : "";
   const vipNext = vip ? `<div class="vip"><span class="small">Jij bent de spelleider ★</span><button id="pNext" class="co">Verder ▶</button></div>` : "";
   if (!g) {
-    h = wait(`Je doet mee! Kijk op het grote scherm.`) + `<div class="vip"><button id="pBord" class="co">Bordspellen bijhouden</button></div>`;
+    h = wait(`Je doet mee! Kijk op het grote scherm.`) + `<div class="vip"><button id="pBordSp" class="co">Bordspellen bijhouden</button></div>`;
     if (S.tour && S.tour.final) { const r = [...S.pl].filter(p => p.ph).sort((a, b) => b.s - a.s), pos = r.findIndex(p => p.id === ME.id) + 1; h = `<h2>Toernooi afgelopen!</h2>` + wait(`Jij werd nummer ${pos} van ${r.length} met ${fmt(me.s)} punten.`) + (vip ? `<button id="pTourEnd" class="co">Terug naar de spellen ▶</button>` : ""); }
     else if (vip) h += `<button id="pTour" class="mi" style="min-height:72px;font-size:20px">Toernooi: 5 spellen achter elkaar</button>`;
     if (vip && !g) h += `<div class="vip"><b>Spotify Jam</b><p class="small" style="margin:4px 0 8px">Start de Jam in de Spotify-app, kopieer de link en zet hem op de tv. Gasten scannen dan de QR-code.</p><div style="display:flex;gap:8px"><input id="pJam" placeholder="Plak de Jam-link" style="flex:1"><button id="pJamB" class="ghost">Zet op tv</button></div></div>`;
@@ -1943,6 +1943,7 @@ app.addEventListener("click", e => {
   if (b.dataset.mode) return send("mode", b.dataset.mode);
   if (b.id === "pGo") return send("go");
   if (b.id === "pBord") return window.open(bordUrl(ME.code), "_blank");
+  if (b.id === "pBordSp") return window.open(bordUrl(ME.code, ME.n), "_blank");
   if (b.id === "pHostOpen" || b.id === "pHostClose") { pHost = b.id === "pHostOpen"; return renderPhone(); }
   if (b.dataset.hop) return hostPhoneClick(b);
   if (b.id === "pTour") return send("tour");

@@ -4,6 +4,7 @@ const SB_URL = "https://uzcgzxbojidnntktkcqo.supabase.co";
 const SB_KEY = "sb_publishable_xxTjwOzmP_ln5noprMhNvQ_1h3r5wMG";
 const TVCODE = (new URLSearchParams(location.search).get("tv") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 const PREFCODE = (new URLSearchParams(location.search).get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+const NAAM = (new URLSearchParams(location.search).get("naam") || "").trim().slice(0, 16);
 const app = document.getElementById("app");
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -81,8 +82,34 @@ function snapshot() {
   return { t: "state", active: D.active, last: l ? { gname: l.gname, outcome: l.outcome } : null };
 }
 function sendState() { if (chan) chan.send(snapshot()); }
+// Deelnemers (telefoons met ?code=CODE&naam=NAAM) sturen hun score of een voorstel naar de spelleider.
+function onHostMsg(m) {
+  if (!m) return;
+  if (m.t === "hi") return sendState();
+  if (m.t === "score" && D.active && isScore(D.active.gtype)) {
+    const p = D.active.players.find(x => x.n.toLowerCase() === String(m.n || "").trim().toLowerCase());
+    if (!p) return;
+    D.active.pending = D.active.pending || {};
+    D.active.pending[p.id] = Number(m.v) || 0;
+    save();
+    const el = document.getElementById("pendBox");
+    if (el) el.innerHTML = pendHtml(D.active);
+    return;
+  }
+  if (m.t === "addgame") {
+    const name = String(m.name || "").trim().slice(0, 40);
+    if (!name || !TYPES[m.type] || D.games.some(g => g.name.toLowerCase() === name.toLowerCase())) return;
+    D.games.push({ id: uid(), name, type: m.type });
+    save();
+    toast("Voorstel: " + name + " staat nu in je spellen");
+  }
+}
+function pendHtml(m) {
+  const ps = m.players.filter(p => m.pending && m.pending[p.id] != null);
+  return ps.length ? `<p class="mute">Ingevuld door spelers: ${ps.map(p => esc(p.n) + " " + m.pending[p.id]).join(", ")}</p>` : "";
+}
 function connectTv(code) {
-  chan = code ? openChan("spelbende-bord-" + code, m => { if (m && m.t === "hi") sendState(); }) : null;
+  chan = code ? openChan("spelbende-bord-" + code, onHostMsg) : null;
   roomChan = code ? openChan("spelbende-" + code, onRoom) : null;
   D.tv = code;
   save();
@@ -122,8 +149,8 @@ function viewPartij() {
     const tot = `<tr><th>Totaal</th>${m.players.map(p => `<th class="num">${total(m, p.id)}</th>`).join("")}</tr>`;
     body = `<div style="overflow-x:auto"><table>${head1}${rows}${tot}</table></div>
       <h2 style="margin-top:14px">Ronde ${m.rounds.length + 1}</h2>
-      ${m.players.map(p => `<div class="pl"><span>${esc(p.n)}</span><input type="number" inputmode="numeric" data-pid="${p.id}" placeholder="0" style="width:40%"></div>`).join("")}
-      <div class="row" style="margin-top:10px"><button data-act="round">Ronde opslaan</button>${m.rounds.length ? `<button class="ghost" data-act="undo">Ronde ongedaan</button>` : ""}</div>`;
+      ${m.players.map(p => `<div class="pl"><span>${esc(p.n)}</span><input type="number" inputmode="numeric" data-pid="${p.id}" placeholder="0" value="${m.pending && m.pending[p.id] != null ? m.pending[p.id] : ""}" style="width:40%"></div>`).join("")}
+      <div id="pendBox">${pendHtml(m)}</div><div class="row" style="margin-top:10px"><button data-act="round">Ronde opslaan</button>${m.rounds.length ? `<button class="ghost" data-act="undo">Ronde ongedaan</button>` : ""}</div>`;
   } else if (m.gtype === "winnaar") {
     body = `<h2>Wie wint?</h2>` + m.players.map(p => `<button class="${m.win === p.id ? "" : "ghost"}" style="width:100%;margin:4px 0" data-act="win" data-pid="${p.id}">${esc(p.n)}</button>`).join("");
   } else {
@@ -216,7 +243,7 @@ app.addEventListener("click", e => {
   if (act === "round") {
     const vals = {};
     document.querySelectorAll("input[data-pid]").forEach(i => { vals[i.dataset.pid] = Number(i.value) || 0; });
-    D.active.rounds.push(vals); save(); return renderPhone();
+    D.active.rounds.push(vals); D.active.pending = {}; save(); return renderPhone();
   }
   if (act === "undo") { D.active.rounds.pop(); save(); return renderPhone(); }
   if (act === "win") { D.active.win = b.dataset.pid; save(); return renderPhone(); }
@@ -246,7 +273,7 @@ function renderTv() {
   if (a) {
     h += `<div class="mute">Nu aan het spelen · ${esc(TYPES[a.gtype])}</div><h1>${esc(a.gname)}</h1>`;
     if (isScore(a.gtype)) {
-      h += `<div class="mute">Ronde ${a.rounds.length + 1}</div>` + standing(a).map(r => `<div class="pl"><span>${esc(r.n)}</span><span class="big">${r.v}</span></div>`).join("");
+      h += `<div class="mute">Ronde ${a.rounds.length + 1}</div>` + standing(a).map(r => `<div class="pl"><span>${esc(r.n)}</span><span class="big">${r.v}</span></div>`).join("") + pendHtml(a);
     } else {
       const who = a.gtype === "winnaar"
         ? (a.win ? "Winnaar: " + esc((a.players.find(p => p.id === a.win) || {}).n) : "Wie wint er?")
@@ -267,6 +294,53 @@ function tvStart() {
   renderTv();
 }
 
+let PS = { active: null, got: false }, PSEND = null, DRAFT = null;
+function playerStart(code, naam) {
+  const ch = openChan("spelbende-bord-" + code, m => { if (m && m.t === "state") { PS = { active: m.active, last: m.last, got: true }; renderPlayer(); } });
+  PSEND = ch.send;
+  const hi = () => ch.send({ t: "hi" });
+  hi(); setInterval(hi, 15000);
+  renderPlayer();
+}
+function renderPlayer() {
+  const a = PS.active;
+  let h = `<h1>Bordspellen</h1><p class="mute">Je speelt mee als <b>${esc(NAAM)}</b>. Vul je score in; de spelleider ziet hem meteen.</p>`;
+  if (!a) h += `<div class="card"><h2>Geen partij bezig</h2><p class="mute">Wacht tot de spelleider een partij start.</p></div>`;
+  else {
+    const me = a.players.find(p => p.n.toLowerCase() === NAAM.toLowerCase());
+    h += `<div class="card"><div class="mute">${esc(TYPES[a.gtype])}</div><h2>${esc(a.gname)}</h2>`;
+    if (isScore(a.gtype)) {
+      h += `<div class="mute">Ronde ${a.rounds.length + 1}</div>` + standing(a).map(r => `<div class="pl"><span>${esc(r.n)}</span><span class="big">${r.v}</span></div>`).join("") + pendHtml(a);
+      if (me) {
+        const mine = a.pending && a.pending[me.id] != null ? a.pending[me.id] : "";
+        h += `<h2 style="margin-top:14px">Jouw score voor deze ronde</h2><div class="row"><input id="myv" type="number" inputmode="numeric" placeholder="0" value="${esc(DRAFT != null ? DRAFT : mine)}"><button data-p="send">Stuur mijn score</button></div>`;
+      } else h += `<p class="mute">Je staat niet in deze partij.</p>`;
+    } else {
+      h += `<p class="mute">Bij dit spel kiest de spelleider de winnaar.</p>`;
+    }
+    h += `</div>`;
+  }
+  h += `<div class="card"><h2>Bordspel voorstellen</h2><input id="pgn" placeholder="Naam van het spel" maxlength="40"><select id="pgt" style="margin-top:8px">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select><button data-p="addgame" style="width:100%;margin-top:10px">Stuur voorstel naar de spelleider</button></div>`;
+  app.className = "wrap";
+  app.innerHTML = h;
+}
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-p]");
+  if (!b || !PSEND) return;
+  if (b.dataset.p === "send") {
+    const v = Number($("#myv").value) || 0;
+    PSEND({ t: "score", n: NAAM, v });
+    DRAFT = null; toast("Score verstuurd");
+  }
+  if (b.dataset.p === "addgame") {
+    const name = $("#pgn").value.trim();
+    if (!name) return toast("Geef het spel een naam");
+    PSEND({ t: "addgame", name, type: $("#pgt").value });
+    $("#pgn").value = ""; toast("Voorstel verstuurd");
+  }
+});
+app.addEventListener("input", e => { if (e.target.id === "myv") DRAFT = e.target.value; });
 if (TVCODE) tvStart();
+else if (PREFCODE && NAAM) playerStart(PREFCODE, NAAM);
 else { connectTv(PREFCODE || D.tv || ""); renderPhone(); }
 }
