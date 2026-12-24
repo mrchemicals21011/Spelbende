@@ -905,38 +905,92 @@ const Sfeer = (() => {
         <form id="sfSpot" class="sf-spot"><input id="sfUrl" placeholder="Plak een Spotify-link (playlist, album of nummer)"><button>Afspelen</button></form>
         <p class="small" style="margin:0">Spotify speelt volledige nummers als je in deze browser bent ingelogd bij Spotify, anders alleen fragmenten.</p>
         <div id="sfEmbed"></div>
-      </div></div>`;
+        <form id="sfJamForm" class="sf-spot"><input id="sfJam" placeholder="Plak de link van je Spotify Jam"><button>Toon QR</button></form>
+        <p class="small" style="margin:0">Start de Jam in de Spotify-app, kopieer de link en plak die hier. Gasten scannen de QR-code op de tv.</p>
+      </div></div>
+    <div id="sfJamQR" class="sf-jam" hidden></div>`;
   document.body.appendChild(lay);
   const audio = new Audio(); audio.preload = "none";
   let raf = 0, open = false, radio = -1, spot = load("lb_spot") || "";
   const cv = lay.querySelector("#fire"), cx = cv.getContext("2d");
-  let parts = [], W = 0, Hh = 0;
-  function size() { W = cv.width = Math.ceil(innerWidth / 2); Hh = cv.height = Math.ceil(innerHeight / 2); }
-  function frame(t) {
-    cx.globalCompositeOperation = "source-over";
-    cx.fillStyle = "rgba(14,6,4,0.55)"; cx.fillRect(0, 0, W, Hh);
-    const bx = W * 0.55, by = Hh * 0.8, fw = Math.min(W * 0.4, 340);
-    // gloed
-    const gl = cx.createRadialGradient(bx, by, 10, bx, by, fw * 1.4);
-    gl.addColorStop(0, `rgba(255,120,30,${0.22 + 0.04 * Math.sin(t / 180)})`); gl.addColorStop(1, "rgba(255,80,20,0)");
-    cx.fillStyle = gl; cx.fillRect(0, 0, W, Hh);
-    for (let i = 0; i < 11; i++) { const off = (Math.random() - .5) * fw * 0.7; parts.push({ x: bx + off, y: by + Math.abs(off) * .15, vx: -off / fw * .6 + (Math.random() - .5) * .4, vy: -(1.4 + Math.random() * 2.6) * (1 - Math.abs(off) / fw), r: fw * (0.08 + Math.random() * 0.09), l: 1 }); }
-    cx.globalCompositeOperation = "lighter";
-    parts = parts.filter(p => p.l > 0);
-    for (const p of parts) {
-      p.x += p.vx + Math.sin((p.y + t / 6) / 14) * .7; p.y += p.vy; p.vy *= 1.01; p.l -= 0.015; p.r *= 0.978;
-      const a = Math.max(0, p.l);
-      const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-      g.addColorStop(0, `rgba(255,${120 + 110 * a * a | 0},${60 * a * a | 0},${0.36 * a})`); g.addColorStop(0.6, `rgba(230,${50 + 40 * a | 0},5,${0.14 * a})`); g.addColorStop(1, "rgba(120,20,0,0)");
-      cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill();
+  let W = 0, Hh = 0, FW = 0, FH = 0, fbx = null, fbc = null, fimg = null, fbuf = null, sparks = [];
+  // Kleurenpalet voor de vlammen: 0 is transparant, hogere waarde is heter (rood, oranje, geel, wit)
+  const PAL = (() => {
+    const st = [[0, 0, 0, 0], [0.18, 60, 6, 0], [0.38, 190, 35, 0], [0.6, 255, 115, 20], [0.8, 255, 215, 95], [1, 255, 250, 230]];
+    const p = new Uint8ClampedArray(256 * 4);
+    for (let i = 0; i < 256; i++) {
+      const t = i / 255; let k = 0; while (k < st.length - 2 && t > st[k + 1][0]) k++;
+      const a = st[k], b = st[k + 1], f = (t - a[0]) / ((b[0] - a[0]) || 1);
+      p[i * 4] = a[1] + (b[1] - a[1]) * f; p[i * 4 + 1] = a[2] + (b[2] - a[2]) * f; p[i * 4 + 2] = a[3] + (b[3] - a[3]) * f;
+      p[i * 4 + 3] = Math.min(255, t * 300);
     }
-    if (Math.random() < .3) parts.push({ x: bx + (Math.random() - .5) * fw * .5, y: by - fw * .3, vx: (Math.random() - .5) * 1.5, vy: -(2 + Math.random() * 2), r: 1.5, l: 1 });
-    // houtblokken
+    return p;
+  })();
+  function size() {
+    // Scherm op volle (apparaat)resolutie, tot 4K. Een browser kan niet live 8K tekenen.
+    const dpr = Math.min(devicePixelRatio || 1, 2), k0 = Math.min(1, 3840 / (innerWidth * dpr), 2160 / (innerHeight * dpr));
+    W = cv.width = Math.ceil(innerWidth * dpr * k0); Hh = cv.height = Math.ceil(innerHeight * dpr * k0);
+    FW = Math.min(480, Math.max(120, Math.round(W / 4))); FH = Math.min(220, Math.max(60, Math.round(Hh * 0.6 / 4)));
+    fbx = document.createElement("canvas"); fbx.width = FW; fbx.height = FH;
+    fbc = fbx.getContext("2d"); fimg = fbc.createImageData(FW, FH); fbuf = new Uint8Array(FW * FH);
+  }
+  // Een vlam-stap: hitte komt van onderen (rond de houtblokken), stijgt op en koelt af
+  function fireStep(t) {
+    const w = FW, h = FH, b = fbuf, cx0 = w * 0.5, sig = w * 0.1;
+    for (let x = 0; x < w; x++) {
+      const d = (x - cx0) / sig, base = 255 * Math.exp(-d * d);
+      b[(h - 1) * w + x] = Math.min(255, base * (1 + Math.random() * 0.2));
+      b[(h - 2) * w + x] = Math.min(255, base * (1 + Math.random() * 0.2));
+    }
+    const wind = Math.sin(t / 900) * 0.8;
+    for (let y = 0; y < h - 2; y++) {
+      const cool = 0.3 + 0.7 * (1 - y / h), r1 = (y + 1) * w, r2 = (y + 2) * w;
+      for (let x = 0; x < w; x++) {
+        const sx = Math.min(w - 1, Math.max(0, Math.round(x + wind * (1 - y / h) + (Math.random() - 0.5) * 1.4)));
+        const l = Math.max(0, sx - 1), rr = Math.min(w - 1, sx + 1);
+        const v = (b[r1 + sx] + b[r1 + l] + b[r1 + rr] + b[r2 + sx]) / 4 - (0.5 + Math.random() * 1.5) * cool;
+        b[y * w + x] = v > 0 ? v : 0;
+      }
+    }
+    const d = fimg.data;
+    for (let i = 0; i < w * h; i++) { const k = b[i] * 4, o = i * 4; d[o] = PAL[k]; d[o + 1] = PAL[k + 1]; d[o + 2] = PAL[k + 2]; d[o + 3] = PAL[k + 3]; }
+    fbc.putImageData(fimg, 0, 0);
+  }
+  function drawLog(x, y, len, th, rot, fl) {
+    cx.save(); cx.translate(x, y); cx.rotate(rot);
+    const g = cx.createLinearGradient(0, -th / 2, 0, th / 2);
+    g.addColorStop(0, "#7a4424"); g.addColorStop(0.45, "#43230f"); g.addColorStop(1, "#1d0d06");
+    cx.fillStyle = g; cx.fillRect(-len / 2, -th / 2, len, th);
+    cx.strokeStyle = `rgba(255,120,35,${0.55 * fl})`; cx.lineWidth = Math.max(1.5, th * 0.12);
+    cx.beginPath(); cx.moveTo(-len / 2 + th * 0.3, th / 2 - 1); cx.lineTo(len / 2 - th * 0.3, th / 2 - 1); cx.stroke();
+    cx.restore();
+  }
+  function frame(t) {
+    const bx = W * 0.5, by = Hh * 0.82;
     cx.globalCompositeOperation = "source-over";
-    cx.fillStyle = "#3a1f12";
-    cx.save(); cx.translate(bx, by + fw * .08); cx.rotate(.12); cx.fillRect(-fw * .55, -fw * .06, fw * 1.1, fw * .12); cx.restore();
-    cx.save(); cx.translate(bx, by + fw * .1); cx.rotate(-.15); cx.fillRect(-fw * .5, -fw * .06, fw * 1, fw * .12); cx.restore();
-    cx.fillStyle = "#1a0c07"; cx.fillRect(0, by + fw * .2, W, Hh);
+    const room = cx.createLinearGradient(0, 0, 0, Hh); room.addColorStop(0, "#0b0508"); room.addColorStop(1, "#1a0c07");
+    cx.fillStyle = room; cx.fillRect(0, 0, W, Hh);
+    const fl = 0.88 + 0.12 * Math.sin(t / 150) + (Math.random() - 0.5) * 0.06;
+    const gl = cx.createRadialGradient(bx, by, 4, bx, by, W * 0.6);
+    gl.addColorStop(0, `rgba(255,125,45,${0.38 * fl})`); gl.addColorStop(0.5, `rgba(200,70,20,${0.12 * fl})`); gl.addColorStop(1, "rgba(120,30,0,0)");
+    cx.fillStyle = gl; cx.fillRect(0, 0, W, Hh);
+    fireStep(t);
+    cx.imageSmoothingEnabled = true;
+    cx.drawImage(fbx, 0, by - Hh * 0.75, W, Hh * 0.75);
+    cx.globalCompositeOperation = "lighter";
+    if (Math.random() < 0.35) sparks.push({ x: bx + (Math.random() - 0.5) * W * 0.14, y: by - Hh * 0.08, vx: (Math.random() - 0.5) * 0.9, vy: -(1.2 + Math.random() * 2.4), l: 1 });
+    sparks = sparks.filter(p => p.l > 0);
+    for (const p of sparks) {
+      p.x += p.vx + Math.sin((p.y + t / 8) / 9) * 0.25; p.y += p.vy; p.vy *= 0.995; p.l -= 0.012;
+      const a = p.l; cx.fillStyle = `rgba(255,${170 + 70 * a | 0},80,${a})`; cx.beginPath(); cx.arc(p.x, p.y, (1.2 * a + 0.4) * W / 640, 0, 7); cx.fill();
+    }
+    cx.globalCompositeOperation = "source-over";
+    const eg = cx.createRadialGradient(bx, by, 2, bx, by, W * 0.16);
+    eg.addColorStop(0, `rgba(255,140,40,${0.7 * fl})`); eg.addColorStop(1, "rgba(255,60,0,0)");
+    cx.fillStyle = eg; cx.fillRect(bx - W * 0.2, by - W * 0.2, W * 0.4, W * 0.4);
+    drawLog(bx - W * 0.03, by - W * 0.008, W * 0.36, W * 0.05, -0.1, fl);
+    drawLog(bx + W * 0.04, by - W * 0.03, W * 0.32, W * 0.05, 0.12, fl);
+    cx.fillStyle = "#120706"; cx.fillRect(0, by + W * 0.015, W, Hh);
     const c = lay.querySelector("#sfClock"); if (c) c.textContent = new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
     raf = requestAnimationFrame(frame);
   }
@@ -958,6 +1012,17 @@ const Sfeer = (() => {
   });
   lay.querySelector("#sfSpot").onsubmit = e => { e.preventDefault(); spot = lay.querySelector("#sfUrl").value.trim(); save("lb_spot", spot); audio.pause(); setEmbed(); if (!lay.querySelector("iframe")) toast("Dat lijkt geen Spotify-link"); };
   lay.querySelector("#sfUrl").value = spot; setEmbed();
+  // Spotify Jam: de host plakt de link, de tv toont een QR-code om mee te doen
+  function setJam(url) {
+    const box = lay.querySelector("#sfJamQR");
+    if (!url || !/^https:\/\/(open\.spotify\.com|spotify\.link)\//.test(url) || !window.qrcode) { box.hidden = true; box.innerHTML = ""; return false; }
+    const q = qrcode(0, "M"); q.addData(url); q.make();
+    box.innerHTML = `<div>${q.createSvgTag({ cellSize: 6, margin: 0, scalable: true })}</div><div>Scan om mee te doen aan de Spotify Jam</div>`;
+    const sv = box.querySelector("svg"); if (sv) { sv.removeAttribute("width"); sv.removeAttribute("height"); }
+    box.hidden = false; return true;
+  }
+  lay.querySelector("#sfJamForm").onsubmit = e => { e.preventDefault(); const u = lay.querySelector("#sfJam").value.trim(); if (!setJam(u)) return toast("Dat lijkt geen Spotify-link"); save("lb_jam", u); };
+  const jam0 = load("lb_jam") || ""; lay.querySelector("#sfJam").value = jam0; setJam(jam0);
   const api = {
     open() { open = true; lay.hidden = false; size(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); lay.querySelector("#sfCode").textContent = H ? "Zin in een spel? Code " + H.code : ""; try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} },
     close() { open = false; lay.hidden = true; cancelAnimationFrame(raf); if (H) renderTV(); },
