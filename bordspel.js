@@ -7,24 +7,103 @@ const PREFCODE = (new URLSearchParams(location.search).get("code") || "").toUppe
 const NAAM = (new URLSearchParams(location.search).get("naam") || "").trim().slice(0, 16);
 const app = document.getElementById("app");
 const $ = s => document.querySelector(s);
+const fmt = n => Number(n).toLocaleString("nl-NL");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const TYPES = { punten: "Hoogste score wint", laagste: "Laagste score wint", samen: "Samen winnen of verliezen", winnaar: "Alleen de winnaar" };
 const isScore = t => t === "punten" || t === "laagste";
 // Voorbeeldlijst; eigen spellen voeg je toe op het tabblad Spellen.
 const PRESETS = [
-  ["Catan", "punten"], ["Ticket to Ride", "punten"], ["Carcassonne", "punten"], ["Rummikub", "punten"],
-  ["Uno", "laagste"], ["Monopoly", "punten"], ["Azul", "punten"], ["Wingspan", "punten"],
-  ["Pandemic", "samen"], ["Scrabble", "punten"], ["Qwirkle", "punten"], ["Dixit", "punten"],
-  ["7 Wonders", "punten"], ["Stratego", "winnaar"], ["Mens-erger-je-niet", "winnaar"]
+  ["Catan", "punten", "Grondstoffen | getal; Wegen | getal; Nederzettingen | getal; Steden | getal; Ridders | getal; Ontwikkelingskaarten | getal"],
+  ["Ticket to Ride", "punten", "Routes gebouwd | getal; Lengte-punten | getal; Bestemmingskaarten gehaald | getal; Bestemmingskaarten gemist | getal; Langste route | keuze: Ja/Nee"],
+  ["Carcassonne", "punten", "Steden | getal; Kloosters | getal; Wegen | getal; Velden | getal"],
+  ["Rummikub", "punten", "Tegels gelegd | getal; Tegels over in hand | getal"],
+  ["Uno", "laagste", "Kaarten over in hand | getal; Uno geroepen | getal"],
+  ["Monopoly", "punten", "Uitgegeven | geld; Ontvangen | geld; Straten | getal; Huizen | getal; Hotels | getal; Waaraan uitgegeven | optel"],
+  ["Azul", "punten", "Vloerstrafpunten | getal; Complete rijen | getal"],
+  ["Wingspan", "punten", "Vogels | getal; Eieren | getal; Voedsel | getal"],
+  ["Pandemic", "samen", "Uitbraken | getal; Onderzoeken voltooid | getal"],
+  ["Scrabble", "punten", "Hoogste woord | tekst; Bingo's | getal"],
+  ["Qwirkle", "punten", "Qwirkles | getal"],
+  ["Dixit", "punten", "Goed geraden | getal; Eigen kaart raak | getal"],
+  ["7 Wonders", "punten", "Wonder | keuze: Alexandrie/Babylon/Olympia/Rhodos/Gizeh/Halikarnassos/Efeze; Militaire punten | getal; Goud | getal"],
+  ["Stratego", "winnaar", "Gevangen stukken | getal; Vlag veroverd | keuze: Ja/Nee"],
+  ["Mens-erger-je-niet", "winnaar", "Keer eruit geslagen | getal; Eigen stukken thuis | getal"]
 ];
 
 // Alles staat in deze browser (localStorage). Tv-weergave krijgt de stand via Supabase Broadcast.
 let D = { games: [], matches: [], names: [], active: null, tv: "", seeded: false };
 try { Object.assign(D, JSON.parse(localStorage.getItem("sb_bord")) || {}); } catch (e) {}
-if (!D.seeded) { D.games = PRESETS.map(([name, type]) => ({ id: uid(), name, type })); D.seeded = true; }
+const PRE = Object.fromEntries(PRESETS.map(([n, , f]) => [n, f]));
+if (!D.seeded) { D.games = PRESETS.map(([name, type, f]) => ({ id: uid(), name, type, fields: parseFieldDefs(f) })); D.seeded = true; }
+if (!D.fv2) { D.games.forEach(g => { if (!g.fields && PRE[g.name]) g.fields = parseFieldDefs(PRE[g.name]); }); D.fv2 = true; }
 
 let TAB = "partij", FILTER = "alle", chan = null, roomChan = null, toastT;
+// Velden per bordspel. Definitie: "Label | soort" gescheiden door ; of nieuwe regel. Soorten: getal, geld, tekst, keuze: A/B/C, optel (omschrijving | bedrag).
+function parseFieldDefs(text) {
+  return String(text || "").split(/[;\n]/).map(s => s.trim()).filter(Boolean).slice(0, 12).map((s, i) => {
+    const [l, kindRaw = ""] = s.split("|").map(x => x.trim());
+    let [t, o] = kindRaw.split(":").map(x => (x || "").trim());
+    t = (t || "").toLowerCase();
+    if (!["getal", "geld", "tekst", "keuze", "optel"].includes(t)) t = "getal";
+    const opts = o ? o.split("/").map(x => x.trim()).filter(Boolean) : [];
+    return { k: "f" + i, l: (l || "Veld").slice(0, 40), t, o: opts };
+  });
+}
+const gf = m => (m && m.gfields) || [];
+const stOf = (m, pid) => ((m && m.stats) || {})[pid] || {};
+function parseOptel(text) {
+  return String(text || "").split("\n").map(l => l.trim()).filter(Boolean).slice(0, 20).map(l => {
+    const mm = l.match(/^(.*?)\s*[|:]\s*(-?\d+(?:[.,]\d+)?)$/);
+    return mm ? { t: mm[1].trim().slice(0, 40), b: Number(mm[2].replace(",", ".")) } : { t: l.slice(0, 40), b: 0 };
+  });
+}
+const optelRaw = arr => (arr || []).map(x => `${x.t} | ${x.b}`).join("\n");
+function fieldVal(f, raw) {
+  if (f.t === "getal" || f.t === "geld") return raw === "" || raw == null ? null : (Number(raw) || 0);
+  if (f.t === "optel") return Array.isArray(raw) ? raw : parseOptel(raw);
+  return String(raw || "").slice(0, 60);
+}
+function fieldShow(f, v) {
+  if (f.t === "optel") { const a = Array.isArray(v) ? v : []; return a.length ? `${f.l} ${a.length}× (€${fmt(a.reduce((s, x) => s + (Number(x.b) || 0), 0))})` : ""; }
+  if (v === "" || v == null) return "";
+  if (f.t === "geld") return `${f.l} €${fmt(v)}`;
+  return `${f.l} ${v}`;
+}
+function statLine(m, pid) {
+  const s = stOf(m, pid);
+  return gf(m).map(f => fieldShow(f, s[f.k])).filter(Boolean).join(" · ");
+}
+function fieldInput(f, val, extra) {
+  const lab = `<div class="mute" style="margin-top:8px">${esc(f.l)}${f.t === "geld" ? " (€)" : ""}</div>`;
+  if (f.t === "keuze") return lab + `<select data-fk="${f.k}" ${extra}><option value="">—</option>${f.o.map(o => `<option ${val === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  if (f.t === "optel") return lab + `<textarea rows="3" data-fk="${f.k}" ${extra} placeholder="Omschrijving | bedrag">${esc(optelRaw(val))}</textarea>`;
+  if (f.t === "tekst") return lab + `<input type="text" data-fk="${f.k}" ${extra} value="${esc(val ?? "")}">`;
+  return lab + `<input type="number" inputmode="numeric" data-fk="${f.k}" ${extra} value="${esc(val ?? "")}" placeholder="0">`;
+}
+function collectFields(sel, F) {
+  const out = {};
+  F.forEach(f => { const el = document.querySelector(`${sel}[data-fk="${f.k}"]`); if (el) out[f.k] = fieldVal(f, el.value); });
+  return out;
+}
+function fieldsHtml(m) {
+  const F = gf(m);
+  if (!F.length) return "";
+  return `<h2 style="margin-top:14px">Gegevens per speler</h2>` + m.players.map(p => `<details class="card" style="margin:8px 0;padding:8px 12px"><summary><b>${esc(p.n)}</b> <span class="mute">${esc(statLine(m, p.id))}</span></summary>${F.map(f => fieldInput(f, stOf(m, p.id)[f.k], `data-fp="${p.id}"`)).join("")}<button class="ghost" style="margin-top:8px" data-act="savefields" data-pid="${p.id}">Gegevens opslaan</button></details>`).join("");
+}
+function statTable(F, fin) {
+  const num = F.filter(f => f.t === "getal" || f.t === "geld");
+  if (!num.length || !fin.length) return "";
+  const S = {};
+  fin.forEach(m => m.players.forEach(p => {
+    const k = p.n.trim().toLowerCase();
+    S[k] = S[k] || { n: p.n, p: 0, sum: {} };
+    S[k].p++;
+    const s = stOf(m, p.id);
+    num.forEach(f => { if (s[f.k] != null) S[k].sum[f.k] = (S[k].sum[f.k] || 0) + Number(s[f.k]); });
+  }));
+  return `<div class="card"><h2>Gemiddeld per partij</h2><div style="overflow-x:auto"><table><tr><th>Speler</th>${num.map(f => `<th class="num">${esc(f.l)}</th>`).join("")}</tr>${Object.values(S).map(s => `<tr><td>${esc(s.n)}</td>${num.map(f => `<td class="num">${f.t === "geld" ? "€" : ""}${fmt(Math.round((s.sum[f.k] || 0) / s.p))}</td>`).join("")}</tr>`).join("")}</table></div></div>`;
+}
 // Spelers uit de kamer (lobby van het partyspel): gekoppelde telefoons. OFF = namen die de host heeft uitgevinkt.
 let ROOM = [], OFF = new Set();
 function onRoom(m) {
@@ -96,6 +175,17 @@ function onHostMsg(m) {
     if (el) el.innerHTML = pendHtml(D.active);
     return;
   }
+  if (m.t === "fields" && D.active) {
+    const p = D.active.players.find(x => x.n.toLowerCase() === String(m.n || "").trim().toLowerCase());
+    if (!p) return;
+    const ok = {};
+    gf(D.active).forEach(f => { if (m.vals && m.vals[f.k] !== undefined) ok[f.k] = m.vals[f.k]; });
+    D.active.stats = D.active.stats || {};
+    D.active.stats[p.id] = Object.assign({}, D.active.stats[p.id] || {}, ok);
+    save();
+    toast(p.n + " heeft de gegevens ingevuld");
+    return;
+  }
   if (m.t === "addgame") {
     const name = String(m.name || "").trim().slice(0, 40);
     if (!name || !TYPES[m.type] || D.games.some(g => g.name.toLowerCase() === name.toLowerCase())) return;
@@ -156,7 +246,7 @@ function viewPartij() {
   } else {
     body = `<h2>Hoe ging het?</h2><div class="row"><button class="${m.res === "gewonnen" ? "" : "ghost"}" data-act="res" data-v="gewonnen">Gewonnen</button><button class="${m.res === "verloren" ? "" : "ghost"}" data-act="res" data-v="verloren">Verloren</button></div>`;
   }
-  return head + body + `</div><button ${canFinish(m) ? "" : "disabled"} data-act="finish" style="width:100%">Partij afronden</button>`;
+  return head + body + `${fieldsHtml(m)}</div><button ${canFinish(m) ? "" : "disabled"} data-act="finish" style="width:100%">Partij afronden</button>`;
 }
 
 function viewSpellen() {
@@ -168,7 +258,7 @@ function viewSpellen() {
   return `<div class="card"><h2>Nieuw spel toevoegen</h2>
       <input id="gname" placeholder="Naam van het spel" maxlength="40">
       <select id="gtype" style="margin-top:8px">${types}</select>
-      <button data-act="addgame" style="width:100%;margin-top:10px">Toevoegen</button></div>
+      <textarea id="gfields" rows="3" style="margin-top:8px" placeholder="Velden per speler (optioneel), bijv. Uitgegeven | geld; Straten | getal"></textarea><button data-act="addgame" style="width:100%;margin-top:10px">Toevoegen</button></div>
     <div class="card"><h2>Mijn spellen</h2>${list || `<p class="mute">Nog geen spellen.</p>`}</div>`;
 }
 
@@ -185,6 +275,7 @@ function viewHist() {
   const rank = Object.values(S).sort((a, b) => b.w - a.w || a.p - b.p).map(s => `<tr><td>${esc(s.n)}</td><td class="num">${s.p}</td><td class="num">${s.w}</td><td class="num">${Math.round(100 * s.w / s.p)}%</td></tr>`).join("");
   const hist = fin.slice(0, 30).map(m => `<div class="pl"><div><b>${esc(m.gname)}</b><div class="mute">${new Date(m.endAt).toLocaleDateString("nl-NL")} · ${esc(m.players.map(p => p.n).join(", "))}</div></div><div style="text-align:right">🏆 ${esc(m.outcome)}${isScore(m.gtype) ? `<div class="mute">${standing(m).map(r => `${esc(r.n)} ${r.v}`).join(" · ")}</div>` : ""}</div></div>`).join("");
   return `<div class="card"><label class="mute">Spel</label><select id="hfilter">${opts}</select></div>
+    ${FILTER !== "alle" ? statTable((D.games.find(g => g.id === FILTER) || {}).fields || [], fin) : ""}
     <div class="card"><h2>Ranglijst</h2>${rank ? `<table><tr><th>Speler</th><th class="num">Partijen</th><th class="num">Winst</th><th class="num">%</th></tr>${rank}</table>` : `<p class="mute">Nog geen afgeronde partijen.</p>`}</div>
     <div class="card"><h2>Partijen</h2>${hist || `<p class="mute">Nog geen partijen.</p>`}</div>
     <div class="row"><button class="ghost" data-act="export">Exporteer alle gegevens</button></div>`;
@@ -237,7 +328,7 @@ app.addEventListener("click", e => {
     const room = [...document.querySelectorAll("input.rp:checked")].map(i => i.dataset.n);
     const names = [...new Set([...room, ...$("#pnames").value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean)])];
     if (!names.length) return toast("Vul minstens één speler in");
-    D.active = { id: uid(), gid: g.id, gname: g.name, gtype: g.type, players: names.map(n => ({ id: uid(), n })), rounds: [], win: null, res: null, at: Date.now() };
+    D.active = { id: uid(), gid: g.id, gname: g.name, gtype: g.type, players: names.map(n => ({ id: uid(), n })), rounds: [], win: null, res: null, at: Date.now(), gfields: g.fields || [], stats: {} };
     save(); return renderPhone();
   }
   if (act === "round") {
@@ -250,10 +341,11 @@ app.addEventListener("click", e => {
   if (act === "res") { D.active.res = b.dataset.v; save(); return renderPhone(); }
   if (act === "cancel") { if (confirm("Deze partij weggooien?")) { D.active = null; save(); renderPhone(); } return; }
   if (act === "finish") return finishMatch();
+  if (act === "savefields") { const pid = b.dataset.pid; D.active.stats = D.active.stats || {}; D.active.stats[pid] = collectFields(`[data-fp="${pid}"]`, gf(D.active)); save(); return renderPhone(); }
   if (act === "addgame") {
     const name = $("#gname").value.trim();
     if (!name) return toast("Geef het spel een naam");
-    D.games.push({ id: uid(), name, type: $("#gtype").value }); save(); toast("Spel toegevoegd"); return renderPhone();
+    D.games.push({ id: uid(), name, type: $("#gtype").value, fields: parseFieldDefs($("#gfields").value) }); save(); toast("Spel toegevoegd"); return renderPhone();
   }
   if (act === "delgame") {
     if (!confirm("Dit spel verwijderen? Eerdere partijen blijven staan.")) return;
@@ -273,7 +365,7 @@ function renderTv() {
   if (a) {
     h += `<div class="mute">Nu aan het spelen · ${esc(TYPES[a.gtype])}</div><h1>${esc(a.gname)}</h1>`;
     if (isScore(a.gtype)) {
-      h += `<div class="mute">Ronde ${a.rounds.length + 1}</div>` + standing(a).map(r => `<div class="pl"><span>${esc(r.n)}</span><span class="big">${r.v}</span></div>`).join("") + pendHtml(a);
+      h += `<div class="mute">Ronde ${a.rounds.length + 1}</div>` + standing(a).map(r => `<div class="pl"><span>${esc(r.n)}${statLine(a, r.id) ? `<br><small class="mute">${esc(statLine(a, r.id))}</small>` : ""}</span><span class="big">${r.v}</span></div>`).join("") + pendHtml(a);
     } else {
       const who = a.gtype === "winnaar"
         ? (a.win ? "Winnaar: " + esc((a.players.find(p => p.id === a.win) || {}).n) : "Wie wint er?")
@@ -294,9 +386,14 @@ function tvStart() {
   renderTv();
 }
 
-let PS = { active: null, got: false }, PSEND = null, DRAFT = null;
+let PS = { active: null, got: false }, PSEND = null, DRAFT = null, PKEY = "";
 function playerStart(code, naam) {
-  const ch = openChan("spelbende-bord-" + code, m => { if (m && m.t === "state") { PS = { active: m.active, last: m.last, got: true }; renderPlayer(); } });
+  const ch = openChan("spelbende-bord-" + code, m => {
+    if (!m || m.t !== "state") return;
+    PS = { active: m.active, last: m.last, got: true };
+    const key = m.active ? m.active.id + ":" + m.active.rounds.length : "geen";
+    if (key !== PKEY) { PKEY = key; renderPlayer(); }
+  });
   PSEND = ch.send;
   const hi = () => ch.send({ t: "hi" });
   hi(); setInterval(hi, 15000);
@@ -310,7 +407,7 @@ function renderPlayer() {
     const me = a.players.find(p => p.n.toLowerCase() === NAAM.toLowerCase());
     h += `<div class="card"><div class="mute">${esc(TYPES[a.gtype])}</div><h2>${esc(a.gname)}</h2>`;
     if (isScore(a.gtype)) {
-      h += `<div class="mute">Ronde ${a.rounds.length + 1}</div>` + standing(a).map(r => `<div class="pl"><span>${esc(r.n)}</span><span class="big">${r.v}</span></div>`).join("") + pendHtml(a);
+      h += `<div class="mute">Ronde ${a.rounds.length + 1}</div>` + standing(a).map(r => `<div class="pl"><span>${esc(r.n)}${statLine(a, r.id) ? `<br><small class="mute">${esc(statLine(a, r.id))}</small>` : ""}</span><span class="big">${r.v}</span></div>`).join("") + pendHtml(a);
       if (me) {
         const mine = a.pending && a.pending[me.id] != null ? a.pending[me.id] : "";
         h += `<h2 style="margin-top:14px">Jouw score voor deze ronde</h2><div class="row"><input id="myv" type="number" inputmode="numeric" placeholder="0" value="${esc(DRAFT != null ? DRAFT : mine)}"><button data-p="send">Stuur mijn score</button></div>`;
@@ -318,6 +415,7 @@ function renderPlayer() {
     } else {
       h += `<p class="mute">Bij dit spel kiest de spelleider de winnaar.</p>`;
     }
+    if (me && gf(a).length) h += `<h2 style="margin-top:14px">Jouw gegevens</h2>` + gf(a).map(f => fieldInput(f, stOf(a, me.id)[f.k], 'data-pf="1"')).join("") + `<button data-p="fields" style="width:100%;margin-top:8px">Sla mijn gegevens op</button>`;
     h += `</div>`;
   }
   h += `<div class="card"><h2>Bordspel voorstellen</h2><input id="pgn" placeholder="Naam van het spel" maxlength="40"><select id="pgt" style="margin-top:8px">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select><button data-p="addgame" style="width:100%;margin-top:10px">Stuur voorstel naar de spelleider</button></div>`;
@@ -330,7 +428,11 @@ app.addEventListener("click", e => {
   if (b.dataset.p === "send") {
     const v = Number($("#myv").value) || 0;
     PSEND({ t: "score", n: NAAM, v });
-    DRAFT = null; toast("Score verstuurd");
+    DRAFT = null; PKEY = ""; toast("Score verstuurd");
+  }
+  if (b.dataset.p === "fields") {
+    PSEND({ t: "fields", n: NAAM, vals: collectFields("[data-pf]", gf(PS.active)) });
+    PKEY = ""; toast("Gegevens verstuurd");
   }
   if (b.dataset.p === "addgame") {
     const name = $("#pgn").value.trim();
