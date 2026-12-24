@@ -44,3 +44,9 @@ Deze onderdelen worden tijdens het gebruik van de app van buiten opgehaald. Ze v
 ## Zangbende: YouTube-speler
 
 Voor karaoke toont de tv een video die spelers zelf kiezen via de ingesloten YouTube-speler (`youtube-nocookie.com`). Spelbende kopieert of bewaart niets van die video's. Het gebruik valt onder de voorwaarden van YouTube; bij openbaar of commercieel gebruik moet dat apart worden beoordeeld.
+
+## Waar op aarde?: Leaflet, OpenStreetMap en Wikimedia Commons
+
+- **Leaflet 1.9.4** (`lib/leaflet.js`, `lib/leaflet.css`): BSD 2-Clause. Licentie in `lib/LICENSE-leaflet.txt`. https://leafletjs.com
+- **Kaarttegels**: OpenStreetMap, © OpenStreetMap-bijdragers, ODbL. https://www.openstreetmap.org/copyright
+- **Foto's**: Wikimedia Commons. Elke foto heeft een eigen licentie (vaak Creative Commons). Maker en licentie staan in het spel bij de foto. https://commons.wikimedia.org

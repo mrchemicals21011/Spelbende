@@ -459,3 +459,17 @@ LB.moves = {
   spring: { n: "Spring!", t: "Hop, hop, hop", lo: 6, hi: 14, e: "🦘" },
   schud:  { n: "Schud wild", t: "Alles eraf schudden", lo: 12, hi: 60, e: "🌪️" }
 };
+
+// Waar op aarde?: plekken waar we een foto bij zoeken (Wikimedia Commons, binnen 10 km van dit punt). [naam, breedtegraad, lengtegraad]
+LB.geo = [
+  ["Amsterdam", 52.3676, 4.9041], ["Parijs", 48.8584, 2.2945], ["Rome", 41.8902, 12.4922], ["New York", 40.7484, -73.9857],
+  ["Tokio", 35.6586, 139.7454], ["Kaapstad", -33.9249, 18.4241], ["Sydney", -33.8568, 151.2153], ["Rio de Janeiro", -22.9519, -43.2105],
+  ["Caïro", 30.0444, 31.2357], ["Reykjavik", 64.1466, -21.9426], ["Machu Picchu", -13.1631, -72.545], ["Berg Fuji", 35.3606, 138.7274],
+  ["Barcelona", 41.4036, 2.1744], ["Londen", 51.5007, -0.1246], ["Istanbul", 41.0086, 28.9802], ["Mumbai", 18.922, 72.8347],
+  ["Marrakesh", 31.6295, -7.9811], ["Bangkok", 13.7563, 100.5018], ["Nairobi", -1.2921, 36.8219], ["Vancouver", 49.2827, -123.1207],
+  ["Buenos Aires", -34.6037, -58.3816], ["Santorini", 36.3932, 25.4615], ["Venetië", 45.4408, 12.3155], ["Dubai", 25.1972, 55.2744],
+  ["Singapore", 1.2834, 103.8607], ["Lissabon", 38.7077, -9.1365], ["Praag", 50.0755, 14.4378], ["Kopenhagen", 55.6761, 12.5683],
+  ["Berlijn", 52.5163, 13.3777], ["Edinburgh", 55.9533, -3.1883], ["Havana", 23.1136, -82.3666], ["Hanoi", 21.0285, 105.8542],
+  ["Sint-Petersburg", 59.9398, 30.3146], ["Lima", -12.0464, -77.0428], ["Oslo", 59.9139, 10.7522], ["Wenen", 48.2082, 16.3738],
+  ["Brussel", 50.8503, 4.3517], ["Bergen", 60.3913, 5.3221], ["Zanzibar", -6.1659, 39.2026], ["Kyoto", 35.0116, 135.7681]
+];
