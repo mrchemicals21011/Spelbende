@@ -23,7 +23,21 @@ let D = { games: [], matches: [], names: [], active: null, tv: "", seeded: false
 try { Object.assign(D, JSON.parse(localStorage.getItem("sb_bord")) || {}); } catch (e) {}
 if (!D.seeded) { D.games = PRESETS.map(([name, type]) => ({ id: uid(), name, type })); D.seeded = true; }
 
-let TAB = "partij", FILTER = "alle", chan = null, toastT;
+let TAB = "partij", FILTER = "alle", chan = null, roomChan = null, toastT;
+// Spelers uit de kamer (lobby van het partyspel): gekoppelde telefoons. OFF = namen die de host heeft uitgevinkt.
+let ROOM = [], OFF = new Set();
+function onRoom(m) {
+  if (!m || m.t !== "st" || !Array.isArray(m.pl)) return;
+  const next = [...new Set(m.pl.filter(p => p.ph !== false && p.n).map(p => String(p.n).slice(0, 16)))];
+  if (next.join("|") === ROOM.join("|")) return;
+  ROOM = next;
+  const el = document.getElementById("roomList");
+  if (el) el.innerHTML = roomHtml();
+}
+function roomHtml() {
+  if (!ROOM.length) return `<p class="mute">Nog geen gekoppelde telefoons in de kamer.</p>`;
+  return `<p class="mute">Uit de kamer. Vink aan wie meedoet:</p>` + ROOM.map(n => `<label class="pl"><span>${esc(n)}</span><input type="checkbox" class="rp" data-n="${esc(n)}" ${OFF.has(n) ? "" : "checked"} style="width:auto"></label>`).join("");
+}
 let R = { active: null, last: null, got: false };
 
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2400); }
@@ -48,8 +62,7 @@ function rememberNames(list) { D.names = [...new Set([...list, ...D.names])].sli
 // ---------- Verbinding met de tv ----------
 // Supabase Broadcast (zoals de spelbende-app); zonder internet valt het terug op BroadcastChannel in dezelfde browser.
 let SB = null;
-function openChan(code, onMsg) {
-  const name = "spelbende-bord-" + code;
+function openChan(name, onMsg) {
   if (!window.supabase) {
     const bc = new BroadcastChannel(name);
     bc.onmessage = e => onMsg(e.data);
@@ -69,7 +82,8 @@ function snapshot() {
 }
 function sendState() { if (chan) chan.send(snapshot()); }
 function connectTv(code) {
-  chan = code ? openChan(code, m => { if (m && m.t === "hi") sendState(); }) : null;
+  chan = code ? openChan("spelbende-bord-" + code, m => { if (m && m.t === "hi") sendState(); }) : null;
+  roomChan = code ? openChan("spelbende-" + code, onRoom) : null;
   D.tv = code;
   save();
 }
@@ -94,8 +108,9 @@ function viewPartij() {
     return `<div class="card"><h2>Nieuwe partij</h2>
       ${D.games.length ? "" : `<p class="mute">Voeg eerst een spel toe op het tabblad Spellen.</p>`}
       <label class="mute">Spel</label><select id="gsel">${opts}</select>
-      <label class="mute" style="display:block;margin-top:10px">Spelers (komma-gescheiden)</label>
-      <input id="pnames" placeholder="Sven, Anna, Opa">
+      <div id="roomList">${roomHtml()}</div>
+      <label class="mute" style="display:block;margin-top:10px">Extra spelers zonder telefoon (komma-gescheiden)</label>
+      <input id="pnames" placeholder="Opa, Oma">
       <div class="chips">${chips}</div>
       <button data-act="start" style="width:100%;margin-top:6px">Start partij</button></div>`;
   }
@@ -192,7 +207,8 @@ app.addEventListener("click", e => {
   if (act === "start") {
     const g = game($("#gsel")?.value);
     if (!g) return toast("Voeg eerst een spel toe");
-    const names = [...new Set($("#pnames").value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean))];
+    const room = [...document.querySelectorAll("input.rp:checked")].map(i => i.dataset.n);
+    const names = [...new Set([...room, ...$("#pnames").value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean)])];
     if (!names.length) return toast("Vul minstens één speler in");
     D.active = { id: uid(), gid: g.id, gname: g.name, gtype: g.type, players: names.map(n => ({ id: uid(), n })), rounds: [], win: null, res: null, at: Date.now() };
     save(); return renderPhone();
@@ -218,7 +234,10 @@ app.addEventListener("click", e => {
   }
   if (act === "export") return exportData();
 });
-app.addEventListener("change", e => { if (e.target.id === "hfilter") { FILTER = e.target.value; renderPhone(); } });
+app.addEventListener("change", e => {
+  if (e.target.id === "hfilter") { FILTER = e.target.value; renderPhone(); }
+  if (e.target.classList.contains("rp")) { const n = e.target.dataset.n; e.target.checked ? OFF.delete(n) : OFF.add(n); }
+});
 
 // ---------- Tv-weergave (?tv=CODE) ----------
 function renderTv() {
@@ -241,7 +260,7 @@ function renderTv() {
   app.innerHTML = h + `</div>`;
 }
 function tvStart() {
-  chan = openChan(TVCODE, m => { if (m && m.t === "state") { R = { active: m.active, last: m.last, got: true }; renderTv(); } });
+  chan = openChan("spelbende-bord-" + TVCODE, m => { if (m && m.t === "state") { R = { active: m.active, last: m.last, got: true }; renderTv(); } });
   const hi = () => chan.send({ t: "hi" });
   hi();
   setInterval(hi, 15000);
