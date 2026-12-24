@@ -97,7 +97,7 @@ LB.bluff = [
   ["De Eiffeltoren wordt in de zomer zo'n 15 centimeter ___.", "hoger"],
   ["De eerste ijslolly werd per ongeluk uitgevonden door een jongen van ___ jaar.", "elf"],
   ["Flamingo's zijn roze door de ___ die ze eten.", "garnaaltjes"],
-  ["Napoleon werd ooit tijdens een jachtpartij aangevallen door honderden ___.", "konijnen"],
+  ["Een jaar op Mercurius duurt ongeveer ___ aardse dagen.", "88"],
   ["Een slak heeft geen botten, maar wel duizenden ___.", "tanden"],
   ["De Oxford-universiteit is ouder dan het rijk van de ___.", "Azteken"],
   ["In Japan bestaat een eiland waar vooral ___ wonen, en geen mensen.", "konijnen"]
