@@ -44,3 +44,4 @@ Legenda:
 - **Plekken** (`LB.geo` in `content.js`): gewone steden en bekende plekken, door Claude gekozen. Geen teksten of namen van anderen overgenomen.
 - **Kaart**: OpenStreetMap-tegels (© OpenStreetMap-bijdragers, ODbL), opgehaald tijdens het spelen. Leaflet 1.9.4 staat in `lib/` (BSD 2-Clause).
 - **Code**: door Claude (AI) geschreven, volgens Sven.
+- **Straatbeelden**: 360-graden panorama's van Mapillary (via de Mapillary API met een client token dat Sven zelf aanmaakt). Per beeld staat "Straatbeeld: Mapillary (CC BY-SA)" in het spel. Geen beelden in de repository.

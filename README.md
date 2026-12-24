@@ -43,4 +43,5 @@ Op het scherm staat een grote QR-code en een code van 4 letters. Telefoon scanne
 - Gewone statische site (HTML, CSS, JavaScript), gehost op GitHub Pages.
 - Realtime verbinding tussen tv en telefoons via Supabase Realtime Broadcast (gratis abonnement, geen database-tabellen nodig).
 - Alle vragen staan in `content.js` en zijn makkelijk aan te vullen.
+- Straatbeelden (Street View-stijl) voor **Waar op aarde?**: vul een gratis Mapillary-token in `LB.mapillaryToken` in `content.js` in. Zonder token zie je gewone foto's. Hoe je de token maakt, staat in de uitleg bij de PR.
 - Lokaal testen zonder internet: `python3 -m http.server` en open `?local` in meerdere tabbladen.

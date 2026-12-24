@@ -611,13 +611,54 @@ async function geoPhoto([name, la, lo]) {
     return { spot: name, img: ii.thumburl, la: p.coordinates[0].lat, lo: p.coordinates[0].lon, title: p.title.replace(/^File:/, "").replace(/\.(jpe?g|png)$/i, "").replace(/_/g, " "), credit: [geoTxt(m.Artist), geoTxt(m.LicenseShortName)].filter(Boolean).join(" · ") || "Wikimedia Commons" };
   } catch (e) { return null; }
 }
+// Straatbeelden via Mapillary (alleen 360-graden panorama's)
+const GEO_PANO = { viewer: null, key: "", el: null };
+function mlyLoad() {
+  if (window.mapillary) return Promise.resolve(window.mapillary);
+  if (!document.querySelector('link[href="lib/mapillary.css"]')) document.head.appendChild(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "lib/mapillary.css" }));
+  return new Promise((ok, no) => { const s = document.createElement("script"); s.src = "lib/mapillary.js"; s.onload = () => ok(window.mapillary); s.onerror = () => no(new Error("mapillary")); document.head.appendChild(s); });
+}
+async function mlyPhoto([name, la, lo]) {
+  const t = LB.mapillaryToken; if (!t) return null;
+  try {
+    const bb = [lo - 0.045, la - 0.03, lo + 0.045, la + 0.03].join(",");
+    const j = await (await fetch("https://graph.mapillary.com/images?access_token=" + encodeURIComponent(t) + "&fields=id,is_pano,computed_geometry,geometry&bbox=" + bb + "&limit=50")).json();
+    const ok = (j.data || []).filter(x => x.is_pano && (x.computed_geometry || x.geometry));
+    if (!ok.length) return null;
+    const p = ok[Math.floor(Math.random() * ok.length)], c = (p.computed_geometry || p.geometry).coordinates;
+    await mlyLoad();
+    return { spot: name, pano: String(p.id), la: c[1], lo: c[0], title: "Het was in de buurt van " + name, credit: "Straatbeeld: Mapillary (CC BY-SA)" };
+  } catch (e) { return null; }
+}
+async function geoFind(spots) {
+  for (const s of spots) { const f = await mlyPhoto(s); if (f) return f; }
+  for (const s of spots) { const f = await geoPhoto(s); if (f) return f; }
+  return null;
+}
+function geoPanoStop() {
+  if (GEO_PANO.viewer) { try { GEO_PANO.viewer.remove(); } catch (e) {} }
+  GEO_PANO.viewer = null; GEO_PANO.key = "";
+}
+function geoPanoMount() {
+  const g = H && H.g; const slot = document.getElementById("geoPano");
+  if (!g || g.type !== "geo" || !slot || !g.pano || !window.mapillary) return geoPanoStop();
+  const key = g.gid + "|" + g.i;
+  const box = GEO_PANO.el || (GEO_PANO.el = Object.assign(document.createElement("div"), { className: "geomap pano" }));
+  slot.replaceWith(box);
+  if (GEO_PANO.key === key) return;
+  geoPanoStop();
+  box.innerHTML = "";
+  GEO_PANO.viewer = new window.mapillary.Viewer({ accessToken: LB.mapillaryToken, container: box, imageId: g.pano, component: { cover: false } });
+  GEO_PANO.key = key;
+}
+
 async function geoQ() {
   const g = H.g; if (!g) return;
   roundReset(); g.st = "load"; g.end = null; g.vis = null; g._truth = null; g.truth = null; g.res = null; g.title = null; g.credit = null; g.gain = {};
   change();
   const gid = g.gid, i = g.i;
   let f = null;
-  for (const s of pick("geo", LB.geo, 4)) { f = await geoPhoto(s); if (f || !H.g || H.g.gid !== gid) break; }
+  f = await geoFind(pick("geo", LB.geo, 4));
   const cur = H.g; if (!cur || cur.gid !== gid || cur.i !== i) return;
   if (!f) {
     cur.fails = (cur.fails || 0) + 1;
@@ -626,7 +667,7 @@ async function geoQ() {
     setTimeout(() => { if (H.g === cur && cur.i === i && cur.st === "nophoto") geoQ(); }, 2500);
     return;
   }
-  cur.fails = 0; cur.vis = f.img; cur._truth = { la: f.la, lo: f.lo }; cur.title = f.title; cur.credit = f.credit;
+  cur.fails = 0; cur.vis = f.img || null; cur.pano = f.pano || null; cur._truth = { la: f.la, lo: f.lo }; cur.title = f.title; cur.credit = f.credit;
   cur.st = "q"; cur._t0 = now(); timed(T.geo); change();
 }
 function geoPin(p, v) {
@@ -1166,7 +1207,7 @@ function renderTV() {
     foot = `<button id="bNext" class="co">Terug naar de spellen ▶</button>`;
   } else if (g.type === "geo") {
     const head = `<p class="sub">Waar op aarde? · ronde ${g.i + 1} van ${g.n}</p>`;
-    if (g.st === "q") stage = head + `<h2 class="q">Waar op aarde is deze foto gemaakt?</h2><img class="pic" src="${esc(g.vis)}" alt=""><p class="sub">Zet je pin op de kaart op je telefoon.</p><p class="sub small">Foto: ${esc(g.credit || "")}</p>`;
+    if (g.st === "q") stage = head + `<h2 class="q">Waar op aarde is deze ${g.pano ? "plek" : "foto"}?</h2>${g.pano ? `<div id="geoPano"></div>` : `<img class="pic" src="${esc(g.vis)}" alt="">`}<p class="sub">Zet je pin op de kaart op je telefoon.</p><p class="sub small">Foto: ${esc(g.credit || "")}</p>`;
     else if (g.st === "rev") stage = head + `<h2 class="q">${esc(g.title || "")}</h2><div id="geoSlot"></div><div class="reslist">${(g.res || []).map(r => `<div class="res"><span>${esc(r.n)}</span><span>${fmt(r.km)} km${g.gain[r.id] ? ` <span class="gain">+${fmt(g.gain[r.id])}</span>` : ""}</span></div>`).join("") || `<p class="sub">Niemand zette een pin.</p>`}</div><p class="sub small">Foto: ${esc(g.credit || "")}</p>`;
     else stage = head + `<h2 class="q">${g.st === "nophoto" ? "Geen foto gevonden op deze plek" : "Foto wordt opgehaald…"}</h2><p class="sub">${g.st === "nophoto" ? "We proberen een andere plek." : ""}</p>`;
   } else if (g.type === "fill" && g.st === "pick") {
@@ -1294,7 +1335,7 @@ function renderTV() {
   tvLoopSync();
   tourAfter();
   if (g && g.type === "pic") picAfter();
-  if (g && g.type === "geo") geoTvMount();
+  if (g && g.type === "geo") { geoTvMount(); geoPanoMount(); }
   if (g && g.type === "draw") {
     if (!tvCanvas) { tvCanvas = document.createElement("canvas"); tvCanvas.width = 1200; tvCanvas.height = 900; tvCanvas.className = "board"; }
     const slot = $("#slot"); if (slot) { slot.replaceWith(tvCanvas); redrawBoard(); }

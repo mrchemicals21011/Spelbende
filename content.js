@@ -473,3 +473,7 @@ LB.geo = [
   ["Sint-Petersburg", 59.9398, 30.3146], ["Lima", -12.0464, -77.0428], ["Oslo", 59.9139, 10.7522], ["Wenen", 48.2082, 16.3738],
   ["Brussel", 50.8503, 4.3517], ["Bergen", 60.3913, 5.3221], ["Zanzibar", -6.1659, 39.2026], ["Kyoto", 35.0116, 135.7681]
 ];
+
+// Straatbeelden (Street View-stijl) voor Waar op aarde? via Mapillary (gratis).
+// Vul hier je Mapillary client token in, begint met "MLY|". Zonder token verschijnen gewone foto's van Wikimedia Commons.
+LB.mapillaryToken = "";

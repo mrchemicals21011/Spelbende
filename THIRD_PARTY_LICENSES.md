@@ -50,3 +50,8 @@ Voor karaoke toont de tv een video die spelers zelf kiezen via de ingesloten You
 - **Leaflet 1.9.4** (`lib/leaflet.js`, `lib/leaflet.css`): BSD 2-Clause. Licentie in `lib/LICENSE-leaflet.txt`. https://leafletjs.com
 - **Kaarttegels**: OpenStreetMap, © OpenStreetMap-bijdragers, ODbL. https://www.openstreetmap.org/copyright
 - **Foto's**: Wikimedia Commons. Elke foto heeft een eigen licentie (vaak Creative Commons). Maker en licentie staan in het spel bij de foto. https://commons.wikimedia.org
+
+## Waar op aarde?: Mapillary
+
+- **Mapillary JS 4.1.2** (`lib/mapillary.js`, `lib/mapillary.css`): MIT. Licentie in `lib/LICENSE-mapillary-js.txt`. https://github.com/mapillary/mapillary-js
+- **Straatbeelden**: Mapillary, CC BY-SA. https://www.mapillary.com
