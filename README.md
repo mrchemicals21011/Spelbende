@@ -31,7 +31,7 @@ Daarnaast is er een **sfeerscherm** met haardvuur, klok, radio (NPO, Qmusic, 538
 
 ## Bordspellen bijhouden
 
-Open `bordspel.html` op je telefoon (bijv. `https://mrchemicals21011.github.io/lolbank/bordspel.html`) om je bordspellen bij te houden: kies een spel, voer de spelers in en noteer de score per ronde. Na afronden komt de partij in de geschiedenis, met een ranglijst per speler. Er zijn 15 voorbeeldspellen; eigen spellen voeg je toe op het tabblad Spellen. Alles blijft in deze browser; met **Exporteer** sla je een bestand op.
+Open `bordspel.html` op je telefoon (bijv. `https://mrchemicals21011.github.io/lolbank/bordspel.html`) om je bordspellen bij te houden: kies een spel, voer de spelers in en noteer de score per ronde. Na afronden komt de partij in de geschiedenis, met een ranglijst per speler. Er zijn zes uitgewerkte voorbeeldspellen (Monopoly, Catan, Ticket to Ride, Carcassonne, Rummikub, Uno) met hun officiële scoretelling; eigen spellen voeg je toe op het tabblad Spellen. Alles blijft in deze browser; met **Exporteer** sla je een bestand op.
 
 Wil je de stand op de tv: vul de tv-code in op je telefoon en open op de tv `bordspel.html?tv=CODE` (de code is dezelfde als de code die je invult).
 

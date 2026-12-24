@@ -10,44 +10,78 @@ const $ = s => document.querySelector(s);
 const fmt = n => Number(n).toLocaleString("nl-NL");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
-const TYPES = { punten: "Hoogste score wint", laagste: "Laagste score wint", samen: "Samen winnen of verliezen", winnaar: "Alleen de winnaar" };
-const isScore = t => t === "punten" || t === "laagste";
-// Voorbeeldlijst; eigen spellen voeg je toe op het tabblad Spellen.
+
+const TYPES = {
+  velden: "Punten uit de velden",
+  punten: "Hoogste score wint",
+  laagste: "Laagste score wint",
+  uno: "Uno: punten per ronde",
+  rummikub: "Resttegels: winnaar krijgt de rest",
+  samen: "Samen winnen of verliezen",
+  winnaar: "Alleen de winnaar"
+};
+// Spelen met punten (en dus een stand)
+const hasPts = t => ["punten", "laagste", "velden", "uno", "rummikub"].includes(t);
+// Spelen met rondes die de spelers zelf invullen
+const hasRounds = t => ["punten", "laagste", "uno"].includes(t);
+const HINT = {
+  velden: "De score komt uit de gegevens per speler (onderaan). Elk veld telt mee met het aantal punten dat erbij staat.",
+  uno: "Vul per ronde de kaartwaarde in hand in; 0 = uitgespeeld. Wie uitging krijgt de waarde van de kaarten van de anderen. Cijfers tellen op hun waarde, Draw Two, Skip en Reverse 20, Wild en Wild Draw Four 50. Eerste op 500 punten wint.",
+  rummikub: "Kies de winnaar. Die krijgt de totale waarde van de tegels van de anderen. Ieder ander krijgt de waarde van de eigen tegels als min. Vul de tegels per speler in onderaan.",
+  winnaar: "Kies wie er gewonnen heeft.",
+  samen: "Kies of jullie samen gewonnen hebben."
+};
+
+// Voorbeeldlijst: zes gangbare spellen, met de officiële scoretelling. Velden: "Label | soort | toelichting | w=gewicht".
+// Het gewicht telt mee in de score (w=-1 wordt afgetrokken). Zonder w telt het veld niet mee.
 const PRESETS = [
-  ["Catan", "punten", "Grondstoffen | getal; Wegen | getal; Nederzettingen | getal; Steden | getal; Ridders | getal; Ontwikkelingskaarten | getal"],
-  ["Ticket to Ride", "punten", "Routes gebouwd | getal; Lengte-punten | getal; Bestemmingskaarten gehaald | getal; Bestemmingskaarten gemist | getal; Langste route | keuze: Ja/Nee"],
-  ["Carcassonne", "punten", "Steden | getal; Kloosters | getal; Wegen | getal; Velden | getal"],
-  ["Rummikub", "punten", "Tegels gelegd | getal; Tegels over in hand | getal"],
-  ["Uno", "laagste", "Kaarten over in hand | getal; Uno geroepen | getal"],
-  ["Monopoly", "punten", "Uitgegeven | geld; Ontvangen | geld; Straten | getal; Huizen | getal; Hotels | getal; Waaraan uitgegeven | optel"],
-  ["Azul", "punten", "Vloerstrafpunten | getal; Complete rijen | getal"],
-  ["Wingspan", "punten", "Vogels | getal; Eieren | getal; Voedsel | getal"],
-  ["Pandemic", "samen", "Uitbraken | getal; Onderzoeken voltooid | getal"],
-  ["Scrabble", "punten", "Hoogste woord | tekst; Bingo's | getal"],
-  ["Qwirkle", "punten", "Qwirkles | getal"],
-  ["Dixit", "punten", "Goed geraden | getal; Eigen kaart raak | getal"],
-  ["7 Wonders", "punten", "Wonder | keuze: Alexandrie/Babylon/Olympia/Rhodos/Gizeh/Halikarnassos/Efeze; Militaire punten | getal; Goud | getal"],
-  ["Stratego", "winnaar", "Gevangen stukken | getal; Vlag veroverd | keuze: Ja/Nee"],
-  ["Mens-erger-je-niet", "winnaar", "Keer eruit geslagen | getal; Eigen stukken thuis | getal"]
+  ["Monopoly", "winnaar",
+    "Uitgegeven | geld | Huur, belasting, kopen en bouwen samen; Ontvangen | geld | Salaris, huur en verkoop samen; Saldo | geld | Geld dat je aan het eind nog hebt; Straten | getal | Straten met eigenaar; Huizen | getal | Totaal aantal huizen; Hotels | getal | Totaal aantal hotels; Waaraan uitgegeven | optel | Per regel wat je kocht en hoeveel het kostte",
+    "Winnaar is de laatste speler die niet failliet is. Monopoly kent geen puntentelling."],
+  ["Catan", "velden",
+    "Nederzettingen | getal | 1 punt per nederzetting | w=1; Steden | getal | 2 punten per stad | w=2; Langste weg | keuze: Ja/Nee | Minimaal 5 wegen en de langste van iedereen, 2 punten | w=2; Grootste ridderleger | keuze: Ja/Nee | Minimaal 3 ridders en de meeste van iedereen, 2 punten | w=2; Overwinningspunt-kaarten | getal | 1 punt per kaart | w=1; Grondstoffen | getal | Alleen ter info; Ridders | getal | Alleen ter info",
+    "Standaardspel. Wie als eerste 10 punten haalt, wint."],
+  ["Ticket to Ride", "velden",
+    "Routes van lengte 1 | getal | 1 punt | w=1; Routes van lengte 2 | getal | 2 punten | w=2; Routes van lengte 3 | getal | 4 punten | w=4; Routes van lengte 4 | getal | 7 punten | w=7; Routes van lengte 5 | getal | 10 punten | w=10; Routes van lengte 6 | getal | 15 punten | w=15; Gehaalde bestemmingskaarten | getal | Som van de waarden die je haalde | w=1; Niet gehaalde bestemmingskaarten | getal | Som van de waarden die je niet haalde, wordt afgetrokken | w=-1; Langste doorlopende route | keuze: Ja/Nee | 10 punten voor de langste | w=10",
+    "Standaardspel (Amerika). Winnaar is de hoogste score."],
+  ["Carcassonne", "velden",
+    "Wegen voltooid, tegels | getal | 1 punt per tegel | w=1; Steden voltooid, tegels | getal | 2 punten per tegel | w=2; Steden voltooid, wapens | getal | 2 extra punten per wapen | w=2; Kloosters voltooid | getal | 9 punten per voltooid klooster | w=9; Wegen niet voltooid, tegels | getal | 1 punt per tegel, bij het eind | w=1; Steden niet voltooid, tegels | getal | 1 punt per tegel, bij het eind | w=1; Steden niet voltooid, wapens | getal | 1 extra punt per wapen, bij het eind | w=1; Kloosters niet voltooid, punten | getal | 1 punt plus 1 per aangrenzende tegel, bij het eind | w=1; Boeren, punten | getal | 3 punten per voltooide stad die aan je veld grenst | w=1",
+    "Basisspel. Winnaar is de hoogste score."],
+  ["Rummikub", "rummikub",
+    "Tegels over in hand | getal | Waarde van je overgebleven tegels, joker telt 30",
+    "Eén spel. Winnaar is wie de meeste punten heeft."],
+  ["Uno", "uno", "",
+    "Eerste op 500 punten wint."]
 ];
+const OUD = ["Azul", "Wingspan", "Pandemic", "Scrabble", "Qwirkle", "Dixit", "7 Wonders", "Stratego", "Mens-erger-je-niet", "Catan"];
 
 // Alles staat in deze browser (localStorage). Tv-weergave krijgt de stand via Supabase Broadcast.
 let D = { games: [], matches: [], names: [], active: null, tv: "", seeded: false };
 try { Object.assign(D, JSON.parse(localStorage.getItem("sb_bord")) || {}); } catch (e) {}
-const PRE = Object.fromEntries(PRESETS.map(([n, , f]) => [n, f]));
-if (!D.seeded) { D.games = PRESETS.map(([name, type, f]) => ({ id: uid(), name, type, fields: parseFieldDefs(f) })); D.seeded = true; }
-if (!D.fv2) { D.games.forEach(g => { if (!g.fields && PRE[g.name]) g.fields = parseFieldDefs(PRE[g.name]); }); D.fv2 = true; }
+if (!D.seeded) { D.games = PRESETS.map(([name, type, f, gh]) => ({ id: uid(), name, type, fields: parseFieldDefs(f), ghint: gh || "" })); D.seeded = true; }
+// Eenmalig: voorbeeldspellen bijwerken naar de kloppende versie. Ongebruikte oude voorbeelden gaan weg.
+if (!D.fv3) {
+  const NEW = Object.fromEntries(PRESETS.map(([n, t, f, gh]) => [n, { t, f, gh: gh || "" }]));
+  D.games = D.games.filter(g => !(OUD.includes(g.name) && !NEW[g.name] && !D.matches.some(m => m.gid === g.id)));
+  D.games.forEach(g => { if (NEW[g.name]) { g.type = NEW[g.name].t; g.fields = parseFieldDefs(NEW[g.name].f); g.ghint = NEW[g.name].gh; } });
+  D.games = D.games.filter(g => !(OUD.includes(g.name) && !NEW[g.name]) || D.matches.some(m => m.gid === g.id));
+  D.fv3 = true;
+}
 
 let TAB = "partij", FILTER = "alle", chan = null, roomChan = null, toastT;
-// Velden per bordspel. Definitie: "Label | soort" gescheiden door ; of nieuwe regel. Soorten: getal, geld, tekst, keuze: A/B/C, optel (omschrijving | bedrag).
+// Velden per bordspel. "Label | soort | toelichting | w=gewicht", gescheiden door ; of nieuwe regel.
+// Soorten: getal, geld, tekst, keuze: A/B/C, optel (omschrijving | bedrag).
 function parseFieldDefs(text) {
   return String(text || "").split(/[;\n]/).map(s => s.trim()).filter(Boolean).slice(0, 12).map((s, i) => {
-    const [l, kindRaw = ""] = s.split("|").map(x => x.trim());
-    let [t, o] = kindRaw.split(":").map(x => (x || "").trim());
+    const parts = s.split("|").map(x => x.trim());
+    const l = parts[0] || "";
+    let [t, o] = (parts[1] || "").split(":").map(x => (x || "").trim());
     t = (t || "").toLowerCase();
     if (!["getal", "geld", "tekst", "keuze", "optel"].includes(t)) t = "getal";
     const opts = o ? o.split("/").map(x => x.trim()).filter(Boolean) : [];
-    return { k: "f" + i, l: (l || "Veld").slice(0, 40), t, o: opts };
+    let w = 0, hint = "";
+    parts.slice(2).forEach(x => { const mm = x.match(/^w=(-?\d+)$/); if (mm) w = Number(mm[1]); else if (x) hint = x; });
+    return { k: "f" + i, l: (l || "Veld").slice(0, 40), t, o: opts, w, h: hint.slice(0, 140) };
   });
 }
 const gf = m => (m && m.gfields) || [];
@@ -75,7 +109,7 @@ function statLine(m, pid) {
   return gf(m).map(f => fieldShow(f, s[f.k])).filter(Boolean).join(" · ");
 }
 function fieldInput(f, val, extra) {
-  const lab = `<div class="mute" style="margin-top:8px">${esc(f.l)}${f.t === "geld" ? " (€)" : ""}</div>`;
+  const lab = `<div class="mute" style="margin-top:8px">${esc(f.l)}${f.t === "geld" ? " (€)" : ""}${f.h ? `<br><small>${esc(f.h)}</small>` : ""}</div>`;
   if (f.t === "keuze") return lab + `<select data-fk="${f.k}" ${extra}><option value="">—</option>${f.o.map(o => `<option ${val === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
   if (f.t === "optel") return lab + `<textarea rows="3" data-fk="${f.k}" ${extra} placeholder="Omschrijving | bedrag">${esc(optelRaw(val))}</textarea>`;
   if (f.t === "tekst") return lab + `<input type="text" data-fk="${f.k}" ${extra} value="${esc(val ?? "")}">`;
@@ -123,20 +157,55 @@ let R = { active: null, last: null, got: false };
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2400); }
 function save() { try { localStorage.setItem("sb_bord", JSON.stringify(D)); } catch (e) {} sendState(); }
 const game = id => D.games.find(g => g.id === id);
-const total = (m, pid) => m.rounds.reduce((s, r) => s + (Number(r[pid]) || 0), 0);
+
+// ---------- Scoretelling per spelsoort ----------
+// Velden: som van gewicht x waarde. Ja/Nee-velden tellen alleen bij "Ja".
+function calcScore(m, pid) {
+  const s = stOf(m, pid);
+  return gf(m).reduce((sum, f) => {
+    const w = Number(f.w) || 0;
+    if (!w) return sum;
+    if (f.t === "keuze") return sum + (s[f.k] === "Ja" ? w : 0);
+    return sum + (Number(s[f.k]) || 0) * w;
+  }, 0);
+}
+// Uno: wie uitging (kaartwaarde 0) krijgt de waarde van de kaarten van de anderen in die ronde.
+const unoWinner = (m, r) => { const p = m.players.find(x => Number(r[x.id]) === 0); return p ? p.id : null; };
+function unoPts(m, r, pid) {
+  if (unoWinner(m, r) !== pid) return 0;
+  return m.players.filter(p => p.id !== pid).reduce((s, p) => s + (Number(r[p.id]) || 0), 0);
+}
+// Resttegels: de winnaar krijgt de som van de anderen, ieder ander minus de eigen tegels.
+function rummiPts(m, pid) {
+  const f0 = (gf(m)[0] || {}).k || "f0";
+  const val = id => Number(stOf(m, id)[f0]) || 0;
+  if (m.win && m.win === pid) return m.players.filter(p => p.id !== pid).reduce((s, p) => s + val(p.id), 0);
+  return -val(pid);
+}
+function total(m, pid) {
+  if (m.gtype === "velden") return calcScore(m, pid);
+  if (m.gtype === "rummikub") return rummiPts(m, pid);
+  if (m.gtype === "uno") return m.rounds.reduce((s, r) => s + unoPts(m, r, pid), 0);
+  return m.rounds.reduce((s, r) => s + (Number(r[pid]) || 0), 0);
+}
 function standing(m) {
-  if (isScore(m.gtype)) return m.players.map(p => ({ n: p.n, id: p.id, v: total(m, p.id) })).sort((a, b) => m.gtype === "laagste" ? a.v - b.v : b.v - a.v);
+  if (hasPts(m.gtype)) return m.players.map(p => ({ n: p.n, id: p.id, v: total(m, p.id) })).sort((a, b) => m.gtype === "laagste" ? a.v - b.v : b.v - a.v);
   return m.players.map(p => ({ n: p.n, id: p.id, v: "" }));
 }
 function winnersOf(m) {
-  if (m.gtype === "winnaar") return m.win ? [m.win] : [];
+  if (m.gtype === "winnaar" || m.gtype === "rummikub") return m.win ? [m.win] : [];
   if (m.gtype === "samen") return m.res === "gewonnen" ? m.players.map(p => p.id) : [];
-  if (!m.rounds.length) return [];
+  if (m.gtype !== "velden" && !m.rounds.length) return [];
   const s = standing(m);
   const best = s[0].v;
   return s.filter(r => r.v === best).map(r => r.id);
 }
-const canFinish = m => isScore(m.gtype) ? m.rounds.length > 0 : m.gtype === "winnaar" ? !!m.win : !!m.res;
+const canFinish = m => {
+  if (m.gtype === "velden") return true;
+  if (m.gtype === "winnaar" || m.gtype === "rummikub") return !!m.win;
+  if (m.gtype === "samen") return !!m.res;
+  return m.rounds.length > 0;
+};
 function rememberNames(list) { D.names = [...new Set([...list, ...D.names])].slice(0, 30); }
 
 // ---------- Verbinding met de tv ----------
@@ -161,11 +230,11 @@ function snapshot() {
   return { t: "state", active: D.active, last: l ? { gname: l.gname, outcome: l.outcome } : null };
 }
 function sendState() { if (chan) chan.send(snapshot()); }
-// Deelnemers (telefoons met ?code=CODE&naam=NAAM) sturen hun score of een voorstel naar de spelleider.
+// Deelnemers (telefoons met ?code=CODE&naam=NAAM) sturen hun score, gegevens of een voorstel naar de spelleider.
 function onHostMsg(m) {
   if (!m) return;
   if (m.t === "hi") return sendState();
-  if (m.t === "score" && D.active && isScore(D.active.gtype)) {
+  if (m.t === "score" && D.active && hasRounds(D.active.gtype)) {
     const p = D.active.players.find(x => x.n.toLowerCase() === String(m.n || "").trim().toLowerCase());
     if (!p) return;
     D.active.pending = D.active.pending || {};
@@ -189,7 +258,7 @@ function onHostMsg(m) {
   if (m.t === "addgame") {
     const name = String(m.name || "").trim().slice(0, 40);
     if (!name || !TYPES[m.type] || D.games.some(g => g.name.toLowerCase() === name.toLowerCase())) return;
-    D.games.push({ id: uid(), name, type: m.type });
+    D.games.push({ id: uid(), name, type: m.type, fields: [] });
     save();
     toast("Voorstel: " + name + " staat nu in je spellen");
   }
@@ -217,6 +286,10 @@ function renderPhone() {
     ${TAB === "partij" ? viewPartij() : TAB === "spellen" ? viewSpellen() : viewHist()}`;
 }
 
+function standingRows(m) {
+  return standing(m).map(r => `<div class="pl"><span>${esc(r.n)}${statLine(m, r.id) ? `<br><small class="mute">${esc(statLine(m, r.id))}</small>` : ""}</span><span class="big">${r.v}</span></div>`).join("");
+}
+
 function viewPartij() {
   const m = D.active;
   if (!m) {
@@ -231,20 +304,24 @@ function viewPartij() {
       <div class="chips">${chips}</div>
       <button data-act="start" style="width:100%;margin-top:6px">Start partij</button></div>`;
   }
-  const head = `<div class="card"><div class="row"><div><div class="mute">${esc(TYPES[m.gtype])}</div><h2>${esc(m.gname)}</h2></div><button class="ghost" data-act="cancel">Weggooien</button></div>`;
+  const hint = [HINT[m.gtype], m.ghint].filter(Boolean).map(h => `<p class="small" style="margin:6px 0 0">${esc(h)}</p>`).join("");
+  const head = `<div class="card"><div class="row"><div><div class="mute">${esc(TYPES[m.gtype])}</div><h2>${esc(m.gname)}</h2></div><button class="ghost" data-act="cancel">Weggooien</button></div>${hint}`;
   let body;
-  if (isScore(m.gtype)) {
+  if (m.gtype === "velden") {
+    body = `<h2 style="margin-top:12px">Stand</h2><div id="standBox">${standingRows(m)}</div>`;
+  } else if (m.gtype === "rummikub" || m.gtype === "winnaar") {
+    body = `<h2>Wie wint?</h2>` + m.players.map(p => `<button class="${m.win === p.id ? "" : "ghost"}" style="width:100%;margin:4px 0" data-act="win" data-pid="${p.id}">${esc(p.n)}</button>`).join("");
+    if (m.gtype === "rummikub") body += `<h2 style="margin-top:12px">Stand</h2><div id="standBox">${standingRows(m)}</div>`;
+  } else if (m.gtype === "samen") {
+    body = `<h2>Hoe ging het?</h2><div class="row"><button class="${m.res === "gewonnen" ? "" : "ghost"}" data-act="res" data-v="gewonnen">Gewonnen</button><button class="${m.res === "verloren" ? "" : "ghost"}" data-act="res" data-v="verloren">Verloren</button></div>`;
+  } else {
     const head1 = `<tr><th>Ronde</th>${m.players.map(p => `<th class="num">${esc(p.n)}</th>`).join("")}</tr>`;
     const rows = m.rounds.map((r, i) => `<tr><td>${i + 1}</td>${m.players.map(p => `<td class="num">${Number(r[p.id]) || 0}</td>`).join("")}</tr>`).join("");
     const tot = `<tr><th>Totaal</th>${m.players.map(p => `<th class="num">${total(m, p.id)}</th>`).join("")}</tr>`;
     body = `<div style="overflow-x:auto"><table>${head1}${rows}${tot}</table></div>
-      <h2 style="margin-top:14px">Ronde ${m.rounds.length + 1}</h2>
+      <h2 style="margin-top:14px">Ronde ${m.rounds.length + 1}${m.gtype === "uno" ? " · kaartwaarde in hand" : ""}</h2>
       ${m.players.map(p => `<div class="pl"><span>${esc(p.n)}</span><input type="number" inputmode="numeric" data-pid="${p.id}" placeholder="0" value="${m.pending && m.pending[p.id] != null ? m.pending[p.id] : ""}" style="width:40%"></div>`).join("")}
       <div id="pendBox">${pendHtml(m)}</div><div class="row" style="margin-top:10px"><button data-act="round">Ronde opslaan</button>${m.rounds.length ? `<button class="ghost" data-act="undo">Ronde ongedaan</button>` : ""}</div>`;
-  } else if (m.gtype === "winnaar") {
-    body = `<h2>Wie wint?</h2>` + m.players.map(p => `<button class="${m.win === p.id ? "" : "ghost"}" style="width:100%;margin:4px 0" data-act="win" data-pid="${p.id}">${esc(p.n)}</button>`).join("");
-  } else {
-    body = `<h2>Hoe ging het?</h2><div class="row"><button class="${m.res === "gewonnen" ? "" : "ghost"}" data-act="res" data-v="gewonnen">Gewonnen</button><button class="${m.res === "verloren" ? "" : "ghost"}" data-act="res" data-v="verloren">Verloren</button></div>`;
   }
   return head + body + `${fieldsHtml(m)}</div><button ${canFinish(m) ? "" : "disabled"} data-act="finish" style="width:100%">Partij afronden</button>`;
 }
@@ -273,7 +350,7 @@ function viewHist() {
     if ((m.winners || []).includes(p.id)) S[k].w++;
   }));
   const rank = Object.values(S).sort((a, b) => b.w - a.w || a.p - b.p).map(s => `<tr><td>${esc(s.n)}</td><td class="num">${s.p}</td><td class="num">${s.w}</td><td class="num">${Math.round(100 * s.w / s.p)}%</td></tr>`).join("");
-  const hist = fin.slice(0, 30).map(m => `<div class="pl"><div><b>${esc(m.gname)}</b><div class="mute">${new Date(m.endAt).toLocaleDateString("nl-NL")} · ${esc(m.players.map(p => p.n).join(", "))}</div></div><div style="text-align:right">🏆 ${esc(m.outcome)}${isScore(m.gtype) ? `<div class="mute">${standing(m).map(r => `${esc(r.n)} ${r.v}`).join(" · ")}</div>` : ""}</div></div>`).join("");
+  const hist = fin.slice(0, 30).map(m => `<div class="pl"><div><b>${esc(m.gname)}</b><div class="mute">${new Date(m.endAt).toLocaleDateString("nl-NL")} · ${esc(m.players.map(p => p.n).join(", "))}</div></div><div style="text-align:right">🏆 ${esc(m.outcome)}${hasPts(m.gtype) ? `<div class="mute">${standing(m).map(r => `${esc(r.n)} ${r.v}`).join(" · ")}</div>` : ""}</div></div>`).join("");
   return `<div class="card"><label class="mute">Spel</label><select id="hfilter">${opts}</select></div>
     ${FILTER !== "alle" ? statTable((D.games.find(g => g.id === FILTER) || {}).fields || [], fin) : ""}
     <div class="card"><h2>Ranglijst</h2>${rank ? `<table><tr><th>Speler</th><th class="num">Partijen</th><th class="num">Winst</th><th class="num">%</th></tr>${rank}</table>` : `<p class="mute">Nog geen afgeronde partijen.</p>`}</div>
@@ -328,7 +405,7 @@ app.addEventListener("click", e => {
     const room = [...document.querySelectorAll("input.rp:checked")].map(i => i.dataset.n);
     const names = [...new Set([...room, ...$("#pnames").value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean)])];
     if (!names.length) return toast("Vul minstens één speler in");
-    D.active = { id: uid(), gid: g.id, gname: g.name, gtype: g.type, players: names.map(n => ({ id: uid(), n })), rounds: [], win: null, res: null, at: Date.now(), gfields: g.fields || [], stats: {} };
+    D.active = { id: uid(), gid: g.id, gname: g.name, gtype: g.type, ghint: g.ghint || "", players: names.map(n => ({ id: uid(), n })), rounds: [], win: null, res: null, at: Date.now(), gfields: g.fields || [], stats: {} };
     save(); return renderPhone();
   }
   if (act === "round") {
@@ -341,7 +418,7 @@ app.addEventListener("click", e => {
   if (act === "res") { D.active.res = b.dataset.v; save(); return renderPhone(); }
   if (act === "cancel") { if (confirm("Deze partij weggooien?")) { D.active = null; save(); renderPhone(); } return; }
   if (act === "finish") return finishMatch();
-  if (act === "savefields") { const pid = b.dataset.pid; D.active.stats = D.active.stats || {}; D.active.stats[pid] = collectFields(`[data-fp="${pid}"]`, gf(D.active)); save(); return renderPhone(); }
+  if (act === "savefields") { const pid = b.dataset.pid; D.active.stats = D.active.stats || {}; D.active.stats[pid] = collectFields(`[data-fp="${pid}"]`, gf(D.active)); save(); const det = b.closest("details"); if (det) det.querySelector("summary .mute").textContent = statLine(D.active, pid); const sb = document.getElementById("standBox"); if (sb) sb.innerHTML = standingRows(D.active); return toast("Gegevens opgeslagen"); }
   if (act === "addgame") {
     const name = $("#gname").value.trim();
     if (!name) return toast("Geef het spel een naam");
@@ -364,8 +441,8 @@ function renderTv() {
   let h = `<div class="tv">`;
   if (a) {
     h += `<div class="mute">Nu aan het spelen · ${esc(TYPES[a.gtype])}</div><h1>${esc(a.gname)}</h1>`;
-    if (isScore(a.gtype)) {
-      h += `<div class="mute">Ronde ${a.rounds.length + 1}</div>` + standing(a).map(r => `<div class="pl"><span>${esc(r.n)}${statLine(a, r.id) ? `<br><small class="mute">${esc(statLine(a, r.id))}</small>` : ""}</span><span class="big">${r.v}</span></div>`).join("") + pendHtml(a);
+    if (hasPts(a.gtype)) {
+      h += (hasRounds(a.gtype) ? `<div class="mute">Ronde ${a.rounds.length + 1}</div>` : "") + standingRows(a) + (hasRounds(a.gtype) ? pendHtml(a) : "");
     } else {
       const who = a.gtype === "winnaar"
         ? (a.win ? "Winnaar: " + esc((a.players.find(p => p.id === a.win) || {}).n) : "Wie wint er?")
@@ -401,17 +478,19 @@ function playerStart(code, naam) {
 }
 function renderPlayer() {
   const a = PS.active;
-  let h = `<h1>Bordspellen</h1><p class="mute">Je speelt mee als <b>${esc(NAAM)}</b>. Vul je score in; de spelleider ziet hem meteen.</p>`;
+  let h = `<h1>Bordspellen</h1><p class="mute">Je speelt mee als <b>${esc(NAAM)}</b>. Vul je score of gegevens in; de spelleider ziet ze meteen.</p>`;
   if (!a) h += `<div class="card"><h2>Geen partij bezig</h2><p class="mute">Wacht tot de spelleider een partij start.</p></div>`;
   else {
     const me = a.players.find(p => p.n.toLowerCase() === NAAM.toLowerCase());
     h += `<div class="card"><div class="mute">${esc(TYPES[a.gtype])}</div><h2>${esc(a.gname)}</h2>`;
-    if (isScore(a.gtype)) {
-      h += `<div class="mute">Ronde ${a.rounds.length + 1}</div>` + standing(a).map(r => `<div class="pl"><span>${esc(r.n)}${statLine(a, r.id) ? `<br><small class="mute">${esc(statLine(a, r.id))}</small>` : ""}</span><span class="big">${r.v}</span></div>`).join("") + pendHtml(a);
-      if (me) {
-        const mine = a.pending && a.pending[me.id] != null ? a.pending[me.id] : "";
-        h += `<h2 style="margin-top:14px">Jouw score voor deze ronde</h2><div class="row"><input id="myv" type="number" inputmode="numeric" placeholder="0" value="${esc(DRAFT != null ? DRAFT : mine)}"><button data-p="send">Stuur mijn score</button></div>`;
-      } else h += `<p class="mute">Je staat niet in deze partij.</p>`;
+    if (hasPts(a.gtype)) {
+      h += (hasRounds(a.gtype) ? `<div class="mute">Ronde ${a.rounds.length + 1}</div>` : "") + standingRows(a) + (hasRounds(a.gtype) ? pendHtml(a) : "");
+      if (hasRounds(a.gtype)) {
+        if (me) {
+          const mine = a.pending && a.pending[me.id] != null ? a.pending[me.id] : "";
+          h += `<h2 style="margin-top:14px">Jouw ${a.gtype === "uno" ? "kaartwaarde in hand (0 = uitgespeeld)" : "score voor deze ronde"}</h2><div class="row"><input id="myv" type="number" inputmode="numeric" placeholder="0" value="${esc(DRAFT != null ? DRAFT : mine)}"><button data-p="send">Stuur mijn score</button></div>`;
+        } else h += `<p class="mute">Je staat niet in deze partij.</p>`;
+      }
     } else {
       h += `<p class="mute">Bij dit spel kiest de spelleider de winnaar.</p>`;
     }
