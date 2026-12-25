@@ -556,7 +556,7 @@ function startGame(type) {
   const g = H.g;
   const items = (key, arr, n) => { g._items = pick(key, arr, n); g.n = g._items.length; };
   const init = () => {
-    if (type === "quiz") { const c = shuffle(eigenList()).slice(0, ROUNDS.quiz).map(eigenItem); g._items = shuffle(c.concat(pick("quiz", LB.quiz, ROUNDS.quiz - c.length))); g.n = g._items.length; quizQ(); }
+    if (type === "quiz") { const c = shuffle(eigenList()).slice(0, ROUNDS.quiz).map(eigenItem); g._items = c.concat(shuffle(pick("quiz", LB.quiz, ROUNDS.quiz - c.length))); g.n = g._items.length; quizQ(); }
     else if (type === "est") { items("est", LB.est, ROUNDS.est); estQ(); }
     else if (type === "who") { items("who", LB.who, ROUNDS.who); whoQ(); }
     else if (type === "bluff") { items("bluff", LB.bluff, ROUNDS.bluff); bluffW(); }

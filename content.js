@@ -43,7 +43,7 @@ LB.quiz = [
   ["Hoe heet het jong van een kangoeroe?", ["Joey", "Kalf", "Pup", "Welp"], 0],
   ["Welke Nederlandse koning(in) regeerde vóór Willem-Alexander?", ["Juliana", "Beatrix", "Wilhelmina", "Emma"], 1],
   ["Hoeveel graden is een rechte hoek?", ["45", "90", "180", "360"], 1],
-  ["Welk gas ademen planten vooral in voor fotosynthese?", ["Zuurstof", "Stikstof", "Koolstofdioxide", "Helium"], 2],
+  ["Welk gas nemen planten vooral op voor fotosynthese?", ["Zuurstof", "Stikstof", "Koolstofdioxide", "Helium"], 2],
   ["Wat is de hoofdstad van Canada?", ["Toronto", "Ottawa", "Vancouver", "Montreal"], 1],
   ["Welke vogel kan achteruit vliegen?", ["Kolibrie", "Mus", "Meeuw", "Uil"], 0],
   ["Hoeveel seconden heeft een minuut?", ["50", "60", "100", "30"], 1],
@@ -97,7 +97,7 @@ LB.bluff = [
   ["De Eiffeltoren wordt in de zomer zo'n 15 centimeter ___.", "hoger"],
   ["De eerste ijslolly werd per ongeluk uitgevonden door een jongen van ___ jaar.", "elf"],
   ["Flamingo's zijn roze door de ___ die ze eten.", "garnaaltjes"],
-  ["Napoleon werd ooit tijdens een jachtpartij aangevallen door honderden ___.", "konijnen"],
+  ["Een jaar op Mercurius duurt ongeveer ___ aardse dagen.", "88"],
   ["Een slak heeft geen botten, maar wel duizenden ___.", "tanden"],
   ["De Oxford-universiteit is ouder dan het rijk van de ___.", "Azteken"],
   ["In Japan bestaat een eiland waar vooral ___ wonen, en geen mensen.", "konijnen"]
