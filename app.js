@@ -546,6 +546,7 @@ function stopAll() { if (H.t) { H.t = null; toast("Toernooi gestopt"); } H.g = n
 function startGame(type) {
   if (!GAMES[type]) return;
   if (!gOn(type)) { toast(GAMES[type].n + " staat uit in de host-instellingen"); return; }
+  if (DRINK.has(type) && !(H && H.adult)) { toast("Eerst bevestigen: iedereen aan tafel is 18+"); return; }
   const need = GAMES[type].min;
   if (phonePl().length < need) {
     toast(phonePl().length === 0 ? "Er is nog niemand verbonden. Scan de QR-code met je telefoon of tik op 'Speel zelf mee op dit scherm'." : `${GAMES[type].n} heeft minstens ${need} spelers nodig. Er zijn er nu ${phonePl().length}.`);
@@ -1537,7 +1538,7 @@ function renderTV() {
         <div><h2 style="font-size:34px">2. Kies een spel</h2><p class="small">Tik op een spel. De spelleider (★) kan ook op zijn telefoon kiezen en speelt gewoon mee.</p></div>
         ${uitdagingHtml()}${recHtml()}
         <div class="gtabs" role="tablist"><button class="${tvGroup === "alle" ? "sel" : ""}" data-gf="alle">Alles</button>${GROUPS.map(x => `<button class="${tvGroup === x.id ? "sel" : ""}" data-gf="${x.id}">${x.n}</button>`).join("")}</div>
-        ${GROUPS.filter(x => (tvGroup === "alle" || tvGroup === x.id) && x.g.some(gOn)).map(x => `<div><h3 class="cath">${x.n} <span class="cnt">${x.g.filter(gOn).length}</span></h3>${x.warn ? `<p class="warn">${x.warn}</p>` : `<p class="small" style="margin:-6px 0 10px">${x.d}</p>`}
+        ${GROUPS.filter(x => (tvGroup === "alle" || tvGroup === x.id) && x.g.some(gOn)).map(x => `<div><h3 class="cath">${x.n} <span class="cnt">${x.g.filter(gOn).length}</span></h3>${x.warn ? `<p class="warn">${x.warn}</p>` : `<p class="small" style="margin:-6px 0 10px">${x.d}</p>`}${x.id === "drink" && H && !H.adult ? `<p><button class="ghost sm" data-adult="1">Bevestig: iedereen aan tafel is 18+</button></p>` : ""}
           <div class="gl">${x.g.filter(gOn).map(k => { const y = GAMES[k]; return `<button class="gc" data-g="${k}"><span class="ic">${icon(k)}</span><h3>${y.n}</h3><p>${y.d}</p></button>`; }).join("")}</div></div>`).join("")}
         ${H.pl.some(p => p.s) ? `<details><summary class="small" style="cursor:pointer">Totaalstand</summary>${scoreRows()}<p><button id="bReset" class="ghost">Scores op nul</button></p></details>` : ""}
       </div></div>`;
@@ -1876,6 +1877,7 @@ app.addEventListener("click", e => {
   if (hostClick(b)) return;
   const g = H.g;
   if (b.dataset.gf) { tvGroup = b.dataset.gf; return renderTV(); }
+  if (b.dataset.adult) { H.adult = true; toast("Drankspellen staan open"); return renderTV(); }
   if (b.dataset.g) return startGame(b.dataset.g);
   if (b.dataset.cat) return hitsStart(b.dataset.cat);
   if (b.dataset.mode) return fillStart(b.dataset.mode);
@@ -2028,7 +2030,7 @@ function renderPhone0() {
     else { const c = S.sec["*"] || {}; h = timer + `<h2>Dit is het personage</h2>${c.img ? `<img class="pic" style="max-height:30vh" src="${esc(okImg(c.img))}" alt="">` : ""}<div class="word">${esc(c.c || "…")}</div><p class="msg" style="padding:0">Antwoord alleen met ja of nee. Raadt de speler het goed? Tik dan hieronder.</p><button id="pHit" class="co">Goed geraden! ✔</button>`; }
   } else if (g.type === "foto") {
     const q = `<div class="bcard" style="font-size:20px;padding:14px">${esc(g.q)}</div>`;
-    if (g.st === "w") h = timer + q + `<p class="msg" style="padding:0">Maak een foto en kies hem hieronder. Hij wordt eerst klein gemaakt.</p><input id="pFoto" type="file" accept="image/*" capture="environment">`;
+    if (g.st === "w") h = timer + q + `<p class="msg" style="padding:0">Maak een foto en kies hem hieronder. Hij wordt eerst klein gemaakt.</p><input id="pFoto" type="file" accept="image/*" capture="environment"><p class="small" style="padding:0">Je foto wordt klein gemaakt en naar het scherm en de andere spelers in deze ronde gestuurd. Het is niet opgeslagen. Zie <a href="privacy.html">privacy</a>.</p>`;
     else if (g.st === "v") { const own = sec && sec.own; h = timer + `<h2>Welke foto is het grappigst?</h2><div class="fotogrid">${g.subs.map((img, i) => i === own ? `<figure class="fotoself">Jouw foto</figure>` : `<button class="fotob" data-ans="${i}"><img src="${esc(okImg(img))}" alt="Foto ${i + 1}"></button>`).join("")}</div>`; }
     else h = wait("Kijk op het grote scherm voor de uitslag.");
   } else if (g.type === "cap") {
