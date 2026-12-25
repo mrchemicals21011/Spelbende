@@ -153,6 +153,18 @@ button.sm{min-height:36px;padding:7px 14px;font-size:14px}
         <button class="ghost sm" id="stopAll" type="button">Stop het spel op alle kamers</button>
       </div>
       <p class="small">Stopt het lopende spel of toernooi op elke actieve tv. Spelers zien dat meteen. Er gaat niets verloren behalve de lopende ronde.</p>
+      <div class="card" id="sleutelKaart">
+        <h3 style="font-size:20px">Beheersleutel</h3>
+        <p class="small">Stopopdrachten worden ondertekend met een sleutel die alleen in deze browser staat. De tv's controleren de handtekening met de openbare sleutel in <code>beheer-sleutel.js</code>. Zolang die daar nog niet staat, negeren de tv's stopopdrachten.</p>
+        <p class="small" id="sStatus"></p>
+        <div class="acts">
+          <button class="ghost sm" id="sMaak" type="button">Maak beheersleutel</button>
+          <button class="ghost sm" id="sToon" type="button">Toon openbare sleutel</button>
+          <button class="ghost sm" id="sWis" type="button">Wis sleutel in deze browser</button>
+        </div>
+        <p class="small" id="sUitleg" hidden>Plak deze regel in <code>beheer-sleutel.js</code>, in de plaats van <code>null</code>, en zet de site opnieuw live. Doe dat na elke nieuwe sleutel.</p>
+        <textarea id="sJwk" rows="3" readonly hidden style="width:100%"></textarea>
+      </div>
       <form id="fChange">
         <h3 style="font-size:20px">Beheerderscode wijzigen</h3>
         <input id="cOld" type="password" autocomplete="current-password" placeholder="Huidige code" required>
@@ -166,6 +178,7 @@ button.sm{min-height:36px;padding:7px 14px;font-size:14px}
 </div>
 <div id="toast"></div>
 <script src="lib/supabase.js"></script>
+<script src="beheer-sign.js"></script>
 <script>
 (function () {
 "use strict";
@@ -212,7 +225,7 @@ function showGate() {
 function unlock() {
   sessionStorage.setItem(KEY_OK, "1");
   $("#gate").hidden = true; $("#main").hidden = false;
-  start();
+  start(); sleutelStatus();
 }
 $("#fSetup").onsubmit = async e => {
   e.preventDefault();
@@ -324,11 +337,36 @@ setInterval(() => {
   renderRooms(); renderStats();
 }, 2000);
 
-function sendCmd(code, k) {
-  const payload = { t: "cmd", code, k };
-  if (LOCAL) { chan.postMessage(payload); return; }
-  if (chan) chan.send({ type: "broadcast", event: "m", payload }).catch(() => {});
+async function sendCmd(code, k) {
+  let payload;
+  try { payload = await LBBeheer.signCmd(k, code); }
+  catch (e) { toast("Geen beheersleutel in deze browser. Maak die eerst aan onder Beheersleutel."); return false; }
+  if (LOCAL) chan.postMessage(payload);
+  else if (chan) chan.send({ type: "broadcast", event: "m", payload }).catch(() => {});
+  addLog("beheer", code, "Stopcommando gestuurd naar kamer " + code, "beheer");
+  return true;
 }
+async function sleutelStatus() {
+  const ok = await LBBeheer.adminKeyBestaat();
+  $("#sStatus").textContent = ok ? "Er is een beheersleutel in deze browser." : "Er is nog geen beheersleutel in deze browser.";
+}
+$("#sMaak").onclick = async () => {
+  const paar = await LBBeheer.adminKey();
+  $("#sJwk").value = "window.LB_BEHEER_PUB = " + JSON.stringify(paar.pub) + ";";
+  $("#sJwk").hidden = false; $("#sUitleg").hidden = false; sleutelStatus(); toast("Beheersleutel klaar");
+};
+$("#sToon").onclick = async () => {
+  if (!(await LBBeheer.adminKeyBestaat())) { toast("Maak eerst een beheersleutel"); return; }
+  const paar = await LBBeheer.adminKey();
+  $("#sJwk").value = "window.LB_BEHEER_PUB = " + JSON.stringify(paar.pub) + ";";
+  $("#sJwk").hidden = false; $("#sUitleg").hidden = false;
+};
+$("#sWis").onclick = async () => {
+  const b = $("#sWis");
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Zeker weten? Klik nog eens"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Wis sleutel in deze browser"; }, 3000); return; }
+  delete b.dataset.sure; b.textContent = "Wis sleutel in deze browser";
+  await LBBeheer.adminKeyWis(); $("#sJwk").hidden = true; $("#sUitleg").hidden = true; sleutelStatus(); toast("Sleutel gewist. Tv's accepteren stopopdrachten van deze browser niet meer.");
+};
 $("#rooms").onclick = e => {
   const c = e.target.closest("button"); if (!c) return;
   if (c.dataset.copy) return copy(c.dataset.copy, "Kamercode gekopieerd");
@@ -337,15 +375,15 @@ $("#rooms").onclick = e => {
     const code = c.dataset.stop;
     if (!(stopSure && stopSure.code === code && now() - stopSure.t < 5000)) { stopSure = { code, t: now() }; toast("Klik nog eens om het spel op kamer " + code + " te stoppen"); return; }
     stopSure = null;
-    sendCmd(code, "stop"); addLog("beheer", code, "Stopcommando gestuurd naar kamer " + code, "beheer"); toast("Stopcommando verstuurd");
+    sendCmd(code, "stop").then(ok => { if (ok) toast("Stopcommando verstuurd"); });
   }
 };
 $("#stopAll").onclick = () => {
   const b = $("#stopAll"), codes = Object.keys(rooms).filter(c => !rooms[c].stale);
   if (!codes.length) return toast("Geen actieve kamers");
   if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Zeker weten? Klik nog eens"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Stop het spel op alle kamers"; }, 3000); return; }
-  codes.forEach(c => { sendCmd(c, "stop"); addLog("beheer", c, "Stopcommando gestuurd naar kamer " + c, "beheer"); });
-  delete b.dataset.sure; b.textContent = "Stop het spel op alle kamers"; toast("Stopcommando naar " + codes.length + " kamer(s)");
+  delete b.dataset.sure; b.textContent = "Stop het spel op alle kamers";
+  Promise.all(codes.map(c => sendCmd(c, "stop"))).then(r => { if (r.every(Boolean)) toast("Stopcommando naar " + codes.length + " kamer(s)"); });
 };
 
 // ---------- Links en kopiëren ----------

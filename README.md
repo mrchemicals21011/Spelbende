@@ -66,4 +66,5 @@ Het beheerkanaal (`spelbende-beheer`) loopt via Supabase Realtime, net als de sp
 - Gewone statische site (HTML, CSS, JavaScript), gehost op GitHub Pages.
 - Realtime verbinding tussen tv en telefoons via Supabase Realtime Broadcast (gratis abonnement, geen database-tabellen nodig).
 - Alle vragen staan in `content.js` en zijn makkelijk aan te vullen.
+- Stopopdrachten vanaf de beheerpagina zijn ondertekend. Maak in `admin.html` een beheersleutel aan en zet de openbare sleutel in `beheer-sleutel.js`. Tot die tijd stoppen de tv's niet via de beheerpagina.
 - Lokaal testen zonder internet: `python3 -m http.server` en open `?local` in meerdere tabbladen.
