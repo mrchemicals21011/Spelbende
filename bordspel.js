@@ -32,7 +32,7 @@ const HINT = {
   samen: "Kies of jullie samen gewonnen hebben."
 };
 
-// Voorbeeldlijst: zes gangbare spellen, met de officiële scoretelling. Velden: "Label | soort | toelichting | w=gewicht".
+// Voorbeeldlijst: zes gangbare spellen, met een samenvatting van de gangbare scoretelling (geen officiële tekst van de fabrikant). Velden: "Label | soort | toelichting | w=gewicht".
 // Het gewicht telt mee in de score (w=-1 wordt afgetrokken). Zonder w telt het veld niet mee.
 const PRESETS = [
   ["Monopoly", "winnaar",
@@ -297,7 +297,7 @@ function viewPartij() {
     const chips = D.names.map(n => `<button class="chip" data-act="chip" data-n="${esc(n)}">${esc(n)}</button>`).join("");
     return `<div class="card"><h2>Nieuwe partij</h2>
       ${D.games.length ? "" : `<p class="mute">Voeg eerst een spel toe op het tabblad Spellen.</p>`}
-      <label class="mute">Spel</label><select id="gsel">${opts}</select>
+      <label class="mute" for="gsel">Spel</label><select id="gsel">${opts}</select>
       <div id="roomList">${roomHtml()}</div>
       <label class="mute" style="display:block;margin-top:10px">Extra spelers zonder telefoon (komma-gescheiden)</label>
       <input id="pnames" placeholder="Opa, Oma">
