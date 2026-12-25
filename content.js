@@ -316,7 +316,31 @@ LB.fill = {
       "Sinterklaas vergat dit jaar helemaal ___.",
       "Op het schoolreisje mocht niemand ___ meenemen.",
       "Het geheim van een goed verjaardagsfeestje: ___.",
-      "Als ik president was, verbood ik meteen ___."
+      "Als ik president was, verbood ik meteen ___.",
+      "Het eerste woord van de baby was geen 'mama' maar '___'.",
+      "De juf gaf een gouden ster aan het kind dat ___ had gemaakt.",
+      "Het nieuwste kinderboek gaat over een held die ___ redt.",
+      "In mijn geheime bibliotheek staat een boek over ___.",
+      "Bij de tandarts vond ik ___ tussen mijn tanden.",
+      "Opa kwam onverwacht binnen met ___ onder zijn arm.",
+      "Het verrassingsfeestje werd verpest door ___.",
+      "De ambulance kwam omdat iemand ___ probeerde te redden.",
+      "De toeristengids waarschuwt voor ___ in dit dorp.",
+      "De beste uitvinding van dit jaar is ___.",
+      "In de tuin van de Efteling staat ineens ___.",
+      "Het geheim van de kok in het restaurant is ___.",
+      "Mijn dagboek begint met de zin: '___'.",
+      "Op de schoolfoto stond ik naast ___.",
+      "Op de camping zag ik ___ bij de douches.",
+      "De vakantie was perfect, behalve ___.",
+      "Uit nieuw onderzoek blijkt dat ___ je slimmer maakt.",
+      "De geheime code van onze familie is '___'.",
+      "Het bordspel van het jaar heet '___ en de vergeten schat'.",
+      "Op de kermis won ik ___.",
+      "Het kerstdiner werd gered door ___.",
+      "De kinderen zongen luid: '___!'",
+      "Sinterklaas stuurde een brief met de tekst: '___'.",
+      "Mijn zusje heeft een tekening gemaakt van ___."
     ],
     a: [
       "een dansende kip","opa's gebit","drie kilo spruitjes","een verdwaalde pinguïn","een kat met een hoedje","een zak bagels van gisteren",
@@ -328,7 +352,20 @@ LB.fill = {
       "een stoofpotje van maandag","een onzichtbare vriend","een school vol eenden","een kar vol zwaar fruit","een knuffelbeer met een pistool van water","een extra lange sjaal",
       "te hard fluiten in de lift","een pannenkoek op mijn hoofd","een reusachtige regenboog","een rondje karaoke","een flesje toverdrank","een jaar lang alleen maar pasta",
       "de vader van de tandenfee","een stel plastic oren","een dolle puppy","een winterjas in de zomer","een kapotte trampoline","een vogel met een plan",
-      "een tosti met drop","de grootste sneeuwbal ter wereld","een gat in de lucht","een verstopte schat in de wc","een koe op het dak","een extra zakje chips"
+      "een tosti met drop","de grootste sneeuwbal ter wereld","een gat in de lucht","een verstopte schat in de wc","een koe op het dak","een extra zakje chips",
+      "een opblaasbare flamingo","een zingende tomaat","een kist vol gummibeertjes","een sneeuwkanon in de zomer",
+      "een ballon met een gezicht","een schaatsende hond","een pizza zo groot als de eettafel","een boek over slakken",
+      "een kip met een zonnebril","een dinosaurus op het station","een gitaar van kaas","een thermosfles met cacao en spinazie",
+      "een knuffel met een valse snor","een wekker die in het Chinees praat","een oud fietsje met vierkante wielen","een schoen die blèrt",
+      "een kroon van aluminiumfolie","een gouden spatel","een bus vol mieren","een konijn in de koelkast",
+      "een vlieg in de soep","een ijsje met een paraplu","een boek met alleen lege bladzijden","een zeepbel van twee meter",
+      "een kruiwagen vol stroopwafels","een natte hond in de lift","een schilderij van de kat","een stapel pannenkoeken tot aan het plafond",
+      "een ukelele van piepschuim","een dikke, mopperende kikker","een buitenaardse sok","een oud robotje dat niet meer wil",
+      "een paard in de keuken","de verkeerde bril van opa","een reusachtig klein koekje","een tandenborstel die zingt",
+      "een stoomtrein die achteruit rijdt","een kikkerbal","een slaapmuts met ogen","een Sinterklaasliedje in het Engels",
+      "een worm in de appel","een echte kerstman op een fiets","een koffer vol knikkers","een haarband van vijftien meter",
+      "een opgeblazen krokodil","een ballon die niet naar beneden wil","het kleurboek van de buurvrouw","een gouden schep",
+      "een stuk kaas dat danst","de allerlangste sneeuwbal","een hart van uitgeknipt papier","een slaapzak van zebra's"
     ]
   },
   adult: {
@@ -355,7 +392,30 @@ LB.fill = {
       "Niemand weet dat ik stiekem ___ heb in de logeerkamer.",
       "De bruiloft werd verpest door ___.",
       "Ik betrapte mijn buurman met ___.",
-      "Wat mij echt op de zenuwen werkt: ___."
+      "Wat mij echt op de zenuwen werkt: ___.",
+      "Het nieuwste vakantieprogramma van de sportclub bevat ___.",
+      "Mijn schoonfamilie gaf me voor mijn verjaardag ___.",
+      "Na het bruiloftsfeest werd de dj aangeklaagd wegens ___.",
+      "Het gemeentebestuur kondigde aan dat ___ voortaan verboden is.",
+      "De nieuwe app van de bank kan nu ook ___.",
+      "Het pijnlijke gesprek begon met: 'Schat, we moeten praten over ___.'",
+      "De eerste vergadering van de tuinvereniging ging over ___.",
+      "Waar ik het meeste spijt van heb: ___.",
+      "Mijn ex stuurde mij alleen maar een foto van ___.",
+      "De huisarts zei: 'Minder ___, meer slaap.'",
+      "Mijn Spotify Wrapped toont vooral ___.",
+      "Het stoute geheim van de kerkenraad is ___.",
+      "De buurman van de overkant werd gesnapt met ___.",
+      "In de familie-appgroep gaat het al weken over ___.",
+      "Het eerste wat ik doe na mijn vijftigste verjaardag is ___.",
+      "De cursus 'assertief leven' begon met ___.",
+      "Op de wandeltocht stuitten we op ___.",
+      "De huwelijksbelofte werd aangepast tot: 'Ik beloof je ___.'",
+      "Mijn kat kwam met de vraag waarom er ___ in mijn bed lag.",
+      "Het verschil tussen een goed en een slecht feestje is ___.",
+      "Mijn sollicitatiebrief eindigde met: 'Ik ben de perfecte kandidaat voor ___.'",
+      "Het nieuwe datingfilter heet 'Alleen mensen met ___'.",
+      "Mijn moeder kwam thuis met ___ en zei dat het 'gezond' was."
     ],
     a: [
       "een emmer goedkope wijn","te veel bier","een tweede date met mijn ex","een kater van drie dagen","een geheime tweede telefoon","naakt zwemmen in de sloot",
@@ -367,10 +427,21 @@ LB.fill = {
       "een kater en een nieuwe tattoo","een erectie in de verkeerde vergadering","een walk of shame in pyjama","geheime foto's op de laptop van papa","een slechte beoordeling op Google","mijn tweede vrouw",
       "een broodje frikandel op de bruiloft","te veel wijn op een doopfeest","de bouwvakker van de overkant","een chronische kater","een gênante sms aan de verkeerde","een goed gevulde wijnkelder",
       "een ongelukkig corrigerend gesprek","een zakje van onbekende herkomst","een middelvinger tijdens de preek","een hele fles gin voor het ontbijt","onenightstands met de hele straat","een heel erg expliciet dagboek",
-      "een mislukte poging tot flirten","een stel handboeien in de la van oma","de pedicure van mijn schoonvader","mijn blote bips op Facebook","een nachtmerrie over mijn leraar","een buik vol kroketten en spijt"
+      "een mislukte poging tot flirten","een stel handboeien in de la van oma","de pedicure van mijn schoonvader","mijn blote bips op Facebook","een nachtmerrie over mijn leraar","een buik vol kroketten en spijt",
+      "drie liter goedkope prosecco","een zelfgemaakte limoncello van zestig procent","een vrijgezellenfeest in een kippenhok","een belastingaangifte gemaakt na drie wijnen",
+      "een trouwjurk die nooit meer dicht gaat","een goedkope wijn met een mooi etiket","een tinder-match die mijn moeder al kent","een bingoavond met vals spelen",
+      "een dronken oom met een microfoon","een pensioenfeest met een quiz over seks","een tuinkabouter met een valse baard","de burgemeester in een onderbroek",
+      "een koffiemachine met een eigen willetje","een smoking dat al drie keer is doorgegeven","een ego zo groot als de kantine","een schoonmoeder die alles op Facebook zet",
+      "de dronken dj van het jubileum","een kledingkast met één nette blouse","een oud vriendinnetje dat nu in de gemeenteraad zit","een bh die aan de waslijn hangt bij de buren",
+      "een gouden tandenborstel in de kerk","een kater van het bruiloftsfeest","een stapel bitterballen van de vorige borrel","een kantoorplant die alles hoort",
+      "een verkeerde schoen bij de sollicitatie","een koud gebakken eitje met spijt","een tomatensoep met te veel bitterballen","een hele zak zure drop van de bruid",
+      "een gesprek over de ontbijtkoek van de baas","een rondje dansen op het graf van de oude hond","een bokspauze in de wc","een fotoalbum van de vrijgezellendagen"
     ]
   }
 };
+
+// Kinderfilter: de pittige stand (18+) valt helemaal weg met het kinderfilter aan
+LB.volw = LB.volw.concat(LB.fill.adult.p, LB.fill.adult.a);
 
 // Ondertitel de foto: plaatjes van emoji [plaatje]
 LB.scenes = ["🐱🍕","👵🚀","🐘🛁","🐶🎤","👻🍝","🦆👑","🐸☕","🤖🎂","🐧🏄","🦁💅","🐢🏁","🐙🎸","🎅🏖️","🐮🛰️","🐻🛒","🦒🚿","🐷🎻","🐔🕶️","🦉📚","🐭🧀🕵️"];

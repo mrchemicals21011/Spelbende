@@ -1006,10 +1006,13 @@ function storyVote() {
   timed(45000);
 }
 // --- Zinnen aanvullen
-const drawCards = (n) => { const g = H.g, C = LB.fill[g.mode]; const out = []; while (out.length < n) { if (!g._deck.length) g._deck = shuffle(C.a.slice()); out.push(g._deck.pop()); } return out; };
+const fillDeck = (mode) => { const a = LB.fill[mode].a.slice(); if (H && H.kind) { const f = a.filter(x => !LB.volw.includes(x)); if (f.length) return f; } return a; };
+const drawCards = (n) => { const g = H.g, out = []; while (out.length < n) { if (!g._deck.length) g._deck = shuffle(fillDeck(g.mode)); out.push(g._deck.pop()); } return out; };
 function fillStart(mode) {
-  const g = H.g; if (!LB.fill[mode]) return; const C = LB.fill[mode];
-  g.mode = mode; g._prompts = pick("fp-" + mode, C.p, ROUNDS.fill); g.n = g._prompts.length; g.i = 0; g._deck = shuffle(C.a.slice()); g._hands = {};
+  const g = H.g; if (!LB.fill[mode]) return;
+  if (mode === "adult" && H.kind) { toast("Kinderfilter staat aan: de pittige stand is even uit"); mode = "fam"; }
+  const C = LB.fill[mode];
+  g.mode = mode; g._prompts = pick("fp-" + mode, C.p, ROUNDS.fill); g.n = g._prompts.length; g.i = 0; g._deck = shuffle(fillDeck(mode)); g._hands = {};
   fillRound(); change();
 }
 function fillRound() {
