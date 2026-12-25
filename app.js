@@ -47,7 +47,11 @@ const sbClient = () => SBC || (SBC = supabase.createClient(SB_URL, SB_KEY, { rea
 // De beheerpagina kan een spel stoppen met een cmd-bericht. Dit gaat alleen om de tv-kamers, niet om de spelers.
 const BEH = { send: () => {}, on: false, gid: 0, gname: "", tid: 0 };
 async function beheerConnect() {
-  const onMsg = m => { if (m && m.t === "cmd" && H && m.code === H.code) { logEv("beheer", "Spel gestopt vanaf de beheerpagina"); stopAll(); } };
+  const onMsg = m => {
+    if (!(m && m.t === "cmd" && H && m.code === H.code)) return;
+    const pub = window.LB_BEHEER_PUB, ok = window.LBBeheer && pub ? LBBeheer.verifyCmd(pub, m, Date.now()) : Promise.resolve(false);
+    ok.then(geldig => { if (geldig && m.k === "stop" && H && m.code === H.code) { logEv("beheer", "Spel gestopt vanaf de beheerpagina"); stopAll(); } });
+  };
   if (LOCAL || !window.supabase) {
     const bc = new BroadcastChannel("spelbende-beheer");
     bc.onmessage = e => onMsg(e.data);

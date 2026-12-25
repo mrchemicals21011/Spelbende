@@ -1,11 +1,11 @@
 // Spelbende – service worker: installeerbaar als app, maar altijd eerst het netwerk.
 // Zo ziet Sven een nieuwe versie van GitHub Pages meteen, en blijft er alleen een kopie
 // over voor als je offline bent. Bij een nieuwe versie van dit bestand worden oude caches opgeruimd.
-const VERSION = "2026-12-24-1";
+const VERSION = "2026-12-25-2";
 const CACHE = "spelbende-" + VERSION;
 const SHELL = [
   "./", "index.html", "style.css", "access.css", "content.js", "app.js", "i18n.js", "tv.js",
-  "lib/supabase.js", "lib/qrcode.js", "manifest.webmanifest",
+  "lib/supabase.js", "lib/qrcode.js", "beheer-sign.js", "beheer-sleutel.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/icon.svg"
 ];
 
