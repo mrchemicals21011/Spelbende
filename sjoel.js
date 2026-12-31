@@ -8,6 +8,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const STENEN = 30; // schijven per beurt
 const POORTEN = 4;
+const SERIE = 20; // elke complete serie (één schijf in elke poort) telt 20 punten, inclusief de bonus
 
 // Staat: namen, beurten (rondes per speler), waarden per poort, schema met ingevulde beurten, code voor de tv.
 let hostSend = null; // zet zodra de spelleider verbonden is; vóór de eerste save() nodig
@@ -20,7 +21,9 @@ function save() {
   sendState();
 }
 const sum = c => c.reduce((a, b) => a + b, 0);
-const puntenBeurt = c => c.reduce((a, n, i) => a + n * S.waarden[i], 0);
+// Punten van één beurt: complete series eerst (20 per serie), de rest per poort met de poortwaarde.
+const puntenVan = (c, w) => { const s = Math.min(...c); return s * SERIE + c.reduce((a, n, i) => a + (n - s) * w[i], 0); };
+const puntenBeurt = c => puntenVan(c, S.waarden);
 const ranking = () => rankingOf({ namen: S.namen, waarden: S.waarden, sched: S.sched });
 const current = () => S.sched.find(x => !x.c) || null;
 const finished = () => S.sched.length > 0 && !current();
@@ -55,7 +58,7 @@ function tvRender(T) {
     ${rk.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.n)}</td><td class="num"><b>${r.total}</b></td><td class="num">${r.best}</td><td class="num">${r.done}/${T.beurten}</td></tr>`).join("")}
     </table></div>`;
 }
-function puntenBeurt2(T, c) { return c.reduce((a, n, i) => a + n * T.waarden[i], 0); }
+function puntenBeurt2(T, c) { return puntenVan(c, T.waarden); }
 function rankingOf(T) {
   return T.namen.map((n, p) => {
     const pts = T.sched.filter(x => x.p === p && x.c).map(x => puntenBeurt2(T, x.c));
@@ -72,7 +75,7 @@ function hostRender() {
   if (cur) {
     h += `<div class="card"><p class="mute">Beurt ${cur.r + 1} van ${S.beurten} · speler ${cur.p + 1} van ${S.namen.length}</p>
       <h2>${esc(S.namen[cur.p])} is aan de beurt</h2>
-      <p class="mute">Vul per poort in hoeveel schijven erin zijn. Totaal max. ${STENEN} schijven.</p>
+      <p class="mute">Vul per poort in hoeveel schijven er na de drie worpen in liggen. Totaal max. ${STENEN} schijven. Elke complete serie telt ${SERIE} punten.</p>
       <div class="poorten">${S.waarden.map((w, i) => `<label>Poort ${i + 1}<small>${w} pt per schijf</small><input type="number" inputmode="numeric" min="0" max="${STENEN}" value="0" data-k="${i}"></label>`).join("")}</div>
       <p id="telling" class="mute">Schijven: 0 · punten: 0</p>
       <div class="row"><button id="bSave" style="flex:2">Sla beurt op ▶</button><button class="ghost" id="bUndo" ${S.sched.some(x => x.c) ? "" : "disabled"}>Vorige ongedaan maken</button></div>
