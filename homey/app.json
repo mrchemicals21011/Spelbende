@@ -1,0 +1,173 @@
+{
+  "id": "nl.spelbende.homey",
+  "version": "0.1.0",
+  "compatibility": ">=12.3.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Spelbende",
+    "nl": "Spelbende"
+  },
+  "description": {
+    "en": "Use Spelbende party games in your Flows.",
+    "nl": "Gebruik Spelbende-partyspellen in je Flows."
+  },
+  "category": [
+    "tools"
+  ],
+  "brandColor": "#ff5d73",
+  "author": {
+    "name": "Spelbende"
+  },
+  "permissions": [],
+  "flow": {
+    "triggers": [
+      {
+        "id": "spel_gestart",
+        "title": {
+          "en": "A game has started",
+          "nl": "Een spel is gestart"
+        },
+        "hint": {
+          "en": "Triggers when a Spelbende game starts on the TV.",
+          "nl": "Gaat af als er op de tv een Spelbende-spel start."
+        },
+        "tokens": [
+          {
+            "name": "spel",
+            "type": "string",
+            "title": {
+              "en": "Game",
+              "nl": "Spel"
+            },
+            "example": "Weetjesrace"
+          }
+        ]
+      },
+      {
+        "id": "ronde_voorbij",
+        "title": {
+          "en": "A round has ended",
+          "nl": "Een ronde is voorbij"
+        },
+        "hint": {
+          "en": "Triggers when a round of the current game is finished.",
+          "nl": "Gaat af als een ronde van het lopende spel is afgelopen."
+        },
+        "tokens": [
+          {
+            "name": "spel",
+            "type": "string",
+            "title": {
+              "en": "Game",
+              "nl": "Spel"
+            },
+            "example": "Weetjesrace"
+          },
+          {
+            "name": "ronde",
+            "type": "number",
+            "title": {
+              "en": "Round",
+              "nl": "Ronde"
+            },
+            "example": 1
+          }
+        ]
+      },
+      {
+        "id": "spel_voorbij",
+        "title": {
+          "en": "A game has ended",
+          "nl": "Een spel is voorbij"
+        },
+        "hint": {
+          "en": "Triggers when a game ends, with the leading player.",
+          "nl": "Gaat af als een spel eindigt, met de koploper."
+        },
+        "tokens": [
+          {
+            "name": "spel",
+            "type": "string",
+            "title": {
+              "en": "Game",
+              "nl": "Spel"
+            },
+            "example": "Weetjesrace"
+          },
+          {
+            "name": "winnaar",
+            "type": "string",
+            "title": {
+              "en": "Winner",
+              "nl": "Winnaar"
+            },
+            "example": "Bram"
+          },
+          {
+            "name": "punten",
+            "type": "number",
+            "title": {
+              "en": "Points",
+              "nl": "Punten"
+            },
+            "example": 120
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "spelcode_instellen",
+        "title": {
+          "en": "Set the Spelbende code",
+          "nl": "Stel de Spelbende-code in"
+        },
+        "hint": {
+          "en": "Sets the 4-letter code of the TV, so Homey listens to that game.",
+          "nl": "Zet de 4 letters van de tv-code, zodat Homey naar dat spel luistert."
+        },
+        "args": [
+          {
+            "type": "text",
+            "name": "code",
+            "title": {
+              "en": "Code",
+              "nl": "Code"
+            },
+            "placeholder": {
+              "en": "e.g. BKDF",
+              "nl": "bijv. BKDF"
+            }
+          }
+        ],
+        "titleFormatted": {
+          "en": "Set Spelbende code to [[code]]",
+          "nl": "Zet Spelbende-code op [[code]]"
+        }
+      }
+    ]
+  },
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "widgets": {
+    "spelstand": {
+      "id": "spelstand",
+      "name": {
+        "en": "Game standings",
+        "nl": "Spelstand"
+      },
+      "description": {
+        "en": "Shows the running Spelbende game and the top scores.",
+        "nl": "Toont het lopende Spelbende-spel en de tussenstand."
+      },
+      "size": "medium",
+      "settings": []
+    }
+  }
+}

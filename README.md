@@ -61,6 +61,10 @@ Open `admin.html` (bijv. `https://mrchemicals21011.github.io/lolbank/admin.html`
 
 Het beheerkanaal (`spelbende-beheer`) loopt via Supabase Realtime, net als de spelkanalen. Gebeurtenissen worden alleen gelogd terwijl de beheerpagina open staat.
 
+## Homey
+
+Wil je Spelbende aan je Homey koppelen (lampen en Flows bij een spel)? Zie [homey/README.md](homey/README.md). De website hoeft daarvoor niets te veranderen.
+
 ## Techniek
 
 - Gewone statische site (HTML, CSS, JavaScript), gehost op GitHub Pages.
