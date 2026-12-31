@@ -117,11 +117,57 @@
           }
         ]
       }
+    ],
+    "actions": [
+      {
+        "id": "spelcode_instellen",
+        "title": {
+          "en": "Set the Spelbende code",
+          "nl": "Stel de Spelbende-code in"
+        },
+        "hint": {
+          "en": "Sets the 4-letter code of the TV, so Homey listens to that game.",
+          "nl": "Zet de 4 letters van de tv-code, zodat Homey naar dat spel luistert."
+        },
+        "args": [
+          {
+            "type": "text",
+            "name": "code",
+            "title": {
+              "en": "Code",
+              "nl": "Code"
+            },
+            "placeholder": {
+              "en": "e.g. BKDF",
+              "nl": "bijv. BKDF"
+            }
+          }
+        ],
+        "titleFormatted": {
+          "en": "Set Spelbende code to [[code]]",
+          "nl": "Zet Spelbende-code op [[code]]"
+        }
+      }
     ]
   },
   "images": {
     "small": "/assets/images/small.png",
     "large": "/assets/images/large.png",
     "xlarge": "/assets/images/xlarge.png"
+  },
+  "widgets": {
+    "spelstand": {
+      "id": "spelstand",
+      "name": {
+        "en": "Game standings",
+        "nl": "Spelstand"
+      },
+      "description": {
+        "en": "Shows the running Spelbende game and the top scores.",
+        "nl": "Toont het lopende Spelbende-spel en de tussenstand."
+      },
+      "size": "medium",
+      "settings": []
+    }
   }
 }

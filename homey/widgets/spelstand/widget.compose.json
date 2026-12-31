@@ -1,0 +1,6 @@
+{
+  "name": { "en": "Game standings", "nl": "Spelstand" },
+  "description": { "en": "Shows the running Spelbende game and the top scores.", "nl": "Toont het lopende Spelbende-spel en de tussenstand." },
+  "size": "medium",
+  "settings": []
+}

@@ -50,6 +50,9 @@ module.exports = class SpelbendeApp extends Homey.App {
       ronde: this.homey.flow.getTriggerCard('ronde_voorbij'),
       voorbij: this.homey.flow.getTriggerCard('spel_voorbij'),
     };
+    this._state = { code: '', game: '', round: 0, top: [], updated: 0 };
+    this.homey.flow.getActionCard('spelcode_instellen')
+      .registerRunListener(async ({ code }) => this.setCode(code));
     this.homey.settings.on('set', key => { if (key === 'spelcode') this._connect(); });
     await this._connect();
     this.log('Spelbende gestart');
@@ -59,10 +62,24 @@ module.exports = class SpelbendeApp extends Homey.App {
     if (this._channel) await this._sb.removeChannel(this._channel);
   }
 
+  // Stel de spelcode in vanuit een Flow-actie. Geeft een fout bij een ongeldige code.
+  async setCode(raw) {
+    const code = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '');
+    if (code.length !== 4) throw new Error('De spelcode is 4 letters, bijvoorbeeld BKDF.');
+    await this.homey.settings.set('spelcode', code); // triggert _connect via de settings-listener
+    return true;
+  }
+
+  // Laatste stand, voor de dashboardwidget.
+  getState() {
+    return this._state;
+  }
+
   async _connect() {
     if (this._channel) { await this._sb.removeChannel(this._channel); this._channel = null; }
     this._prev = null;
     const code = String(this.homey.settings.get('spelcode') || '').toUpperCase().replace(/[^A-Z]/g, '');
+    this._state = { code: code.length === 4 ? code : '', game: '', round: 0, top: [], updated: 0 };
     if (code.length !== 4) { this.log('Geen spelcode ingesteld. Vul die in bij de app-instellingen.'); return; }
     this._channel = this._sb.channel('spelbende-' + code, { config: { broadcast: { self: false } } });
     this._channel.on('broadcast', { event: 'm' }, ({ payload }) => {
@@ -75,6 +92,13 @@ module.exports = class SpelbendeApp extends Homey.App {
   _onState(p) {
     if (!p || p.t !== 'st') return;
     const g = p.g || null;
+    this._state = {
+      code: this._state.code,
+      game: g ? gameName(g.type) : '',
+      round: g && typeof g.i === 'number' ? g.i + 1 : 0,
+      top: this._topScores(p),
+      updated: Date.now(),
+    };
     const prev = this._prev;
     const prevG = prev && prev.g;
 
@@ -94,6 +118,14 @@ module.exports = class SpelbendeApp extends Homey.App {
     }
 
     this._prev = { g: g ? { gid: g.gid, i: g.i, type: g.type } : null };
+  }
+
+  _topScores(p) {
+    return (p.pl || [])
+      .filter(x => x && typeof x.s === 'number' && x.on !== false)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 3)
+      .map(x => ({ n: x.n, s: x.s }));
   }
 
   _leader(p) {
